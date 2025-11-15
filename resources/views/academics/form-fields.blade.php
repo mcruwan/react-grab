@@ -1,0 +1,625 @@
+<!-- Section 1: Personal Information -->
+<div class="bg-white rounded-lg border border-gray-200 shadow-sm p-6 mb-6">
+    <h2 class="text-xl font-semibold text-gray-900 mb-4">Personal Information</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Given Name *</label>
+            <input type="text" name="given_name" value="{{ old('given_name', $academic->given_name ?? '') }}" required 
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+            @error('given_name')
+                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Family Name *</label>
+            <input type="text" name="family_name" value="{{ old('family_name', $academic->family_name ?? '') }}" required 
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+            @error('family_name')
+                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Title</label>
+            <select name="title" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                <option value="">Select Title</option>
+                @foreach(config('academic_options.titles') as $key => $label)
+                    <option value="{{ $key }}" {{ old('title', $academic->title ?? '') == $key ? 'selected' : '' }}>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Gender</label>
+            <select name="gender" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                <option value="">Select Gender</option>
+                @foreach(config('academic_options.genders') as $key => $label)
+                    <option value="{{ $key }}" {{ old('gender', $academic->gender ?? '') == $key ? 'selected' : '' }}>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Country (Nationality/Residence) *</label>
+            <select name="country" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                <option value="">Select Country</option>
+                @foreach(config('academic_options.countries') as $code => $name)
+                    <option value="{{ $code }}" {{ old('country', $academic->country ?? '') == $code ? 'selected' : '' }}>{{ $name }}</option>
+                @endforeach
+            </select>
+            @error('country')
+                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Region of Higher Education Expertise *</label>
+            <p class="text-xs text-gray-500 mb-1">Select the region with which you have greatest familiarity in terms of higher education and academic research</p>
+            <select name="expertise_region" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                <option value="">Select Region/Territory</option>
+                @foreach(config('academic_options.expertise_regions') as $code => $name)
+                    <option value="{{ $code }}" {{ old('expertise_region', $academic->expertise_region ?? '') == $code ? 'selected' : '' }}>{{ $name }}</option>
+                @endforeach
+            </select>
+            @error('expertise_region')
+                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Phone Number</label>
+            <input type="text" name="phone_number" value="{{ old('phone_number', $academic->phone_number ?? '') }}" 
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Preferred Language</label>
+            <input type="text" name="preferred_language" value="{{ old('preferred_language', $academic->preferred_language ?? '') }}" 
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Profile Photo</label>
+            <input type="file" name="profile_photo" accept="image/jpeg,image/png,image/jpg,image/webp" 
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+            @if($academic && $academic->profile_photo)
+                <p class="mt-1 text-xs text-gray-500">Current: {{ basename($academic->profile_photo) }}</p>
+            @endif
+        </div>
+    </div>
+</div>
+
+<!-- Section 2: Email Addresses -->
+<div class="bg-white rounded-lg border border-gray-200 shadow-sm p-6 mb-6">
+    <h2 class="text-xl font-semibold text-gray-900 mb-4">Email Addresses</h2>
+    <template x-for="(email, index) in emails" :key="index">
+        <div class="flex gap-3 mb-3">
+            <input type="hidden" x-bind:name="'emails[' + index + '][id]'" x-model="email.id">
+            <input type="email" x-bind:name="'emails[' + index + '][email]'" x-model="email.email" placeholder="email@example.com" 
+                class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+            <select x-bind:name="'emails[' + index + '][status]'" x-model="email.status" 
+                class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+            </select>
+            <button type="button" @click="removeEmail(index)" x-show="emails.length > 1" 
+                class="px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200">
+                Remove
+            </button>
+        </div>
+    </template>
+    <button type="button" @click="addEmail()" class="mt-2 px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 text-sm">
+        + Add Email
+    </button>
+</div>
+
+<!-- Section 3: Professional Information -->
+<div class="bg-white rounded-lg border border-gray-200 shadow-sm p-6 mb-6">
+    <h2 class="text-xl font-semibold text-gray-900 mb-4">Professional Information</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="md:col-span-2" x-data="universitySearch({{ old('university_id', $academic->university_id ?? 'null') }}, '{{ old('university_search', $academic->university->name ?? '') }}')">
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+                University <span class="text-gray-400 text-xs">(Optional)</span>
+            </label>
+            <div class="relative">
+                <input type="text" 
+                    x-model="searchQuery"
+                    @input.debounce.300ms="search()"
+                    @focus="showDropdown = true"
+                    @click.away="showDropdown = false"
+                    placeholder="Type to search university..." 
+                    class="w-full px-3 py-2 pr-20 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                    autocomplete="off">
+                
+                <!-- Clear button -->
+                <button type="button" 
+                    x-show="selectedId"
+                    @click="clearSelection()"
+                    class="absolute right-2 top-2 px-2 py-1 text-gray-400 hover:text-gray-600 text-sm">
+                    ✕ Clear
+                </button>
+
+                <!-- Dropdown results -->
+                <div x-show="showDropdown && (results.length > 0 || loading || searchQuery.length >= 2)" 
+                    class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-64 overflow-y-auto">
+                    
+                    <!-- Loading state -->
+                    <div x-show="loading" class="p-4 text-center text-gray-500">
+                        <svg class="animate-spin h-5 w-5 mx-auto text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                    </div>
+
+                    <!-- Results -->
+                    <div x-show="!loading && results.length > 0">
+                        <template x-for="university in results" :key="university.id">
+                            <button type="button"
+                                @click="selectUniversity(university)"
+                                class="w-full text-left px-4 py-3 hover:bg-blue-50 border-b border-gray-100 last:border-b-0">
+                                <div class="font-medium text-gray-900" x-text="university.name"></div>
+                                <div class="text-sm text-gray-500">
+                                    <span x-text="university.city"></span><span x-show="university.city">, </span><span x-text="university.country"></span>
+                                    <span x-show="university.type" class="ml-2 text-xs bg-gray-100 px-2 py-0.5 rounded" x-text="'(' + university.type + ')'"></span>
+                                </div>
+                            </button>
+                        </template>
+                    </div>
+
+                    <!-- No results -->
+                    <div x-show="!loading && results.length === 0 && searchQuery.length >= 2" class="p-4 text-center text-gray-500">
+                        <p class="mb-2">No universities found</p>
+                        <a href="{{ route('universities.create') }}" target="_blank" class="text-blue-600 hover:text-blue-700 text-sm font-medium">
+                            + Add New University
+                        </a>
+                    </div>
+
+                    <!-- Search hint -->
+                    <div x-show="!loading && searchQuery.length < 2 && searchQuery.length > 0" class="p-4 text-center text-gray-400 text-sm">
+                        Type at least 2 characters to search...
+                    </div>
+                </div>
+
+                <!-- Selected university display -->
+                <div x-show="selectedId && !showDropdown" class="mt-2 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="font-medium text-gray-900" x-text="selectedName"></div>
+                            <div class="text-sm text-gray-600" x-text="selectedDetails"></div>
+                        </div>
+                        <button type="button" @click="clearSelection()" class="text-red-600 hover:text-red-700 text-sm font-medium">
+                            Remove
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hidden input for form submission -->
+            <input type="hidden" name="university_id" x-model="selectedId">
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Department</label>
+            <input type="text" name="department" value="{{ old('department', $academic->department ?? '') }}" 
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Job Title</label>
+            <input type="text" name="job_title" value="{{ old('job_title', $academic->job_title ?? '') }}" 
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Job Classification *</label>
+            <p class="text-xs text-gray-500 mb-1">Select the classification that best describes your current position</p>
+            <select name="job_classification" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                <option value="">Select Classification</option>
+                @foreach(config('academic_options.job_classifications') as $key => $label)
+                    <option value="{{ $key }}" {{ old('job_classification', $academic->job_classification ?? '') == $key ? 'selected' : '' }}>{{ $label }}</option>
+                @endforeach
+            </select>
+            @error('job_classification')
+                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Academic Rank (Internal)</label>
+            <select name="academic_rank" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                <option value="">Select Rank</option>
+                @foreach(config('academic_options.academic_ranks') as $key => $label)
+                    <option value="{{ $key }}" {{ old('academic_rank', $academic->academic_rank ?? '') == $key ? 'selected' : '' }}>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Years in Academia</label>
+            <input type="number" name="years_in_academia" value="{{ old('years_in_academia', $academic->years_in_academia ?? '') }}" min="0" max="70" 
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+        </div>
+    </div>
+</div>
+
+<!-- Section 4: Regional Expertise (Separate Card) -->
+<div class="bg-white rounded-lg border border-gray-200 shadow-sm p-6 mb-6" x-data="{
+    mainRegion: '{{ old('regional_knowledge_main', $academic->regional_knowledge_main ?? '') }}',
+    subRegions: @js(config('academic_options.regional_knowledge_sub')),
+    get availableSubRegions() {
+        return this.mainRegion ? (this.subRegions[this.mainRegion] || {}) : {};
+    }
+}">
+    <h2 class="text-xl font-semibold text-gray-900 mb-4">Regional Expertise</h2>
+    <p class="text-sm text-gray-600 mb-4">Define your regional area of knowledge and expertise</p>
+    
+    <!-- Regional Knowledge - Hierarchical -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Regional Knowledge *</label>
+            <p class="text-xs text-gray-500 mb-1">Select your regional area of knowledge</p>
+            <select name="regional_knowledge_main" x-model="mainRegion" required 
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                <option value="">Select Main Region</option>
+                @foreach(config('academic_options.regional_knowledge_main') as $key => $label)
+                    <option value="{{ $key }}">{{ $label }}</option>
+                @endforeach
+            </select>
+            @error('regional_knowledge_main')
+                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div x-show="mainRegion && Object.keys(availableSubRegions).length > 0">
+            <label class="block text-sm font-medium text-gray-700 mb-2">Sub-Region</label>
+            <p class="text-xs text-gray-500 mb-1">Specify if there is a sub-region with which you have particularly detailed knowledge</p>
+            <select name="regional_knowledge_sub" 
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                <option value="">Select Sub-Region</option>
+                <template x-for="(label, key) in availableSubRegions" :key="key">
+                    <option :value="key" x-text="label" :selected="'{{ old('regional_knowledge_sub', $academic->regional_knowledge_sub ?? '') }}' == key"></option>
+                </template>
+            </select>
+        </div>
+    </div>
+</div>
+
+<!-- Section 5: Subject Expertise (Separate Card with Dynamic Filtering) -->
+<div class="bg-white rounded-lg border border-gray-200 shadow-sm p-6 mb-6" x-data="{
+    selectedCategories: @js(old('broad_subject_categories', $academic->broad_subject_categories ?? [])),
+    selectedSubjects: @js(old('specific_subject_1') ? [old('specific_subject_1'), old('specific_subject_2')] : ($academic ? [$academic->specific_subject_1, $academic->specific_subject_2] : [])),
+    subjectSearch: '',
+    subjectsByCategory: @js(config('academic_options.specific_subjects_by_category')),
+    allSubjects: @js(config('academic_options.specific_subjects')),
+    get filteredSubjects() {
+        let subjects = {};
+        
+        // If no categories selected, show all subjects
+        if (this.selectedCategories.length === 0) {
+            subjects = this.allSubjects;
+        } else {
+            // Combine subjects from all selected categories
+            this.selectedCategories.forEach(category => {
+                if (this.subjectsByCategory[category]) {
+                    subjects = { ...subjects, ...this.subjectsByCategory[category] };
+                }
+            });
+        }
+        
+        // Apply search filter
+        if (this.subjectSearch) {
+            const search = this.subjectSearch.toLowerCase();
+            subjects = Object.fromEntries(
+                Object.entries(subjects).filter(([key, label]) => 
+                    label.toLowerCase().includes(search)
+                )
+            );
+        }
+        
+        return subjects;
+    },
+    toggleSubject(key) {
+        const index = this.selectedSubjects.indexOf(key);
+        if (index > -1) {
+            this.selectedSubjects.splice(index, 1);
+        } else if (this.selectedSubjects.length < 2) {
+            this.selectedSubjects.push(key);
+        }
+    },
+    isSubjectSelected(key) {
+        return this.selectedSubjects.includes(key);
+    }
+}">
+    <h2 class="text-xl font-semibold text-gray-900 mb-4">Subject Expertise</h2>
+    <p class="text-sm text-gray-600 mb-4">Define your subject areas and specialization</p>
+    
+    <!-- Broad Subject Categories - Multiple Selection -->
+    <div class="mb-6">
+        <label class="block text-sm font-medium text-gray-700 mb-2">Broad Subject Categories *</label>
+        <p class="text-xs text-gray-500 mb-2">Select the broad subject categories with which you are most familiar (multiple selections allowed). Specific subjects will be filtered based on your selection.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            @foreach(config('academic_options.broad_subject_categories') as $key => $label)
+                <label class="inline-flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors">
+                    <input type="checkbox" name="broad_subject_categories[]" value="{{ $key }}" 
+                        x-model="selectedCategories"
+                        class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                    <span class="ml-2 text-sm text-gray-700">{{ $label }}</span>
+                </label>
+            @endforeach
+        </div>
+        @error('broad_subject_categories')
+            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+        @enderror
+    </div>
+
+    <!-- Info Message -->
+    <div class="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg" x-show="selectedCategories.length > 0">
+        <p class="text-sm text-blue-800">
+            <span class="font-medium">Filtering active:</span> Showing subjects from 
+            <span x-text="selectedCategories.length"></span> selected 
+            <span x-text="selectedCategories.length === 1 ? 'category' : 'categories'"></span>
+        </p>
+    </div>
+
+    <!-- Specific Subjects - Dynamically Filtered with Max 2 -->
+    <div>
+        <label class="block text-sm font-medium text-gray-700 mb-2">Specific Subjects *</label>
+        <p class="text-xs text-gray-500 mb-2">Please specify UP TO TWO SUBJECT areas with which you have most familiarity</p>
+        
+        <!-- Search Box -->
+        <input type="text" x-model="subjectSearch" placeholder="Search subjects..." 
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none mb-3">
+        
+        <!-- Subject Count -->
+        <div class="flex items-center justify-between mb-2">
+            <p class="text-sm text-gray-600">
+                Selected: <span class="font-semibold" x-text="selectedSubjects.filter(s => s).length"></span> / 2
+            </p>
+            <p class="text-xs text-gray-500" x-show="Object.keys(filteredSubjects).length > 0">
+                Showing <span x-text="Object.keys(filteredSubjects).length"></span> subjects
+            </p>
+        </div>
+
+        <!-- Subjects Grid -->
+        <div class="max-h-96 overflow-y-auto border border-gray-200 rounded-lg p-3 bg-gray-50">
+            <div x-show="Object.keys(filteredSubjects).length === 0" class="text-center py-8 text-gray-500">
+                <p class="text-sm">
+                    <span x-show="selectedCategories.length === 0">Please select at least one broad subject category above to see specific subjects.</span>
+                    <span x-show="selectedCategories.length > 0 && subjectSearch">No subjects match your search.</span>
+                </p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2" x-show="Object.keys(filteredSubjects).length > 0">
+                <template x-for="(label, key) in filteredSubjects" :key="key">
+                    <label class="inline-flex items-center p-2 rounded hover:bg-white cursor-pointer transition-colors">
+                        <input type="checkbox" 
+                            :value="key"
+                            x-bind:checked="isSubjectSelected(key)"
+                            @click="toggleSubject(key)"
+                            :disabled="!isSubjectSelected(key) && selectedSubjects.filter(s => s).length >= 2"
+                            class="rounded border-gray-300 text-blue-600 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed">
+                        <span class="ml-2 text-sm text-gray-700" x-text="label"></span>
+                    </label>
+                </template>
+            </div>
+        </div>
+
+        <!-- Hidden inputs for selected subjects -->
+        <input type="hidden" name="specific_subject_1" x-bind:value="selectedSubjects[0] || ''">
+        <input type="hidden" name="specific_subject_2" x-bind:value="selectedSubjects[1] || ''">
+        
+        @error('specific_subject_1')
+            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+        @enderror
+    </div>
+
+    <!-- Specialized In & Specialization Areas -->
+    <div class="grid grid-cols-1 gap-4 mt-6 pt-6 border-t border-gray-200">
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Specialized In</label>
+            <p class="text-xs text-gray-500 mb-1">Additional areas of specialization (free text)</p>
+            <textarea name="specialized_in" rows="3" placeholder="e.g., Public administration, marketing, data science..." 
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">{{ old('specialized_in', $academic->specialized_in ?? '') }}</textarea>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Specialization Areas</label>
+            <p class="text-xs text-gray-500 mb-2">Select all that apply to your role</p>
+            <div class="flex flex-wrap gap-4">
+                <label class="inline-flex items-center">
+                    <input type="checkbox" name="research" value="1" {{ old('research', $academic->research ?? false) ? 'checked' : '' }} class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                    <span class="ml-2 text-sm text-gray-700">Research</span>
+                </label>
+                <label class="inline-flex items-center">
+                    <input type="checkbox" name="teaching" value="1" {{ old('teaching', $academic->teaching ?? false) ? 'checked' : '' }} class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                    <span class="ml-2 text-sm text-gray-700">Teaching</span>
+                </label>
+                <label class="inline-flex items-center">
+                    <input type="checkbox" name="administration" value="1" {{ old('administration', $academic->administration ?? false) ? 'checked' : '' }} class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                    <span class="ml-2 text-sm text-gray-700">Administration</span>
+                </label>
+                <label class="inline-flex items-center">
+                    <input type="checkbox" name="other" value="1" {{ old('other', $academic->other ?? false) ? 'checked' : '' }} class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                    <span class="ml-2 text-sm text-gray-700">Other</span>
+                </label>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Section 6: Academic Identity -->
+<div class="bg-white rounded-lg border border-gray-200 shadow-sm p-6 mb-6">
+    <h2 class="text-xl font-semibold text-gray-900 mb-4">Academic Identity</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">ORCID iD</label>
+            <input type="text" name="orcid_id" value="{{ old('orcid_id', $academic->orcid_id ?? '') }}" 
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Website URL</label>
+            <input type="url" name="website_url" value="{{ old('website_url', $academic->website_url ?? '') }}" 
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">LinkedIn URL</label>
+            <input type="url" name="linkedin_url" value="{{ old('linkedin_url', $academic->linkedin_url ?? '') }}" 
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Publications Count</label>
+            <input type="number" name="publications_count" value="{{ old('publications_count', $academic->publications_count ?? '') }}" min="0" 
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">H-Index</label>
+            <input type="number" name="h_index" value="{{ old('h_index', $academic->h_index ?? '') }}" min="0" 
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+        </div>
+    </div>
+</div>
+
+<!-- Section 7: Survey Management -->
+<div class="bg-white rounded-lg border border-gray-200 shadow-sm p-6 mb-6">
+    <h2 class="text-xl font-semibold text-gray-900 mb-4">Survey Management</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Status *</label>
+            <select name="status" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                @foreach(config('academic_options.academic_status') as $key => $label)
+                    <option value="{{ $key }}" {{ old('status', $academic->status ?? 'active') == $key ? 'selected' : '' }}>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Consent Status *</label>
+            <select name="consent_status" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                @foreach(config('academic_options.consent_status') as $key => $label)
+                    <option value="{{ $key }}" {{ old('consent_status', $academic->consent_status ?? 'pending') == $key ? 'selected' : '' }}>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Source/Recruitment Method</label>
+            <input type="text" name="source_recruitment_method" value="{{ old('source_recruitment_method', $academic->source_recruitment_method ?? '') }}" 
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Last Contacted Date</label>
+            <input type="date" name="last_contacted_date" value="{{ old('last_contacted_date', $academic?->last_contacted_date?->format('Y-m-d') ?? '') }}" 
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+        </div>
+    </div>
+</div>
+
+<!-- Section 8: Additional Information -->
+<div class="bg-white rounded-lg border border-gray-200 shadow-sm p-6 mb-6">
+    <h2 class="text-xl font-semibold text-gray-900 mb-4">Additional Information</h2>
+    <div class="space-y-4">
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Influenced Decision</label>
+            <textarea name="influenced_decision" rows="3" 
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">{{ old('influenced_decision', $academic->influenced_decision ?? '') }}</textarea>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Social Engagement</label>
+            <div class="flex flex-wrap gap-4">
+                @foreach(academic_options('social_engagement') as $key => $label)
+                    <label class="inline-flex items-center">
+                        <input type="radio" name="social_engagement" value="{{ $key }}" {{ old('social_engagement', $academic->social_engagement ?? '') == $key ? 'checked' : '' }} class="border-gray-300 text-blue-600 focus:ring-blue-500">
+                        <span class="ml-2 text-sm text-gray-700">{{ $label }}</span>
+                    </label>
+                @endforeach
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Notes</label>
+            <textarea name="notes" rows="4" placeholder="Internal notes about this academic..." 
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">{{ old('notes', $academic->notes ?? '') }}</textarea>
+        </div>
+    </div>
+</div>
+
+<script>
+function universitySearch(initialId = null, initialName = '') {
+    return {
+        searchQuery: initialName,
+        selectedId: initialId,
+        selectedName: initialName,
+        selectedDetails: '',
+        results: [],
+        loading: false,
+        showDropdown: false,
+
+        init() {
+            // If we have an initial ID and name, fetch the full details
+            if (this.selectedId && this.selectedName) {
+                this.fetchUniversityDetails();
+            }
+        },
+
+        async fetchUniversityDetails() {
+            if (!this.selectedId) return;
+            
+            try {
+                const response = await fetch(`/api/universities/search?q=${encodeURIComponent(this.selectedName)}`);
+                const data = await response.json();
+                const university = data.find(u => u.id == this.selectedId);
+                if (university) {
+                    this.selectedDetails = `${university.city || ''}${university.city && university.country ? ', ' : ''}${university.country || ''}`;
+                }
+            } catch (error) {
+                console.error('Error fetching university details:', error);
+            }
+        },
+
+        async search() {
+            if (this.searchQuery.length < 2) {
+                this.results = [];
+                return;
+            }
+
+            this.loading = true;
+            
+            try {
+                const response = await fetch(`/api/universities/search?q=${encodeURIComponent(this.searchQuery)}`);
+                const data = await response.json();
+                this.results = data;
+            } catch (error) {
+                console.error('Error searching universities:', error);
+                this.results = [];
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        selectUniversity(university) {
+            this.selectedId = university.id;
+            this.selectedName = university.name;
+            this.selectedDetails = `${university.city || ''}${university.city && university.country ? ', ' : ''}${university.country || ''}`;
+            this.searchQuery = university.name;
+            this.showDropdown = false;
+            this.results = [];
+        },
+
+        clearSelection() {
+            this.selectedId = null;
+            this.selectedName = '';
+            this.selectedDetails = '';
+            this.searchQuery = '';
+            this.results = [];
+            this.showDropdown = false;
+        }
+    };
+}
+</script>

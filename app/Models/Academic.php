@@ -1,0 +1,216 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class Academic extends Model
+{
+    use HasFactory, SoftDeletes;
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'given_name',
+        'family_name',
+        'title',
+        'gender',
+        'country',
+        'expertise_region', // NEW: Region of higher education expertise
+        'phone_number',
+        'preferred_language',
+        'profile_photo',
+        'department',
+        'job_title',
+        'job_classification',
+        'academic_rank',
+        'location',
+        'university_id',
+        'years_in_academia',
+        'regional_knowledge_main', // UPDATED: Main region (hierarchical)
+        'regional_knowledge_sub',  // NEW: Sub-region (hierarchical)
+        'broad_subject_categories', // UPDATED: Multiple categories (JSON)
+        'specific_subject_1',
+        'specific_subject_2',
+        'specialized_in',
+        'research',
+        'teaching',
+        'administration',
+        'other',
+        'orcid_id',
+        'website_url',
+        'linkedin_url',
+        'publications_count',
+        'h_index',
+        'status',
+        'source_recruitment_method',
+        'consent_status',
+        'last_contacted_date',
+        'survey_participation_count',
+        'influenced_decision',
+        'social_engagement',
+        'notes',
+    ];
+
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'years_in_academia' => 'integer',
+        'broad_subject_categories' => 'array', // JSON field for multiple categories
+        'research' => 'boolean',
+        'teaching' => 'boolean',
+        'administration' => 'boolean',
+        'other' => 'boolean',
+        'publications_count' => 'integer',
+        'h_index' => 'integer',
+        'last_contacted_date' => 'date',
+        'survey_participation_count' => 'integer',
+    ];
+
+    /**
+     * Get the university that the academic belongs to.
+     */
+    public function university(): BelongsTo
+    {
+        return $this->belongsTo(University::class);
+    }
+
+    /**
+     * Get the emails for the academic.
+     */
+    public function emails(): HasMany
+    {
+        return $this->hasMany(AcademicEmail::class);
+    }
+
+    /**
+     * Get all of the academic's activity logs.
+     */
+    public function activityLogs(): MorphMany
+    {
+        return $this->morphMany(ActivityLog::class, 'subject');
+    }
+
+    /**
+     * Scope a query to filter by main region.
+     */
+    public function scopeByRegion($query, $region)
+    {
+        if ($region) {
+            return $query->where('regional_knowledge_main', $region);
+        }
+        return $query;
+    }
+
+    /**
+     * Scope a query to filter by sub-region.
+     */
+    public function scopeBySubRegion($query, $subRegion)
+    {
+        if ($subRegion) {
+            return $query->where('regional_knowledge_sub', $subRegion);
+        }
+        return $query;
+    }
+
+    /**
+     * Scope a query to filter by expertise region.
+     */
+    public function scopeByExpertiseRegion($query, $expertiseRegion)
+    {
+        if ($expertiseRegion) {
+            return $query->where('expertise_region', $expertiseRegion);
+        }
+        return $query;
+    }
+
+    /**
+     * Scope a query to filter by subject (JSON field - contains any of).
+     */
+    public function scopeBySubject($query, $subject)
+    {
+        if ($subject) {
+            return $query->whereJsonContains('broad_subject_categories', $subject);
+        }
+        return $query;
+    }
+
+    /**
+     * Scope a query to filter by university.
+     */
+    public function scopeByUniversity($query, $universityId)
+    {
+        if ($universityId) {
+            return $query->where('university_id', $universityId);
+        }
+        return $query;
+    }
+
+    /**
+     * Scope a query to filter by status.
+     */
+    public function scopeByStatus($query, $status)
+    {
+        if ($status) {
+            return $query->where('status', $status);
+        }
+        return $query;
+    }
+
+    /**
+     * Scope a query to search academics by name or email.
+     */
+    public function scopeSearch($query, $search)
+    {
+        if ($search) {
+            return $query->whereRaw('MATCH(given_name, family_name) AGAINST(? IN BOOLEAN MODE)', [$search])
+                ->orWhere('given_name', 'like', "%{$search}%")
+                ->orWhere('family_name', 'like', "%{$search}%")
+                ->orWhereHas('emails', function($q) use ($search) {
+                    $q->where('email', 'like', "%{$search}%");
+                });
+        }
+        return $query;
+    }
+
+    /**
+     * Get the academic's full name.
+     */
+    public function getFullNameAttribute(): string
+    {
+        return trim("{$this->given_name} {$this->family_name}");
+    }
+
+    /**
+     * Get the academic's primary email.
+     */
+    public function getPrimaryEmailAttribute(): ?string
+    {
+        // Get first active verified email, or first active email
+        $verifiedEmail = $this->emails()
+            ->where('status', 'active')
+            ->whereNotNull('verified_at')
+            ->first();
+            
+        if ($verifiedEmail) {
+            return $verifiedEmail->email;
+        }
+        
+        $activeEmail = $this->emails()
+            ->where('status', 'active')
+            ->first();
+            
+        return $activeEmail?->email;
+    }
+}
