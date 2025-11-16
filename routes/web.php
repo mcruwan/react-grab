@@ -48,6 +48,12 @@ Route::middleware('auth')->group(function () {
         Route::put('options/{type}/{id}', [SettingsController::class, 'updateOption'])->name('options.update');
         Route::delete('options/{type}/{id}', [SettingsController::class, 'destroyOption'])->name('options.destroy');
         Route::post('options/{type}/{id}/restore', [SettingsController::class, 'restoreOption'])->name('options.restore');
+        
+        // Database Backup routes
+        Route::get('/database-backup', [SettingsController::class, 'showBackupPage'])->name('database-backup');
+        Route::post('/database-backup/create', [SettingsController::class, 'createBackup'])->name('database-backup.create');
+        Route::get('/database-backup/download/{filename}', [SettingsController::class, 'downloadBackup'])->name('database-backup.download');
+        Route::delete('/database-backup/{filename}', [SettingsController::class, 'deleteBackup'])->name('database-backup.delete');
     });
     
     // UI Examples (Admin and Super Admin only)
