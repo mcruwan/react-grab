@@ -1,9 +1,9 @@
 @extends('layouts.settings')
 
 @section('content')
-<div class="flex h-full overflow-hidden">
+<div class="flex h-full overflow-hidden min-h-0">
     <!-- Left Sidebar Navigation -->
-    <div class="w-64 bg-white border-r border-gray-200 overflow-y-auto">
+    <div class="w-64 h-full bg-white border-r border-gray-200 overflow-y-auto">
         <div class="p-6">
             <h2 class="text-xl font-bold text-gray-900 mb-6">
                 <a href="{{ route('settings.index') }}" class="hover:text-blue-600">Settings</a>

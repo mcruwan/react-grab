@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,44 +19,88 @@
 
     <!-- Styles -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    
+    <!-- Dark Mode Script (load early to prevent flash) -->
+    <script>
+        (function() {
+            const theme = localStorage.getItem('theme') || 'light';
+            if (theme === 'dark') {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        })();
+    </script>
 </head>
-<body class="bg-gray-50 font-sans antialiased">
+<body class="bg-gray-50 dark:bg-gray-900 font-sans antialiased h-full">
     <div class="min-h-screen flex flex-col">
         <!-- Navigation -->
-        <nav class="bg-white border-b border-gray-200 shadow-sm">
+        <nav class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 shadow-sm {{ !in_array(Route::currentRouteName(), ['universities.index', 'academics.index']) && !str_starts_with(Route::currentRouteName() ?? '', 'settings.') ? 'sticky top-0 z-50' : '' }}">
             <div class="w-full px-4 sm:px-6 lg:px-8">
                 <div class="flex justify-between h-16">
-                    <div class="flex items-center">
+                    <div class="flex items-center gap-4">
                         <a href="{{ url('/') }}" class="flex items-center space-x-2">
-                            <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+                            <div class="w-8 h-8 bg-blue-600 dark:bg-blue-500 rounded-lg flex items-center justify-center">
                                 <span class="text-white font-bold text-sm">SS</span>
                             </div>
-                            <span class="text-xl font-semibold text-gray-900">SS Data</span>
+                            <span class="text-xl font-semibold text-gray-900 dark:text-white">SS Data</span>
                         </a>
+                        @auth
+                            <!-- Statistics Cards -->
+                            <div class="flex items-center gap-2 ml-4 pl-4 border-l border-gray-300 dark:border-gray-600">
+                                <div class="px-2 py-1 bg-gray-50 dark:bg-gray-700 rounded-md border border-gray-200 dark:border-gray-600">
+                                    <div class="text-[10px] text-gray-600 dark:text-gray-400 font-medium">Universities</div>
+                                    <div class="text-xs font-bold text-gray-900 dark:text-white">{{ \App\Models\University::count() }}</div>
+                                </div>
+                                <div class="px-2 py-1 bg-gray-50 dark:bg-gray-700 rounded-md border border-gray-200 dark:border-gray-600">
+                                    <div class="text-[10px] text-gray-600 dark:text-gray-400 font-medium">Academics</div>
+                                    <div class="text-xs font-bold text-gray-900 dark:text-white">{{ \App\Models\Academic::count() }}</div>
+                                </div>
+                                <div class="px-2 py-1 bg-gray-50 dark:bg-gray-700 rounded-md border border-gray-200 dark:border-gray-600">
+                                    <div class="text-[10px] text-gray-600 dark:text-gray-400 font-medium">Active</div>
+                                    <div class="text-xs font-bold text-gray-900 dark:text-white">{{ \App\Models\Academic::where('status', 'active')->count() + \App\Models\University::where('status', 'active')->count() }}</div>
+                                </div>
+                            </div>
+                        @endauth
                     </div>
                     
                     <div class="flex items-center space-x-4">
                         @auth
                             @if (Route::has('dashboard'))
-                                <a href="{{ route('dashboard') }}" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium transition-colors">
+                                <a href="{{ route('dashboard') }}" class="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors">
                                     Dashboard
                                 </a>
                             @endif
-                            <a href="{{ route('universities.index') }}" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium transition-colors">
+                            <a href="{{ route('universities.index') }}" class="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors">
                                 Universities
                             </a>
-                            <a href="{{ route('academics.index') }}" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium transition-colors">
+                            <a href="{{ route('academics.index') }}" class="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors">
                                 Academics
                             </a>
                             @if(auth()->user()->isSuperAdmin())
-                                <a href="{{ route('settings.index') }}" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium transition-colors">
+                                <a href="{{ route('settings.index') }}" class="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors">
                                     Settings
                                 </a>
                             @endif
+                            <!-- Dark Mode Toggle -->
+                            <button 
+                                class="theme-toggle-btn text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white p-2 rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
+                                title="Toggle Dark Mode"
+                                aria-label="Toggle Dark Mode"
+                                type="button">
+                                <!-- Sun Icon (Light Mode) -->
+                                <svg class="theme-toggle-light-icon w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                                </svg>
+                                <!-- Moon Icon (Dark Mode) -->
+                                <svg class="theme-toggle-dark-icon w-5 h-5 dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                                </svg>
+                            </button>
                             <!-- Fullscreen Toggle -->
                             <button 
                                 id="fullscreen-toggle" 
-                                class="text-gray-700 hover:text-gray-900 p-2 rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                class="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white p-2 rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
                                 title="Toggle Fullscreen"
                                 aria-label="Toggle Fullscreen">
                                 <!-- Fullscreen Icon -->
@@ -68,20 +112,35 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25"></path>
                                 </svg>
                             </button>
-                            <span class="text-sm text-gray-600 border-l pl-4 ml-4">
+                            <span class="text-sm text-gray-600 dark:text-gray-400 border-l dark:border-gray-600 pl-4 ml-4">
                                 {{ Auth::user()->name }}
                             </span>
                             @if (Route::has('logout'))
                                 <form method="POST" action="{{ route('logout') }}" class="inline">
                                     @csrf
-                                    <button type="submit" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium transition-colors">
+                                    <button type="submit" class="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors">
                                         Logout
                                     </button>
                                 </form>
                             @endif
                         @else
+                            <!-- Dark Mode Toggle (for non-authenticated users) -->
+                            <button 
+                                class="theme-toggle-btn text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white p-2 rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
+                                title="Toggle Dark Mode"
+                                aria-label="Toggle Dark Mode"
+                                type="button">
+                                <!-- Sun Icon (Light Mode) -->
+                                <svg class="theme-toggle-light-icon w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                                </svg>
+                                <!-- Moon Icon (Dark Mode) -->
+                                <svg class="theme-toggle-dark-icon w-5 h-5 dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                                </svg>
+                            </button>
                             @if (Route::has('login'))
-                                <a href="{{ route('login') }}" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium transition-colors">
+                                <a href="{{ route('login') }}" class="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors">
                                     Login
                                 </a>
                             @endif
@@ -95,7 +154,7 @@
         <main class="flex-1">
             @if(session('success'))
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-                    <div class="bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-lg mb-4">
+                    <div class="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-green-800 dark:text-green-300 px-4 py-3 rounded-lg mb-4">
                         {{ session('success') }}
                     </div>
                 </div>
@@ -103,7 +162,7 @@
 
             @if(session('error'))
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-                    <div class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-lg mb-4">
+                    <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-300 px-4 py-3 rounded-lg mb-4">
                         {{ session('error') }}
                     </div>
                 </div>
@@ -113,14 +172,62 @@
         </main>
 
         <!-- Footer -->
-        <footer class="bg-white border-t border-gray-200 mt-auto">
+        <footer class="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 mt-auto">
             <div class="w-full px-4 sm:px-6 lg:px-8 py-6">
-                <p class="text-center text-sm text-gray-500">
+                <p class="text-center text-sm text-gray-500 dark:text-gray-400">
                     &copy; {{ date('Y') }} SS Data. All rights reserved.
                 </p>
             </div>
         </footer>
     </div>
+
+    <!-- Dark Mode Toggle Script -->
+    <script>
+        (function() {
+            const THEME_STORAGE_KEY = 'theme';
+            
+            function getTheme() {
+                return localStorage.getItem(THEME_STORAGE_KEY) || 'light';
+            }
+            
+            function setTheme(theme) {
+                localStorage.setItem(THEME_STORAGE_KEY, theme);
+                const htmlElement = document.documentElement;
+                
+                if (theme === 'dark') {
+                    htmlElement.classList.add('dark');
+                } else {
+                    htmlElement.classList.remove('dark');
+                }
+                
+                console.log('Theme set to:', theme, 'HTML classes:', htmlElement.className);
+            }
+            
+            function toggleTheme() {
+                const currentTheme = getTheme();
+                const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+                console.log('Toggling theme from', currentTheme, 'to', newTheme);
+                setTheme(newTheme);
+            }
+            
+            // Set initial theme immediately (before DOMContentLoaded)
+            const savedTheme = getTheme();
+            setTheme(savedTheme);
+            
+            // Use event delegation for better reliability
+            document.addEventListener('click', function(e) {
+                const toggleBtn = e.target.closest('.theme-toggle-btn');
+                if (toggleBtn) {
+                    console.log('Theme toggle button clicked');
+                    e.preventDefault();
+                    e.stopPropagation();
+                    toggleTheme();
+                }
+            }, true);
+            
+            console.log('Dark mode script initialized. Current theme:', getTheme());
+        })();
+    </script>
 
     <!-- Fullscreen Toggle Script -->
     <script>

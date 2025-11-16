@@ -51,14 +51,33 @@ class UniversityController extends Controller
         $sortDirection = $request->get('direction', 'asc');
         $query->orderBy($sortField, $sortDirection);
 
-        $universities = $query->paginate(50)->withQueryString();
+        // Per page selection (native Laravel pagination)
+        // Validate per_page to prevent memory exhaustion attacks
+        $validated = $request->validate([
+            'per_page' => 'nullable|integer|min:1|max:200'
+        ]);
+        $perPage = $validated['per_page'] ?? 25;
+        $universities = $query->paginate($perPage)->withQueryString();
 
         // Get filter options
         $countries = Cache::remember('university_countries', 3600, function() {
             return University::select('country')->distinct()->orderBy('country')->pluck('country');
         });
 
-        return view('universities.index', compact('universities', 'countries'));
+        // Calculate statistics (cached for 5 minutes to reduce database load)
+        $activeUniversitiesCount = Cache::remember('universities_active_count', 300, function() {
+            return University::where('status', 'active')->count();
+        });
+        
+        $qsRankedUniversitiesCount = Cache::remember('universities_qs_ranked_count', 300, function() {
+            return University::whereNotNull('qs_world_ranking')->count();
+        });
+        
+        $universitiesWithAcademicsCount = Cache::remember('universities_with_academics_count', 300, function() {
+            return University::has('academics')->count();
+        });
+
+        return view('universities.index', compact('universities', 'countries', 'activeUniversitiesCount', 'qsRankedUniversitiesCount', 'universitiesWithAcademicsCount'));
     }
 
     /**

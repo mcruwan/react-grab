@@ -7,8 +7,8 @@
     <div class="max-w-4xl mx-auto">
         <!-- Header -->
         <div class="mb-8">
-            <h1 class="text-3xl font-bold text-gray-900">Add New Academic</h1>
-            <p class="mt-2 text-sm text-gray-500">Create a new academic profile for survey management</p>
+            <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Add New Academic</h1>
+            <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">Create a new academic profile for survey management</p>
         </div>
 
         <!-- Form -->
@@ -27,11 +27,11 @@
             @include('academics.form-fields', ['academic' => null])
 
             <!-- Form Actions -->
-            <div class="flex gap-3 pt-6 border-t border-gray-200">
-                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg text-sm font-medium transition-colors shadow-sm">
+            <div class="flex gap-3 pt-6 border-t border-gray-200 dark:border-gray-700">
+                <button type="submit" class="bg-blue-600 dark:bg-blue-500 hover:bg-blue-700 dark:hover:bg-blue-600 text-white px-6 py-3 rounded-lg text-sm font-medium transition-colors shadow-sm">
                     Create Academic
                 </button>
-                <a href="{{ route('academics.index') }}" class="bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 px-6 py-3 rounded-lg text-sm font-medium transition-colors">
+                <a href="{{ route('academics.index') }}" class="bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-600 px-6 py-3 rounded-lg text-sm font-medium transition-colors">
                     Cancel
                 </a>
             </div>

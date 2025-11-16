@@ -6,19 +6,19 @@
 <div class="w-full px-4 sm:px-6 lg:px-8 py-8">
     <div class="max-w-4xl mx-auto">
         <div class="mb-8">
-            <h1 class="text-3xl font-bold text-gray-900">Add New University</h1>
-            <p class="mt-2 text-sm text-gray-500">Create a new university profile with QS ranking data</p>
+            <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Add New University</h1>
+            <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">Create a new university profile with QS ranking data</p>
         </div>
 
         <form action="{{ route('universities.store') }}" method="POST">
             @csrf
             @include('universities.form-fields', ['university' => null])
 
-            <div class="flex gap-3 pt-6 border-t border-gray-200">
-                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg text-sm font-medium transition-colors shadow-sm">
+            <div class="flex gap-3 pt-6 border-t border-gray-200 dark:border-gray-700">
+                <button type="submit" class="bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white px-6 py-3 rounded-lg text-sm font-medium transition-colors shadow-sm">
                     Create University
                 </button>
-                <a href="{{ route('universities.index') }}" class="bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 px-6 py-3 rounded-lg text-sm font-medium transition-colors">
+                <a href="{{ route('universities.index') }}" class="bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-600 px-6 py-3 rounded-lg text-sm font-medium transition-colors">
                     Cancel
                 </a>
             </div>

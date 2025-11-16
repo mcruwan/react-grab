@@ -3,7 +3,7 @@
 @section('title', 'Universities Management')
 
 @section('content')
-<div class="w-full px-4 sm:px-6 lg:px-8 py-8" x-data="{ 
+<div class="w-full px-4 sm:px-6 lg:px-8 py-4" x-data="{ 
     showFilters: false,
     showModal: false,
     loadingModal: false,
@@ -33,44 +33,84 @@
         this.universityData = null;
     }
 }">
-    <!-- Page Header -->
-    <div class="flex justify-between items-center mb-8">
-        <div>
-            <h1 class="text-3xl font-bold text-gray-900">Universities</h1>
-            <p class="mt-2 text-sm text-gray-500">Manage university information and QS rankings</p>
-        </div>
-        @if(!auth()->user()->isManager())
-            <a href="{{ route('universities.create') }}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm">
-                + Add New University
-            </a>
-        @endif
-    </div>
-
-    <!-- Filters -->
-    <div class="bg-white rounded-lg border border-gray-200 shadow-sm mb-6">
-        <div class="p-4 border-b border-gray-200">
-            <button @click="showFilters = !showFilters" class="flex items-center justify-between w-full text-left">
-                <span class="text-lg font-semibold text-gray-900">Filters</span>
-                <svg x-show="!showFilters" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                </svg>
-                <svg x-show="showFilters" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/>
-                </svg>
-            </button>
+    <!-- Combined Header and Filters Bar -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm mb-6 sticky top-0 z-50">
+        <div @click="showFilters = !showFilters" class="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors gap-4 bg-white dark:bg-gray-800">
+            <div class="flex items-center gap-4 flex-1 min-w-0">
+                <h1 class="text-2xl font-bold text-gray-900 dark:text-white whitespace-nowrap">Universities</h1>
+                <span class="text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap">
+                    Showing <span class="font-semibold">{{ $universities->firstItem() ?? 0 }}</span> to <span class="font-semibold">{{ $universities->lastItem() ?? 0 }}</span> of <span class="font-semibold">{{ $universities->total() }}</span>
+                </span>
+                <!-- Data Cards -->
+                <div class="flex items-center gap-2 ml-4 pl-4 border-l border-gray-300 dark:border-gray-600">
+                    <div class="px-2.5 py-1 bg-gray-50 dark:bg-gray-700 rounded-md border border-gray-200 dark:border-gray-600">
+                        <div class="text-[10px] text-gray-600 dark:text-gray-400 font-medium">Active</div>
+                        <div class="text-xs font-bold text-gray-900 dark:text-white">{{ $activeUniversitiesCount }}</div>
+                    </div>
+                    <div class="px-2.5 py-1 bg-gray-50 dark:bg-gray-700 rounded-md border border-gray-200 dark:border-gray-600">
+                        <div class="text-[10px] text-gray-600 dark:text-gray-400 font-medium">QS Ranked</div>
+                        <div class="text-xs font-bold text-gray-900 dark:text-white">{{ $qsRankedUniversitiesCount }}</div>
+                    </div>
+                    <div class="px-2.5 py-1 bg-gray-50 dark:bg-gray-700 rounded-md border border-gray-200 dark:border-gray-600">
+                        <div class="text-[10px] text-gray-600 dark:text-gray-400 font-medium">With Academics</div>
+                        <div class="text-xs font-bold text-gray-900 dark:text-white">{{ $universitiesWithAcademicsCount }}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-3 flex-shrink-0">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg font-semibold text-gray-900 dark:text-white whitespace-nowrap">Filters</span>
+                    <svg x-show="!showFilters" class="w-5 h-5 flex-shrink-0 text-gray-700 dark:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                    <svg x-show="showFilters" class="w-5 h-5 flex-shrink-0 text-gray-700 dark:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/>
+                    </svg>
+                </div>
+                <!-- Per Page Selector -->
+                <form method="GET" action="{{ route('universities.index') }}" class="flex items-center gap-2" @click.stop>
+                    <!-- Preserve all existing query parameters -->
+                    @foreach(request()->except(['per_page', 'page']) as $key => $value)
+                        @if(is_array($value))
+                            @foreach($value as $item)
+                                <input type="hidden" name="{{ $key }}[]" value="{{ $item }}">
+                            @endforeach
+                        @else
+                            <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                        @endif
+                    @endforeach
+                    
+                    <label for="per_page" class="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">Show:</label>
+                    <select name="per_page" id="per_page" 
+                            onchange="this.form.submit()"
+                            class="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                        <option value="10" {{ request('per_page', 25) == 10 ? 'selected' : '' }}>10</option>
+                        <option value="25" {{ request('per_page', 25) == 25 ? 'selected' : '' }}>25</option>
+                        <option value="50" {{ request('per_page', 25) == 50 ? 'selected' : '' }}>50</option>
+                        <option value="100" {{ request('per_page', 25) == 100 ? 'selected' : '' }}>100</option>
+                        <option value="200" {{ request('per_page', 25) == 200 ? 'selected' : '' }}>200</option>
+                    </select>
+                    <span class="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">entries</span>
+                </form>
+                @if(!auth()->user()->isManager())
+                    <a href="{{ route('universities.create') }}" @click.stop class="bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm whitespace-nowrap">
+                        + Add New University
+                    </a>
+                @endif
+            </div>
         </div>
         
         <form x-show="showFilters" x-transition method="GET" action="{{ route('universities.index') }}" class="p-6">
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Search</label>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Search</label>
                     <input type="text" name="search" value="{{ request('search') }}" placeholder="University name..." 
-                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                        class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Country</label>
-                    <select name="country" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Country</label>
+                    <select name="country" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
                         <option value="">All Countries</option>
                         @foreach($countries as $country)
                             <option value="{{ $country }}" {{ request('country') == $country ? 'selected' : '' }}>{{ $country }}</option>
@@ -79,8 +119,8 @@
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Type</label>
-                    <select name="type" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Type</label>
+                    <select name="type" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
                         <option value="">All Types</option>
                         @foreach(config('academic_options.university_types') as $key => $label)
                             <option value="{{ $key }}" {{ request('type') == $key ? 'selected' : '' }}>{{ $label }}</option>
@@ -89,8 +129,8 @@
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
-                    <select name="status" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Status</label>
+                    <select name="status" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
                         <option value="">All Statuses</option>
                         @foreach(config('academic_options.university_status') as $key => $label)
                             <option value="{{ $key }}" {{ request('status') == $key ? 'selected' : '' }}>{{ $label }}</option>
@@ -99,95 +139,88 @@
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">QS Ranking Min</label>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">QS Ranking Min</label>
                     <input type="number" name="ranking_min" value="{{ request('ranking_min') }}" placeholder="Min" min="1" 
-                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                        class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">QS Ranking Max</label>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">QS Ranking Max</label>
                     <input type="number" name="ranking_max" value="{{ request('ranking_max') }}" placeholder="Max" 
-                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                        class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
                 </div>
             </div>
 
-            <div class="flex gap-3 mt-6 pt-6 border-t border-gray-200">
-                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm">
+            <div class="flex gap-3 mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
+                <button type="submit" class="bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white px-6 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm">
                     Apply Filters
                 </button>
-                <a href="{{ route('universities.index') }}" class="bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 px-6 py-2 rounded-lg text-sm font-medium transition-colors">
+                <a href="{{ route('universities.index') }}" class="bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-600 px-6 py-2 rounded-lg text-sm font-medium transition-colors">
                     Reset
                 </a>
             </div>
         </form>
     </div>
 
-    <!-- Results Summary -->
-    <div class="mb-4 flex justify-between items-center">
-        <p class="text-sm text-gray-600">
-            Showing <span class="font-semibold">{{ $universities->firstItem() ?? 0 }}</span> to <span class="font-semibold">{{ $universities->lastItem() ?? 0 }}</span> of <span class="font-semibold">{{ $universities->total() }}</span> universities
-        </p>
-    </div>
-
     <!-- Data Table -->
-    <div class="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+    <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full">
-                <thead class="bg-gray-50 border-b border-gray-200">
+                <thead class="bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600">
                     <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">University</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Location</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">QS World Rank</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Academics</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">University</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Location</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">QS World Rank</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Type</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Academics</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="bg-white divide-y divide-gray-200">
+                <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                     @forelse($universities as $university)
-                        <tr class="hover:bg-gray-50">
+                        <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
                             <td class="px-6 py-4">
                                 <div class="flex items-center">
                                     @if($university->logo_url)
                                         <img src="{{ $university->logo_url }}" alt="{{ $university->name }}" class="h-10 w-10 rounded object-cover mr-3">
                                     @else
-                                        <div class="h-10 w-10 rounded bg-blue-100 flex items-center justify-center mr-3">
-                                            <span class="text-blue-600 font-medium text-sm">{{ substr($university->name, 0, 2) }}</span>
+                                        <div class="h-10 w-10 rounded bg-blue-100 dark:bg-blue-900/20 flex items-center justify-center mr-3">
+                                            <span class="text-blue-600 dark:text-blue-400 font-medium text-sm">{{ substr($university->name, 0, 2) }}</span>
                                         </div>
                                     @endif
                                     <div>
-                                        <button @click="openQuickView({{ $university->id }})" class="text-sm font-medium text-gray-900 hover:text-blue-600 cursor-pointer transition-colors text-left">
+                                        <button @click="openQuickView({{ $university->id }})" class="text-sm font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer transition-colors text-left">
                                             {{ $university->name }}
                                         </button>
                                         @if($university->established_year)
-                                            <div class="text-xs text-gray-500">Est. {{ $university->established_year }}</div>
+                                            <div class="text-xs text-gray-500 dark:text-gray-400">Est. {{ $university->established_year }}</div>
                                         @endif
                                     </div>
                                 </div>
                             </td>
                             <td class="px-6 py-4">
-                                <div class="text-sm text-gray-900">{{ $university->city }}</div>
-                                <div class="text-xs text-gray-500">{{ $university->country }}</div>
+                                <div class="text-sm text-gray-900 dark:text-white">{{ $university->city }}</div>
+                                <div class="text-xs text-gray-500 dark:text-gray-400">{{ $university->country }}</div>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 @if($university->qs_world_ranking)
-                                    <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
+                                    <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 dark:bg-blue-900/20 text-blue-800 dark:text-blue-300">
                                         #{{ $university->qs_world_ranking }}
                                     </span>
                                 @else
-                                    <span class="text-xs text-gray-400">N/A</span>
+                                    <span class="text-xs text-gray-400 dark:text-gray-500">N/A</span>
                                 @endif
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
                                 {{ $university->type ? str_replace('_', ' ', ucwords($university->type, '_')) : 'N/A' }}
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
                                 {{ $university->academics_count }}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
-                                    {{ $university->status === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800' }}">
+                                    {{ $university->status === 'active' ? 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-300' : 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300' }}">
                                     {{ ucfirst($university->status) }}
                                 </span>
                             </td>
@@ -195,7 +228,7 @@
                                 <div class="flex items-center justify-end gap-2">
                                     <!-- Quick View Button -->
                                     <button @click="openQuickView({{ $university->id }})" 
-                                            class="p-2 text-blue-600 hover:text-blue-900 hover:bg-blue-50 rounded-lg transition-colors"
+                                            class="p-2 text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
                                             title="Quick View (Modal)">
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
@@ -205,7 +238,7 @@
                                     
                                     <!-- Full Page View -->
                                     <a href="{{ route('universities.show', $university) }}" 
-                                       class="p-2 text-green-600 hover:text-green-900 hover:bg-green-50 rounded-lg transition-colors"
+                                       class="p-2 text-green-600 dark:text-green-400 hover:text-green-900 dark:hover:text-green-300 hover:bg-green-50 dark:hover:bg-green-900/20 rounded-lg transition-colors"
                                        title="Full Page View">
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
@@ -214,7 +247,7 @@
                                     
                                     @if(!auth()->user()->isManager())
                                         <a href="{{ route('universities.edit', $university) }}" 
-                                           class="p-2 text-indigo-600 hover:text-indigo-900 hover:bg-indigo-50 rounded-lg transition-colors"
+                                           class="p-2 text-indigo-600 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 rounded-lg transition-colors"
                                            title="Edit">
                                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
@@ -226,7 +259,7 @@
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" 
-                                                    class="p-2 text-red-600 hover:text-red-900 hover:bg-red-50 rounded-lg transition-colors"
+                                                    class="p-2 text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
                                                     title="Delete">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
@@ -239,14 +272,14 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-6 py-12 text-center text-gray-500">
-                                <div class="text-gray-400 mb-2">
+                            <td colspan="7" class="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
+                                <div class="text-gray-400 dark:text-gray-500 mb-2">
                                     <svg class="mx-auto h-12 w-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
                                     </svg>
                                 </div>
-                                <p class="text-lg font-medium">No universities found</p>
-                                <p class="text-sm mt-1">Try adjusting your filters or add a new university.</p>
+                                <p class="text-lg font-medium text-gray-900 dark:text-white">No universities found</p>
+                                <p class="text-sm mt-1 text-gray-600 dark:text-gray-400">Try adjusting your filters or add a new university.</p>
                             </td>
                         </tr>
                     @endforelse
@@ -274,16 +307,16 @@
         <!-- Modal Content -->
         <div class="flex items-center justify-center min-h-screen p-4">
             <div @click.stop
-                 class="relative bg-white rounded-xl shadow-2xl max-w-5xl w-full h-[90vh] overflow-hidden flex flex-col transform transition-all">
+                 class="relative bg-white dark:bg-gray-800 rounded-xl shadow-2xl max-w-5xl w-full h-[90vh] overflow-hidden flex flex-col transform transition-all">
                 
                 <!-- Loading State -->
                 <template x-if="loadingModal">
                     <div class="p-12 text-center">
-                        <svg class="animate-spin h-12 w-12 mx-auto text-blue-600" fill="none" viewBox="0 0 24 24">
+                        <svg class="animate-spin h-12 w-12 mx-auto text-blue-600 dark:text-blue-400" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                         </svg>
-                        <p class="mt-4 text-gray-600">Loading university details...</p>
+                        <p class="mt-4 text-gray-600 dark:text-gray-400">Loading university details...</p>
                     </div>
                 </template>
                 
@@ -301,8 +334,8 @@
                                              class="h-16 w-16 rounded object-cover border-2 border-white shadow-lg bg-white">
                                     </template>
                                     <template x-if="!universityData.logo_url">
-                                        <div class="h-16 w-16 rounded bg-white flex items-center justify-center border-2 border-white shadow-lg">
-                                            <span class="text-gray-800 font-bold text-xl" x-text="universityData.name?.substring(0, 2).toUpperCase()"></span>
+                                        <div class="h-16 w-16 rounded bg-white dark:bg-gray-700 flex items-center justify-center border-2 border-white shadow-lg">
+                                            <span class="text-gray-800 dark:text-white font-bold text-xl" x-text="universityData.name?.substring(0, 2).toUpperCase()"></span>
                                         </div>
                                     </template>
                                 </div>
@@ -344,7 +377,7 @@
                         </div>
                         
                         <!-- Modal Body (Scrollable) -->
-                        <div class="flex-1 overflow-y-auto p-6 bg-white min-h-0" style="scrollbar-width: thin; scrollbar-color: #cbd5e1 #f1f5f9;">
+                        <div class="flex-1 overflow-y-auto p-6 bg-white dark:bg-gray-800 min-h-0" style="scrollbar-width: thin; scrollbar-color: #cbd5e1 #f1f5f9;">
                             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                                 
                                 <!-- Left Column - Main Info -->
@@ -352,36 +385,36 @@
                                     
                                     <!-- QS Ranking Scores -->
                                     <template x-if="universityData.qs_overall_score || universityData.academic_reputation_score || universityData.employer_reputation_score">
-                                        <div class="bg-gray-50 rounded-lg p-5 border border-gray-200">
-                                            <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                                                <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-5 border border-gray-200 dark:border-gray-600">
+                                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+                                                <svg class="w-5 h-5 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/>
                                                 </svg>
                                                 QS Ranking Scores
                                             </h3>
                                             <div class="grid grid-cols-2 gap-4">
                                                 <template x-if="universityData.qs_overall_score">
-                                                    <div class="bg-blue-50 p-4 rounded-lg">
-                                                        <dt class="text-xs font-medium text-gray-600 uppercase">Overall Score</dt>
-                                                        <dd class="mt-1 text-2xl font-bold text-blue-600" x-text="universityData.qs_overall_score"></dd>
+                                                    <div class="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
+                                                        <dt class="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase">Overall Score</dt>
+                                                        <dd class="mt-1 text-2xl font-bold text-blue-600 dark:text-blue-400" x-text="universityData.qs_overall_score"></dd>
                                                     </div>
                                                 </template>
                                                 <template x-if="universityData.academic_reputation_score">
-                                                    <div class="bg-purple-50 p-4 rounded-lg">
-                                                        <dt class="text-xs font-medium text-gray-600 uppercase">Academic Reputation</dt>
-                                                        <dd class="mt-1 text-2xl font-bold text-purple-600" x-text="universityData.academic_reputation_score"></dd>
+                                                    <div class="bg-purple-50 dark:bg-purple-900/20 p-4 rounded-lg">
+                                                        <dt class="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase">Academic Reputation</dt>
+                                                        <dd class="mt-1 text-2xl font-bold text-purple-600 dark:text-purple-400" x-text="universityData.academic_reputation_score"></dd>
                                                     </div>
                                                 </template>
                                                 <template x-if="universityData.employer_reputation_score">
-                                                    <div class="bg-green-50 p-4 rounded-lg">
-                                                        <dt class="text-xs font-medium text-gray-600 uppercase">Employer Reputation</dt>
-                                                        <dd class="mt-1 text-2xl font-bold text-green-600" x-text="universityData.employer_reputation_score"></dd>
+                                                    <div class="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
+                                                        <dt class="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase">Employer Reputation</dt>
+                                                        <dd class="mt-1 text-2xl font-bold text-green-600 dark:text-green-400" x-text="universityData.employer_reputation_score"></dd>
                                                     </div>
                                                 </template>
                                                 <template x-if="universityData.citations_per_faculty_score">
-                                                    <div class="bg-yellow-50 p-4 rounded-lg">
-                                                        <dt class="text-xs font-medium text-gray-600 uppercase">Citations per Faculty</dt>
-                                                        <dd class="mt-1 text-2xl font-bold text-yellow-600" x-text="universityData.citations_per_faculty_score"></dd>
+                                                    <div class="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg">
+                                                        <dt class="text-xs font-medium text-gray-600 dark:text-gray-400 uppercase">Citations per Faculty</dt>
+                                                        <dd class="mt-1 text-2xl font-bold text-yellow-600 dark:text-yellow-400" x-text="universityData.citations_per_faculty_score"></dd>
                                                     </div>
                                                 </template>
                                             </div>
@@ -390,9 +423,9 @@
                                     
                                     <!-- Statistics -->
                                     <template x-if="universityData.total_students || universityData.total_faculty || universityData.international_students_count || universityData.international_faculty_count">
-                                        <div class="bg-gray-50 rounded-lg p-5 border border-gray-200">
-                                            <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                                                <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-5 border border-gray-200 dark:border-gray-600">
+                                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+                                                <svg class="w-5 h-5 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
                                                 </svg>
                                                 Statistics
@@ -400,26 +433,26 @@
                                             <dl class="grid grid-cols-2 gap-x-4 gap-y-3">
                                                 <template x-if="universityData.total_students">
                                                     <div>
-                                                        <dt class="text-xs font-medium text-gray-500 uppercase">Total Students</dt>
-                                                        <dd class="mt-1 text-sm text-gray-900" x-text="new Intl.NumberFormat().format(universityData.total_students)"></dd>
+                                                        <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Total Students</dt>
+                                                        <dd class="mt-1 text-sm text-gray-900 dark:text-white" x-text="new Intl.NumberFormat().format(universityData.total_students)"></dd>
                                                     </div>
                                                 </template>
                                                 <template x-if="universityData.total_faculty">
                                                     <div>
-                                                        <dt class="text-xs font-medium text-gray-500 uppercase">Total Faculty</dt>
-                                                        <dd class="mt-1 text-sm text-gray-900" x-text="new Intl.NumberFormat().format(universityData.total_faculty)"></dd>
+                                                        <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Total Faculty</dt>
+                                                        <dd class="mt-1 text-sm text-gray-900 dark:text-white" x-text="new Intl.NumberFormat().format(universityData.total_faculty)"></dd>
                                                     </div>
                                                 </template>
                                                 <template x-if="universityData.international_students_count">
                                                     <div>
-                                                        <dt class="text-xs font-medium text-gray-500 uppercase">International Students</dt>
-                                                        <dd class="mt-1 text-sm text-gray-900" x-text="new Intl.NumberFormat().format(universityData.international_students_count)"></dd>
+                                                        <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">International Students</dt>
+                                                        <dd class="mt-1 text-sm text-gray-900 dark:text-white" x-text="new Intl.NumberFormat().format(universityData.international_students_count)"></dd>
                                                     </div>
                                                 </template>
                                                 <template x-if="universityData.international_faculty_count">
                                                     <div>
-                                                        <dt class="text-xs font-medium text-gray-500 uppercase">International Faculty</dt>
-                                                        <dd class="mt-1 text-sm text-gray-900" x-text="new Intl.NumberFormat().format(universityData.international_faculty_count)"></dd>
+                                                        <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">International Faculty</dt>
+                                                        <dd class="mt-1 text-sm text-gray-900 dark:text-white" x-text="new Intl.NumberFormat().format(universityData.international_faculty_count)"></dd>
                                                     </div>
                                                 </template>
                                             </dl>
@@ -428,9 +461,9 @@
                                     
                                     <!-- Additional Information -->
                                     <template x-if="universityData.description || universityData.notes">
-                                        <div class="bg-gray-50 rounded-lg p-5 border border-gray-200">
-                                            <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                                                <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-5 border border-gray-200 dark:border-gray-600">
+                                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+                                                <svg class="w-5 h-5 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                                 </svg>
                                                 Additional Information
@@ -438,14 +471,14 @@
                                             <dl class="space-y-3">
                                                 <template x-if="universityData.description">
                                                     <div>
-                                                        <dt class="text-xs font-medium text-gray-500 uppercase mb-1">Description</dt>
-                                                        <dd class="text-sm text-gray-900" x-text="universityData.description"></dd>
+                                                        <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase mb-1">Description</dt>
+                                                        <dd class="text-sm text-gray-900 dark:text-white" x-text="universityData.description"></dd>
                                                     </div>
                                                 </template>
                                                 <template x-if="universityData.notes">
                                                     <div>
-                                                        <dt class="text-xs font-medium text-gray-500 uppercase mb-1">Notes</dt>
-                                                        <dd class="text-sm text-gray-900" x-text="universityData.notes"></dd>
+                                                        <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase mb-1">Notes</dt>
+                                                        <dd class="text-sm text-gray-900 dark:text-white" x-text="universityData.notes"></dd>
                                                     </div>
                                                 </template>
                                             </dl>
@@ -458,32 +491,32 @@
                                 <div class="space-y-6">
                                     
                                     <!-- Basic Information -->
-                                    <div class="bg-green-50 rounded-lg p-5 border border-green-200">
-                                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Basic Information</h3>
+                                    <div class="bg-green-50 dark:bg-green-900/20 rounded-lg p-5 border border-green-200 dark:border-green-800">
+                                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Basic Information</h3>
                                         <dl class="space-y-3">
                                             <template x-if="universityData.established_year">
                                                 <div>
-                                                    <dt class="text-xs font-medium text-gray-500 uppercase">Established</dt>
-                                                    <dd class="mt-1 text-sm text-gray-900" x-text="universityData.established_year"></dd>
+                                                    <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Established</dt>
+                                                    <dd class="mt-1 text-sm text-gray-900 dark:text-white" x-text="universityData.established_year"></dd>
                                                 </div>
                                             </template>
                                             <template x-if="universityData.type">
                                                 <div>
-                                                    <dt class="text-xs font-medium text-gray-500 uppercase">Type</dt>
-                                                    <dd class="mt-1 text-sm text-gray-900" x-text="universityData.type?.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())"></dd>
+                                                    <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Type</dt>
+                                                    <dd class="mt-1 text-sm text-gray-900 dark:text-white" x-text="universityData.type?.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())"></dd>
                                                 </div>
                                             </template>
                                             <template x-if="universityData.research_output">
                                                 <div>
-                                                    <dt class="text-xs font-medium text-gray-500 uppercase">Research Output</dt>
-                                                    <dd class="mt-1 text-sm text-gray-900" x-text="universityData.research_output?.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())"></dd>
+                                                    <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Research Output</dt>
+                                                    <dd class="mt-1 text-sm text-gray-900 dark:text-white" x-text="universityData.research_output?.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())"></dd>
                                                 </div>
                                             </template>
                                             <template x-if="universityData.website_url">
                                                 <div>
-                                                    <dt class="text-xs font-medium text-gray-500 uppercase">Website</dt>
+                                                    <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Website</dt>
                                                     <dd class="mt-1 text-sm">
-                                                        <a :href="universityData.website_url" target="_blank" class="text-blue-600 hover:text-blue-800 hover:underline" x-text="universityData.website_url"></a>
+                                                        <a :href="universityData.website_url" target="_blank" class="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 hover:underline" x-text="universityData.website_url"></a>
                                                     </dd>
                                                 </div>
                                             </template>
@@ -491,19 +524,19 @@
                                     </div>
                                     
                                     <!-- Academics Count -->
-                                    <div class="bg-blue-50 rounded-lg p-5 border border-blue-200">
-                                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Academics</h3>
+                                    <div class="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-5 border border-blue-200 dark:border-blue-800">
+                                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Academics</h3>
                                         <div class="text-center">
-                                            <div class="text-3xl font-bold text-blue-600" x-text="universityData.academics_count || 0"></div>
-                                            <div class="text-sm text-gray-600 mt-1">Associated Academics</div>
+                                            <div class="text-3xl font-bold text-blue-600 dark:text-blue-400" x-text="universityData.academics_count || 0"></div>
+                                            <div class="text-sm text-gray-600 dark:text-gray-400 mt-1">Associated Academics</div>
                                         </div>
                                     </div>
                                     
                                     <!-- Subject Strengths -->
                                     <template x-if="universityData.subject_strengths">
-                                        <div class="bg-purple-50 rounded-lg p-5 border border-purple-200">
-                                            <h3 class="text-lg font-semibold text-gray-900 mb-4">Subject Strengths</h3>
-                                            <p class="text-sm text-gray-900" x-text="universityData.subject_strengths"></p>
+                                        <div class="bg-purple-50 dark:bg-purple-900/20 rounded-lg p-5 border border-purple-200 dark:border-purple-800">
+                                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Subject Strengths</h3>
+                                            <p class="text-sm text-gray-900 dark:text-white" x-text="universityData.subject_strengths"></p>
                                         </div>
                                     </template>
                                     
@@ -512,19 +545,19 @@
                         </div>
                         
                         <!-- Modal Footer (Fixed) -->
-                        <div class="flex-shrink-0 bg-gray-50 px-6 py-4 border-t border-gray-200 flex justify-between items-center rounded-b-xl shadow-inner">
-                            <div class="text-xs text-gray-500">
+                        <div class="flex-shrink-0 bg-gray-50 dark:bg-gray-700 px-6 py-4 border-t border-gray-200 dark:border-gray-600 flex justify-between items-center rounded-b-xl shadow-inner">
+                            <div class="text-xs text-gray-500 dark:text-gray-400">
                                 <template x-if="universityData.created_at">
                                     <span>Created: <span x-text="new Date(universityData.created_at).toLocaleDateString()"></span></span>
                                 </template>
                             </div>
                             <div class="flex gap-3">
                                 <button @click="closeModal()" 
-                                        class="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 rounded-lg text-sm font-medium transition-colors">
+                                        class="px-4 py-2 bg-gray-200 dark:bg-gray-600 hover:bg-gray-300 dark:hover:bg-gray-500 text-gray-800 dark:text-white rounded-lg text-sm font-medium transition-colors">
                                     Close
                                 </button>
                                 <a :href="`/universities/${universityData.id}`"
-                                   class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-medium transition-colors">
+                                   class="px-4 py-2 bg-green-600 dark:bg-green-500 hover:bg-green-700 dark:hover:bg-green-600 text-white rounded-lg text-sm font-medium transition-colors">
                                     View Full Details
                                 </a>
                             </div>

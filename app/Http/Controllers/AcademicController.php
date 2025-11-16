@@ -87,7 +87,11 @@ class AcademicController extends Controller
         $query->orderBy($sortField, $sortDirection);
 
         // Per page selection (native Laravel pagination)
-        $perPage = $request->get('per_page', 25);
+        // Validate per_page to prevent memory exhaustion attacks
+        $validated = $request->validate([
+            'per_page' => 'nullable|integer|min:1|max:200'
+        ]);
+        $perPage = $validated['per_page'] ?? 25;
         $academics = $query->paginate($perPage)->withQueryString();
 
         // Get filter options (cached for 1 hour)
@@ -98,7 +102,22 @@ class AcademicController extends Controller
                 ->pluck('country');
         });
 
-        return view('academics.index', compact('academics', 'countries'));
+        // Calculate statistics (cached for 5 minutes to reduce database load)
+        $activeAcademicsCount = Cache::remember('academics_active_count', 300, function() {
+            return Academic::where('status', 'active')->count();
+        });
+        
+        $verifiedAcademicsCount = Cache::remember('academics_verified_count', 300, function() {
+            return AcademicEmail::whereNotNull('verified_at')
+                ->distinct()
+                ->count('academic_id');
+        });
+        
+        $researchAcademicsCount = Cache::remember('academics_research_count', 300, function() {
+            return Academic::where('research', true)->count();
+        });
+
+        return view('academics.index', compact('academics', 'countries', 'activeAcademicsCount', 'verifiedAcademicsCount', 'researchAcademicsCount'));
     }
 
     /**
