@@ -56,7 +56,7 @@ class UserController extends Controller
         ]);
 
         return redirect()
-            ->route('users.index')
+            ->route('settings.users.index')
             ->with('success', 'User created successfully!')
             ->with('generated_password', $password)
             ->with('user_email', $user->email);
@@ -105,7 +105,7 @@ class UserController extends Controller
         $user->save();
 
         $redirect = redirect()
-            ->route('users.index')
+            ->route('settings.users.index')
             ->with('success', 'User updated successfully!');
 
         if ($newPassword) {
@@ -126,14 +126,14 @@ class UserController extends Controller
         // Prevent deleting yourself
         if ($user->id === auth()->id()) {
             return redirect()
-                ->route('users.index')
+                ->route('settings.users.index')
                 ->with('error', 'You cannot delete your own account!');
         }
 
         $user->delete();
 
         return redirect()
-            ->route('users.index')
+            ->route('settings.users.index')
             ->with('success', 'User deleted successfully!');
     }
 
