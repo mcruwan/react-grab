@@ -150,6 +150,11 @@
             </div>
         </nav>
 
+        <!-- Loading Progress Bar -->
+        <div id="loading-progress-bar" class="fixed top-16 left-0 w-full h-0.5 z-50 opacity-0 transition-opacity duration-300">
+            <div class="h-full bg-blue-600 dark:bg-blue-400 shadow-sm" style="width: 0%; transition: width 0.3s ease;"></div>
+        </div>
+
         <!-- Page Content -->
         <main class="flex-1">
             @if(session('success'))
@@ -180,6 +185,105 @@
             </div>
         </footer>
     </div>
+
+    <!-- Loading Progress Bar Script -->
+    <script>
+        (function() {
+            const progressBar = document.getElementById('loading-progress-bar');
+            const progressFill = progressBar.querySelector('div');
+            let progress = 0;
+            let progressInterval = null;
+            let isComplete = false;
+
+            function showProgressBar() {
+                progressBar.classList.remove('opacity-0');
+                progressBar.classList.add('opacity-100');
+            }
+
+            function hideProgressBar() {
+                progressBar.classList.remove('opacity-100');
+                progressBar.classList.add('opacity-0');
+                setTimeout(() => {
+                    progressFill.style.width = '0%';
+                    progress = 0;
+                    isComplete = false;
+                }, 300);
+            }
+
+            function startProgress() {
+                if (isComplete) return;
+                showProgressBar();
+                progress = 0;
+                progressFill.style.width = '0%';
+                
+                // Simulate progress
+                progressInterval = setInterval(() => {
+                    if (isComplete) {
+                        clearInterval(progressInterval);
+                        return;
+                    }
+                    
+                    // Increment progress with decreasing speed
+                    if (progress < 90) {
+                        progress += Math.random() * 15;
+                    } else if (progress < 95) {
+                        progress += Math.random() * 2;
+                    } else {
+                        progress += Math.random() * 0.5;
+                    }
+                    
+                    if (progress > 95) progress = 95; // Cap at 95% until complete
+                    progressFill.style.width = progress + '%';
+                }, 100);
+            }
+
+            function completeProgress() {
+                isComplete = true;
+                if (progressInterval) {
+                    clearInterval(progressInterval);
+                }
+                progressFill.style.width = '100%';
+                setTimeout(hideProgressBar, 200);
+            }
+
+            // Start progress on page load
+            if (document.readyState === 'loading') {
+                startProgress();
+            } else {
+                // Page already loading or loaded
+                startProgress();
+            }
+
+            // Complete on window load
+            window.addEventListener('load', completeProgress);
+
+            // Handle navigation clicks
+            document.addEventListener('click', function(e) {
+                const link = e.target.closest('a[href]');
+                if (link && link.href && !link.hasAttribute('target') && link.href.startsWith(window.location.origin)) {
+                    startProgress();
+                }
+            }, true);
+
+            // Handle browser back/forward
+            window.addEventListener('popstate', function() {
+                startProgress();
+            });
+
+            // Complete progress when DOM is ready (fallback)
+            if (document.readyState === 'complete') {
+                setTimeout(completeProgress, 100);
+            } else {
+                document.addEventListener('DOMContentLoaded', function() {
+                    setTimeout(() => {
+                        if (!isComplete) {
+                            completeProgress();
+                        }
+                    }, 500);
+                });
+            }
+        })();
+    </script>
 
     <!-- Dark Mode Toggle Script -->
     <script>
