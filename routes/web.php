@@ -49,14 +49,14 @@ Route::middleware('auth')->group(function () {
         Route::delete('options/{type}/{id}', [SettingsController::class, 'destroyOption'])->name('options.destroy');
         Route::post('options/{type}/{id}/restore', [SettingsController::class, 'restoreOption'])->name('options.restore');
     });
+    
+    // UI Examples (Admin and Super Admin only)
+    Route::middleware('admin')->get('/settings/ui-examples', function () {
+        return view('examples.ui-components');
+    })->name('settings.ui-examples');
 });
 
 // API Routes (for AJAX)
 Route::middleware('auth')->prefix('api')->group(function () {
     Route::get('universities/search', [UniversityController::class, 'search'])->name('api.universities.search');
-});
-
-// UI Examples (for development)
-Route::get('/ui-examples', function () {
-    return view('examples.ui-components');
 });

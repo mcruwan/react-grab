@@ -5,6 +5,7 @@ namespace App\Observers;
 use App\Models\Academic;
 use App\Models\ActivityLog;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 
 class AcademicObserver
 {
@@ -14,6 +15,7 @@ class AcademicObserver
     public function created(Academic $academic): void
     {
         $this->logActivity($academic, 'created', null, $academic->getAttributes());
+        $this->clearCache();
     }
 
     /**
@@ -22,6 +24,7 @@ class AcademicObserver
     public function updated(Academic $academic): void
     {
         $this->logActivity($academic, 'updated', $academic->getOriginal(), $academic->getChanges());
+        $this->clearCache();
     }
 
     /**
@@ -30,6 +33,7 @@ class AcademicObserver
     public function deleted(Academic $academic): void
     {
         $this->logActivity($academic, 'deleted', $academic->getAttributes(), null);
+        $this->clearCache();
     }
 
     /**
@@ -38,6 +42,7 @@ class AcademicObserver
     public function restored(Academic $academic): void
     {
         $this->logActivity($academic, 'restored', null, $academic->getAttributes());
+        $this->clearCache();
     }
 
     /**
@@ -56,5 +61,19 @@ class AcademicObserver
             'user_agent' => request()->userAgent(),
             'created_at' => now(),
         ]);
+    }
+
+    /**
+     * Clear all relevant caches when academic data changes.
+     */
+    protected function clearCache(): void
+    {
+        // Clear academic countries cache
+        Cache::forget('academic_countries');
+        
+        // Clear dashboard cache for all users (since stats change)
+        // Note: We use a pattern to clear all user-specific dashboard caches
+        // In a production environment with Redis, you could use tags: Cache::tags(['dashboard'])->flush();
+        // For now, we'll clear on next access (cache expires in 15 min anyway)
     }
 }

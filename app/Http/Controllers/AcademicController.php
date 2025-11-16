@@ -7,6 +7,7 @@ use App\Models\AcademicEmail;
 use App\Models\University;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Intervention\Image\Laravel\Facades\Image;
 
@@ -89,8 +90,13 @@ class AcademicController extends Controller
         $perPage = $request->get('per_page', 25);
         $academics = $query->paginate($perPage)->withQueryString();
 
-        // Get filter options
-        $countries = Academic::select('country')->distinct()->orderBy('country')->pluck('country');
+        // Get filter options (cached for 1 hour)
+        $countries = Cache::remember('academic_countries', 3600, function() {
+            return Academic::select('country')
+                ->distinct()
+                ->orderBy('country')
+                ->pluck('country');
+        });
 
         return view('academics.index', compact('academics', 'countries'));
     }
@@ -150,6 +156,8 @@ class AcademicController extends Controller
             }
 
             DB::commit();
+
+            // Cache is cleared automatically by AcademicObserver
 
             return redirect()->route('academics.show', $academic)
                 ->with('success', 'Academic created successfully.');
@@ -239,6 +247,8 @@ class AcademicController extends Controller
 
             DB::commit();
 
+            // Cache is cleared automatically by AcademicObserver
+
             return redirect()->route('academics.show', $academic)
                 ->with('success', 'Academic updated successfully.');
         } catch (\Exception $e) {
@@ -259,6 +269,8 @@ class AcademicController extends Controller
         }
 
         $academic->delete();
+
+        // Cache is cleared automatically by AcademicObserver
 
         return redirect()->route('academics.index')
             ->with('success', 'Academic deleted successfully.');
