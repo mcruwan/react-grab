@@ -106,13 +106,31 @@
                         </div>
 
                         <div class="p-6">
-                            <div class="relative" x-data="{ showKey: false }">
+                            <div class="relative" x-data="{ 
+                                showKey: false, 
+                                apiKeyValue: '', 
+                                hasExistingKey: {{ $isConfigured ? 'true' : 'false' }},
+                                showMasked: {{ $isConfigured ? 'true' : 'false' }},
+                                handleFocus() {
+                                    if (this.showMasked) {
+                                        this.showMasked = false;
+                                        this.apiKeyValue = '';
+                                    }
+                                },
+                                handleInput(e) {
+                                    this.showMasked = false;
+                                    this.apiKeyValue = e.target.value;
+                                }
+                            }">
                                 <input 
                                     :type="showKey ? 'text' : 'password'"
                                     name="openrouter_api_key"
-                                    value="{{ $openrouterKey ? '••••••••••••••••••••••••••••••••' : '' }}"
+                                    :value="showMasked ? '••••••••••••••••••••••••••••••••' : apiKeyValue"
+                                    @focus="handleFocus()"
+                                    @input="handleInput($event)"
                                     placeholder="sk-or-v1-..."
                                     class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:border-blue-500 focus:ring-blue-500 pr-10"
+                                    autocomplete="off"
                                 >
                                 <button type="button" @click="showKey = !showKey" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
                                     <svg x-show="!showKey" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -124,14 +142,31 @@
                                     </svg>
                                 </button>
                             </div>
+                            @if($isConfigured)
+                                <p class="mt-2 text-sm text-green-600 dark:text-green-400">
+                                    <span class="inline-flex items-center">
+                                        <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                        </svg>
+                                        API key is saved. Leave empty to keep current key, or enter a new key to replace it.
+                                    </span>
+                                </p>
+                            @endif
                             <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
                                 Get your API key from <a href="https://openrouter.ai/keys" target="_blank" class="text-blue-600 dark:text-blue-400 hover:underline">openrouter.ai/keys</a>
                             </p>
 
                             @if($isConfigured)
                                 <div class="mt-4 flex items-center space-x-3">
-                                    <button type="button" @click="testConnection()" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">
-                                        Test Connection
+                                    <button type="button" @click="testConnection()" 
+                                        class="text-sm text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center"
+                                        :disabled="testingConnection"
+                                        :class="{ 'opacity-50 cursor-wait': testingConnection }">
+                                        <svg x-show="testingConnection" class="animate-spin h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                                        </svg>
+                                        <span x-text="testingConnection ? 'Testing...' : 'Test Connection'"></span>
                                     </button>
                                     <span class="text-gray-300 dark:text-gray-600">|</span>
                                     <button type="button" onclick="confirmDeleteKey()" class="text-sm text-red-600 dark:text-red-400 hover:underline">
@@ -237,8 +272,65 @@
                     </div>
                 </form>
 
-                <!-- Test Connection Result -->
-                <div id="testResult" class="mt-6 hidden"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Connection Test Result -->
+    <div x-show="connectionTestResult" x-cloak
+         class="fixed top-4 right-4 z-50 w-full max-w-md"
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0 translate-x-8"
+         x-transition:enter-end="opacity-100 translate-x-0"
+         x-transition:leave="transition ease-in duration-200"
+         x-transition:leave-start="opacity-100 translate-x-0"
+         x-transition:leave-end="opacity-0 translate-x-8">
+        
+        <!-- Success State -->
+        <div x-show="connectionTestResult?.success" 
+            class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-green-200 dark:border-green-700 overflow-hidden">
+            <div class="bg-gradient-to-r from-green-500 to-emerald-500 px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                    </svg>
+                    <span class="font-semibold text-white">Connection Successful</span>
+                </div>
+                <button type="button" @click="connectionTestResult = null" class="text-white/80 hover:text-white transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="p-4">
+                <p class="text-sm text-gray-700 dark:text-gray-300" x-text="connectionTestResult?.message"></p>
+                <div x-show="connectionTestResult?.data" class="mt-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg p-3 border border-gray-200 dark:border-gray-600">
+                    <div class="text-xs text-gray-500 dark:text-gray-400 space-y-1">
+                        <p>Credits: <span class="text-gray-700 dark:text-gray-300" x-text="connectionTestResult?.data?.credits"></span></p>
+                        <p>Usage: <span class="text-gray-700 dark:text-gray-300" x-text="connectionTestResult?.data?.usage"></span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Error State -->
+        <div x-show="!connectionTestResult?.success" 
+            class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl border border-red-200 dark:border-red-700 overflow-hidden">
+            <div class="bg-gradient-to-r from-red-500 to-rose-500 px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+                    </svg>
+                    <span class="font-semibold text-white">Connection Failed</span>
+                </div>
+                <button type="button" @click="connectionTestResult = null" class="text-white/80 hover:text-white transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="p-4">
+                <p class="text-sm text-red-600 dark:text-red-400" x-text="connectionTestResult?.message"></p>
             </div>
         </div>
     </div>
@@ -246,6 +338,7 @@
     <!-- Floating Model Test Result -->
     <div x-show="modelTestResult" x-cloak
          class="fixed top-4 right-4 z-50 w-full max-w-md"
+         :class="{ 'top-40': connectionTestResult }"
          x-transition:enter="transition ease-out duration-300"
          x-transition:enter-start="opacity-0 translate-x-8"
          x-transition:enter-end="opacity-100 translate-x-0"
@@ -436,6 +529,8 @@ function apiSettings() {
         providerFilter: '',
         testingModelId: null,
         modelTestResult: null,
+        connectionTestResult: null,
+        testingConnection: false,
 
         openModelSelector() {
             this.showModelModal = true;
@@ -504,19 +599,8 @@ function apiSettings() {
         },
 
         async testConnection() {
-            const resultDiv = document.getElementById('testResult');
-            resultDiv.innerHTML = `
-                <div class="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4">
-                    <div class="flex items-center">
-                        <svg class="animate-spin h-5 w-5 text-blue-500 mr-3" fill="none" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        <span class="text-gray-600 dark:text-gray-400">Testing connection...</span>
-                    </div>
-                </div>
-            `;
-            resultDiv.classList.remove('hidden');
+            this.testingConnection = true;
+            this.connectionTestResult = null;
 
             try {
                 const response = await fetch('{{ route("settings.api.test") }}', {
@@ -528,48 +612,18 @@ function apiSettings() {
                 });
                 const data = await response.json();
 
-                if (data.success) {
-                    resultDiv.innerHTML = `
-                        <div class="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4">
-                            <div class="flex items-start">
-                                <svg class="w-5 h-5 text-green-400 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
-                                </svg>
-                                <div class="ml-3">
-                                    <h3 class="text-sm font-medium text-green-800 dark:text-green-300">${data.message}</h3>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                } else {
-                    resultDiv.innerHTML = `
-                        <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
-                            <div class="flex items-start">
-                                <svg class="w-5 h-5 text-red-400 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
-                                </svg>
-                                <div class="ml-3">
-                                    <h3 class="text-sm font-medium text-red-800 dark:text-red-300">Connection Failed</h3>
-                                    <p class="mt-1 text-sm text-red-700 dark:text-red-300">${data.message}</p>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                }
+                this.connectionTestResult = {
+                    success: data.success,
+                    message: data.message,
+                    data: data.data || null
+                };
             } catch (error) {
-                resultDiv.innerHTML = `
-                    <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
-                        <div class="flex items-start">
-                            <svg class="w-5 h-5 text-red-400 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
-                            </svg>
-                            <div class="ml-3">
-                                <h3 class="text-sm font-medium text-red-800 dark:text-red-300">Error</h3>
-                                <p class="mt-1 text-sm text-red-700 dark:text-red-300">${error.message}</p>
-                            </div>
-                        </div>
-                    </div>
-                `;
+                this.connectionTestResult = {
+                    success: false,
+                    message: 'Request failed: ' + error.message
+                };
+            } finally {
+                this.testingConnection = false;
             }
         },
 
