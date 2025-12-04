@@ -122,7 +122,7 @@
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Type</label>
                     <select name="type" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
                         <option value="">All Types</option>
-                        @foreach(config('academic_options.university_types') as $key => $label)
+                        @foreach(academic_options('university_types') as $key => $label)
                             <option value="{{ $key }}" {{ request('type') == $key ? 'selected' : '' }}>{{ $label }}</option>
                         @endforeach
                     </select>
@@ -132,7 +132,7 @@
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Status</label>
                     <select name="status" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
                         <option value="">All Statuses</option>
-                        @foreach(config('academic_options.university_status') as $key => $label)
+                        @foreach(academic_options('university_status') as $key => $label)
                             <option value="{{ $key }}" {{ request('status') == $key ? 'selected' : '' }}>{{ $label }}</option>
                         @endforeach
                     </select>

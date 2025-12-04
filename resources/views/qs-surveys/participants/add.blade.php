@@ -97,7 +97,7 @@
                     <select x-model="filters.country" 
                             class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                         <option value="">All Countries</option>
-                        @foreach(config('academic_options.countries') as $code => $name)
+                        @foreach(academic_options('countries') as $code => $name)
                             <option value="{{ $code }}">{{ $name }}</option>
                         @endforeach
                     </select>
@@ -109,7 +109,7 @@
                     <select x-model="filters.subject" 
                             class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                         <option value="">All Subjects</option>
-                        @foreach(config('academic_options.broad_subject_categories') as $key => $label)
+                        @foreach(academic_options('broad_subject_categories') as $key => $label)
                             <option value="{{ $key }}">{{ $label }}</option>
                         @endforeach
                     </select>
@@ -121,7 +121,7 @@
                     <select x-model="filters.rank" 
                             class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                         <option value="">All Ranks</option>
-                        @foreach(config('academic_options.academic_ranks') as $key => $label)
+                        @foreach(academic_options('academic_ranks') as $key => $label)
                             <option value="{{ $key }}">{{ $label }}</option>
                         @endforeach
                     </select>
@@ -136,7 +136,7 @@
                     <select x-model="filters.region" 
                             class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                         <option value="">All Regions</option>
-                        @foreach(config('academic_options.regional_knowledge_main') as $key => $label)
+                        @foreach(academic_options('regional_knowledge_main') as $key => $label)
                             <option value="{{ $key }}">{{ $label }}</option>
                         @endforeach
                     </select>

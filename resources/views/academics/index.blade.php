@@ -156,7 +156,7 @@
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Status</label>
                     <select name="status" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
                         <option value="">All Statuses</option>
-                        @foreach(config('academic_options.academic_status') as $key => $label)
+                        @foreach(academic_options('academic_status') as $key => $label)
                             <option value="{{ $key }}" {{ request('status') == $key ? 'selected' : '' }}>{{ $label }}</option>
                         @endforeach
                     </select>
@@ -166,7 +166,7 @@
                 <div>
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Regional Knowledge</label>
                     <select name="regional_knowledge_main[]" multiple class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white" size="3">
-                        @foreach(config('academic_options.regional_knowledge_main') as $key => $label)
+                        @foreach(academic_options('regional_knowledge_main') as $key => $label)
                             <option value="{{ $key }}" {{ in_array($key, (array)request('regional_knowledge_main')) ? 'selected' : '' }}>{{ $label }}</option>
                         @endforeach
                     </select>
@@ -176,7 +176,7 @@
                 <div>
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Subject Categories</label>
                     <select name="broad_subject_categories[]" multiple class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white" size="3">
-                        @foreach(config('academic_options.broad_subject_categories') as $key => $label)
+                        @foreach(academic_options('broad_subject_categories') as $key => $label)
                             <option value="{{ $key }}" {{ in_array($key, (array)request('broad_subject_categories')) ? 'selected' : '' }}>{{ $label }}</option>
                         @endforeach
                     </select>
@@ -284,11 +284,11 @@
                                 @endif
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
-                                {{ $academic->country ? config('academic_options.countries')[$academic->country] ?? $academic->country : '-' }}
+                                {{ $academic->country ? academic_options('countries')[$academic->country] ?? $academic->country : '-' }}
                             </td>
                             <td class="px-6 py-4 text-sm text-gray-500 dark:text-gray-400">
                                 @if($academic->broad_subject_categories && is_array($academic->broad_subject_categories) && count($academic->broad_subject_categories) > 0)
-                                    {{ collect($academic->broad_subject_categories)->take(2)->map(fn($cat) => config('academic_options.broad_subject_categories')[$cat] ?? $cat)->join(', ') }}
+                                    {{ collect($academic->broad_subject_categories)->take(2)->map(fn($cat) => academic_options('broad_subject_categories')[$cat] ?? $cat)->join(', ') }}
                                     @if(count($academic->broad_subject_categories) > 2)
                                         <span class="text-xs text-gray-400 dark:text-gray-500">(+{{ count($academic->broad_subject_categories) - 2 }})</span>
                                     @endif

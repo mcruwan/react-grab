@@ -187,7 +187,17 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                             </svg>
                         </div>
-                        <p class="text-sm text-gray-600 dark:text-gray-400">60+ specific subjects</p>
+                        <p class="text-sm text-gray-600 dark:text-gray-400">All specific subjects</p>
+                    </a>
+
+                    <a href="{{ route('settings.options.index', 'subject-sub-specializations') }}" class="block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5 hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-md transition-all">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="font-medium text-gray-900 dark:text-white">Sub-Specializations</h3>
+                            <svg class="w-5 h-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                            </svg>
+                        </div>
+                        <p class="text-sm text-gray-600 dark:text-gray-400">Subject-specific specializations</p>
                     </a>
                 </div>
             </div>
@@ -224,6 +234,28 @@
                             </svg>
                         </div>
                         <p class="text-sm text-gray-600 dark:text-gray-400">Very High, High, Medium, Low</p>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Names Database Section -->
+            <div class="mb-8">
+                <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Names Database</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <a href="{{ route('settings.names.index') }}" class="block bg-gradient-to-br from-purple-50 to-blue-50 dark:from-purple-900/20 dark:to-blue-900/20 rounded-lg border border-purple-200 dark:border-purple-800 p-5 hover:border-purple-400 dark:hover:border-purple-600 hover:shadow-md transition-all">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="font-medium text-gray-900 dark:text-white">Person Names</h3>
+                            <svg class="w-5 h-5 text-purple-500 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                            </svg>
+                        </div>
+                        <p class="text-sm text-gray-600 dark:text-gray-400">Culturally-appropriate names by country for academic generation</p>
+                        <div class="mt-3 flex items-center text-xs text-purple-600 dark:text-purple-400">
+                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                            </svg>
+                            AI Generation Available
+                        </div>
                     </a>
                 </div>
             </div>

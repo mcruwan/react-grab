@@ -181,7 +181,7 @@
                     @if($university->type)
                         <div>
                             <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Type</dt>
-                            <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ config('academic_options.university_types')[$university->type] ?? ucfirst($university->type) }}</dd>
+                            <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ academic_options('university_types')[$university->type] ?? ucfirst($university->type) }}</dd>
                         </div>
                     @endif
                     @if($university->website_url)
@@ -193,7 +193,7 @@
                     @if($university->research_output)
                         <div>
                             <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Research Output</dt>
-                            <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ config('academic_options.research_output')[$university->research_output] ?? ucfirst($university->research_output) }}</dd>
+                            <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ academic_options('research_output')[$university->research_output] ?? ucfirst($university->research_output) }}</dd>
                         </div>
                     @endif
                 </dl>

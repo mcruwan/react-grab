@@ -112,7 +112,7 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Country *</label>
             <select name="country" id="field_country" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
                 <option value="">Select Country</option>
-                @foreach(config('academic_options.countries') as $code => $name)
+                @foreach(academic_options('countries') as $code => $name)
                     <option value="{{ $code }}" {{ old('country', $university->country ?? '') == $code ? 'selected' : '' }}>{{ $name }}</option>
                 @endforeach
             </select>
@@ -146,7 +146,7 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Type</label>
             <select name="type" id="field_type" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
                 <option value="">Select Type</option>
-                @foreach(config('academic_options.university_types') as $key => $label)
+                @foreach(academic_options('university_types') as $key => $label)
                     <option value="{{ $key }}" {{ old('type', $university->type ?? '') == $key ? 'selected' : '' }}>{{ $label }}</option>
                 @endforeach
             </select>
@@ -155,7 +155,7 @@
         <div>
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Status *</label>
             <select name="status" id="field_status" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
-                @foreach(config('academic_options.university_status') as $key => $label)
+                @foreach(academic_options('university_status') as $key => $label)
                     <option value="{{ $key }}" {{ old('status', $university->status ?? 'active') == $key ? 'selected' : '' }}>{{ $label }}</option>
                 @endforeach
             </select>
@@ -322,7 +322,7 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Research Output</label>
             <select name="research_output" id="field_research_output" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
                 <option value="">Select Level</option>
-                @foreach(config('academic_options.research_output') as $key => $label)
+                @foreach(academic_options('research_output') as $key => $label)
                     <option value="{{ $key }}" {{ old('research_output', $university->research_output ?? '') == $key ? 'selected' : '' }}>{{ $label }}</option>
                 @endforeach
             </select>

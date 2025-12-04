@@ -21,8 +21,12 @@ class QsSurveyParticipation extends Model
         'participant_type',
         'participant_id',
         'unique_survey_url',
+        'url_received_at',
+        'notes',
+        'voting_data',
         'status',
         'current_page',
+        'ip_address',
         'started_at',
         'completed_at',
     ];
@@ -34,8 +38,10 @@ class QsSurveyParticipation extends Model
      */
     protected $casts = [
         'current_page' => 'integer',
+        'url_received_at' => 'date',
         'started_at' => 'datetime',
         'completed_at' => 'datetime',
+        'voting_data' => 'array',
     ];
 
     /**

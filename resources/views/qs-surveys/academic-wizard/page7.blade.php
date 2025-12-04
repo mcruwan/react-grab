@@ -8,7 +8,7 @@
     <!-- Question Info -->
     <div class="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600">
         <h3 class="font-medium text-gray-900 dark:text-white mb-2">
-            In your role as <span class="text-blue-600 dark:text-blue-400">{{ config('academic_options.job_classifications')[$academic->job_classification] ?? $academic->job_classification }}</span>, what level of education are you primarily focused on?
+            In your role as <span class="text-blue-600 dark:text-blue-400">{{ academic_options('job_classifications')[$academic->job_classification] ?? $academic->job_classification }}</span>, what level of education are you primarily focused on?
         </h3>
         <p class="text-sm text-gray-600 dark:text-gray-400">
             This is a conditional question that adapts based on your job classification.

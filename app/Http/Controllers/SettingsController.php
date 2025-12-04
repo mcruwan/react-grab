@@ -6,7 +6,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use App\Models\AppSetting;
+use App\Models\PersonName;
+use App\Models\Country;
 use App\Services\OptionsService;
+use App\Services\NameGeneratorService;
 
 class SettingsController extends Controller
 {
@@ -21,6 +24,7 @@ class SettingsController extends Controller
         'countries' => \App\Models\Country::class,
         'subject-categories' => \App\Models\SubjectCategory::class,
         'subjects' => \App\Models\Subject::class,
+        'subject-sub-specializations' => \App\Models\SubjectSubSpecialization::class,
         'job-classifications' => \App\Models\JobClassification::class,
         'social-engagement-options' => \App\Models\SocialEngagementOption::class,
         'academic-statuses' => \App\Models\AcademicStatus::class,
@@ -43,6 +47,7 @@ class SettingsController extends Controller
         'countries' => 'Countries',
         'subject-categories' => 'Subject Categories',
         'subjects' => 'Subjects',
+        'subject-sub-specializations' => 'Subject Sub-Specializations',
         'job-classifications' => 'Job Classifications',
         'social-engagement-options' => 'Social Engagement Options',
         'academic-statuses' => 'Academic Statuses',
@@ -87,8 +92,8 @@ class SettingsController extends Controller
             ->orderBy('name')
             ->paginate(50);
 
-        // Check if this model has parent-child relationship (for regions/subjects)
-        $hasParent = $type === 'regions' || $type === 'subjects';
+        // Check if this model has parent-child relationship (for regions/subjects/sub-specializations)
+        $hasParent = $type === 'regions' || $type === 'subjects' || $type === 'subject-sub-specializations';
         
         // Get parent options if applicable
         $parentOptions = [];
@@ -96,6 +101,8 @@ class SettingsController extends Controller
             $parentOptions = $modelClass::whereNull('parent_id')->active()->ordered()->get();
         } elseif ($hasParent && $type === 'subjects') {
             $parentOptions = \App\Models\SubjectCategory::active()->ordered()->get();
+        } elseif ($hasParent && $type === 'subject-sub-specializations') {
+            $parentOptions = \App\Models\Subject::active()->ordered()->get();
         }
 
         return view('settings.options.index', compact('options', 'type', 'label', 'hasParent', 'parentOptions'));
@@ -111,7 +118,7 @@ class SettingsController extends Controller
         }
 
         $label = $this->optionLabels[$type];
-        $hasParent = $type === 'regions' || $type === 'subjects';
+        $hasParent = $type === 'regions' || $type === 'subjects' || $type === 'subject-sub-specializations';
         
         // Get parent options if applicable
         $parentOptions = [];
@@ -119,6 +126,8 @@ class SettingsController extends Controller
             $parentOptions = \App\Models\Region::whereNull('parent_id')->active()->ordered()->get();
         } elseif ($hasParent && $type === 'subjects') {
             $parentOptions = \App\Models\SubjectCategory::active()->ordered()->get();
+        } elseif ($hasParent && $type === 'subject-sub-specializations') {
+            $parentOptions = \App\Models\Subject::active()->ordered()->get();
         }
 
         return view('settings.options.create', compact('type', 'label', 'hasParent', 'parentOptions'));
@@ -148,6 +157,8 @@ class SettingsController extends Controller
         } elseif ($type === 'subjects') {
             $validationRules['subject_category_id'] = 'nullable|exists:subject_categories,id';
             $validationRules['display_name'] = 'nullable|string|max:255';
+        } elseif ($type === 'subject-sub-specializations') {
+            $validationRules['subject_id'] = 'required|exists:subjects,id';
         }
 
         $validated = $request->validate($validationRules);
@@ -175,7 +186,7 @@ class SettingsController extends Controller
         $modelClass = $this->optionModels[$type];
         $option = $modelClass::withTrashed()->findOrFail($id);
         $label = $this->optionLabels[$type];
-        $hasParent = $type === 'regions' || $type === 'subjects';
+        $hasParent = $type === 'regions' || $type === 'subjects' || $type === 'subject-sub-specializations';
         
         // Get parent options if applicable
         $parentOptions = [];
@@ -183,6 +194,8 @@ class SettingsController extends Controller
             $parentOptions = \App\Models\Region::whereNull('parent_id')->active()->ordered()->get();
         } elseif ($hasParent && $type === 'subjects') {
             $parentOptions = \App\Models\SubjectCategory::active()->ordered()->get();
+        } elseif ($hasParent && $type === 'subject-sub-specializations') {
+            $parentOptions = \App\Models\Subject::active()->ordered()->get();
         }
 
         return view('settings.options.edit', compact('option', 'type', 'label', 'hasParent', 'parentOptions'));
@@ -213,6 +226,8 @@ class SettingsController extends Controller
         } elseif ($type === 'subjects') {
             $validationRules['subject_category_id'] = 'nullable|exists:subject_categories,id';
             $validationRules['display_name'] = 'nullable|string|max:255';
+        } elseif ($type === 'subject-sub-specializations') {
+            $validationRules['subject_id'] = 'required|exists:subjects,id';
         }
 
         $validated = $request->validate($validationRules);
@@ -767,5 +782,520 @@ class SettingsController extends Controller
         return redirect()
             ->route('settings.api')
             ->with('success', 'API key deleted successfully.');
+    }
+
+    // =========================================================================
+    // NAMES DATABASE MANAGEMENT
+    // =========================================================================
+
+    /**
+     * List all names with filtering.
+     */
+    public function listNames(Request $request)
+    {
+        $query = PersonName::withTrashed();
+
+        // Apply filters
+        if ($request->filled('country')) {
+            $query->byCountry($request->country);
+        }
+        if ($request->filled('gender')) {
+            $query->byGender($request->gender);
+        }
+        if ($request->filled('source')) {
+            $query->bySource($request->source);
+        }
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('given_name', 'like', "%{$search}%")
+                  ->orWhere('family_name', 'like', "%{$search}%");
+            });
+        }
+
+        $names = $query->orderBy('country_code')
+            ->orderBy('given_name')
+            ->paginate(50)
+            ->withQueryString();
+
+        // Get countries for filter dropdown
+        $countries = Country::active()->ordered()->get();
+
+        // Get statistics
+        $stats = [
+            'total' => PersonName::count(),
+            'active' => PersonName::active()->count(),
+            'by_country' => PersonName::getCountByCountry(),
+            'by_gender' => PersonName::active()
+                ->selectRaw('gender, COUNT(*) as count')
+                ->groupBy('gender')
+                ->pluck('count', 'gender')
+                ->toArray(),
+            'by_source' => PersonName::active()
+                ->selectRaw('source, COUNT(*) as count')
+                ->groupBy('source')
+                ->pluck('count', 'source')
+                ->toArray(),
+        ];
+
+        return view('settings.names.index', compact('names', 'countries', 'stats'));
+    }
+
+    /**
+     * Show form to create a new name.
+     */
+    public function createName()
+    {
+        $countries = Country::active()->ordered()->get();
+        return view('settings.names.create', compact('countries'));
+    }
+
+    /**
+     * Store a new name.
+     */
+    public function storeName(Request $request)
+    {
+        $validated = $request->validate([
+            'given_name' => 'required|string|max:100',
+            'family_name' => 'required|string|max:100',
+            'country_code' => 'required|string|size:2|exists:countries,code',
+            'gender' => 'required|in:male,female,unisex',
+            'is_active' => 'boolean',
+        ]);
+
+        $validated['is_active'] = $request->has('is_active');
+        $validated['source'] = 'manual';
+
+        // Check for duplicates
+        $exists = PersonName::where('given_name', $validated['given_name'])
+            ->where('family_name', $validated['family_name'])
+            ->where('country_code', $validated['country_code'])
+            ->where('gender', $validated['gender'])
+            ->exists();
+
+        if ($exists) {
+            return back()
+                ->withInput()
+                ->withErrors(['given_name' => 'This name already exists for the selected country and gender.']);
+        }
+
+        PersonName::create($validated);
+
+        return redirect()
+            ->route('settings.names.index')
+            ->with('success', 'Name added successfully.');
+    }
+
+    /**
+     * Show form to edit a name.
+     */
+    public function editName($id)
+    {
+        $name = PersonName::withTrashed()->findOrFail($id);
+        $countries = Country::active()->ordered()->get();
+        return view('settings.names.edit', compact('name', 'countries'));
+    }
+
+    /**
+     * Update a name.
+     */
+    public function updateName(Request $request, $id)
+    {
+        $name = PersonName::withTrashed()->findOrFail($id);
+
+        $validated = $request->validate([
+            'given_name' => 'required|string|max:100',
+            'family_name' => 'required|string|max:100',
+            'country_code' => 'required|string|size:2|exists:countries,code',
+            'gender' => 'required|in:male,female,unisex',
+            'is_active' => 'boolean',
+        ]);
+
+        $validated['is_active'] = $request->has('is_active');
+
+        // Check for duplicates (excluding current record)
+        $exists = PersonName::where('given_name', $validated['given_name'])
+            ->where('family_name', $validated['family_name'])
+            ->where('country_code', $validated['country_code'])
+            ->where('gender', $validated['gender'])
+            ->where('id', '!=', $id)
+            ->exists();
+
+        if ($exists) {
+            return back()
+                ->withInput()
+                ->withErrors(['given_name' => 'This name already exists for the selected country and gender.']);
+        }
+
+        $name->update($validated);
+
+        return redirect()
+            ->route('settings.names.index')
+            ->with('success', 'Name updated successfully.');
+    }
+
+    /**
+     * Delete (soft delete) a name.
+     */
+    public function destroyName($id)
+    {
+        $name = PersonName::findOrFail($id);
+        $name->delete();
+
+        return redirect()
+            ->route('settings.names.index')
+            ->with('success', 'Name deleted successfully.');
+    }
+
+    /**
+     * Restore a soft-deleted name.
+     */
+    public function restoreName($id)
+    {
+        $name = PersonName::withTrashed()->findOrFail($id);
+        $name->restore();
+
+        return redirect()
+            ->route('settings.names.index')
+            ->with('success', 'Name restored successfully.');
+    }
+
+    /**
+     * Permanently delete multiple names (bulk delete).
+     */
+    public function bulkDeleteNames(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'required|integer',
+        ]);
+
+        try {
+            // Use forceDelete to permanently remove from database (including soft-deleted)
+            $deletedCount = PersonName::withTrashed()
+                ->whereIn('id', $validated['ids'])
+                ->forceDelete();
+
+            return response()->json([
+                'success' => true,
+                'deleted' => $deletedCount,
+                'message' => "{$deletedCount} name(s) permanently deleted.",
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Failed to delete names: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Show bulk name generation form.
+     */
+    public function showGenerateNames()
+    {
+        $countries = Country::active()->ordered()->get();
+        $countsByCountry = PersonName::getCountByCountry();
+        $isApiConfigured = !empty(AppSetting::getValue('openrouter_api_key'));
+        $enabledModels = AppSetting::getValue('enabled_ai_models', []);
+
+        return view('settings.names.generate', compact('countries', 'countsByCountry', 'isApiConfigured', 'enabledModels'));
+    }
+
+    /**
+     * Generate names using AI (returns JSON for review).
+     */
+    public function generateNames(Request $request, NameGeneratorService $nameGenerator)
+    {
+        $validated = $request->validate([
+            'country_code' => 'required|string|size:2|exists:countries,code',
+            'gender' => 'required|in:male,female,unisex',
+            'count' => 'required|numeric|min:5|max:100',
+            'model' => 'nullable|string|max:100',
+            'use_search' => 'nullable',
+        ]);
+
+        try {
+            // Generate names but don't save them yet
+            $names = $nameGenerator->generateForReview(
+                $validated['country_code'],
+                $validated['gender'],
+                (int) $validated['count'],
+                $validated['model'] ?? null,
+                filter_var($request->input('use_search', false), FILTER_VALIDATE_BOOLEAN)
+            );
+
+            $countryName = Country::where('code', $validated['country_code'])->value('name');
+
+            return response()->json([
+                'success' => true,
+                'names' => $names,
+                'country_code' => $validated['country_code'],
+                'country_name' => $countryName,
+                'gender' => $validated['gender'],
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'error' => $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    /**
+     * Save selected names from the review.
+     */
+    public function saveSelectedNames(Request $request)
+    {
+        $validated = $request->validate([
+            'names' => 'required|array|min:1',
+            'names.*.given_name' => 'required|string|max:100',
+            'names.*.family_name' => 'required|string|max:100',
+            'names.*.country_code' => 'required|string|size:2|exists:countries,code',
+            'names.*.gender' => 'required|in:male,female,unisex',
+        ]);
+
+        $created = 0;
+        $duplicates = 0;
+
+        foreach ($validated['names'] as $nameData) {
+            // Check for duplicates
+            $exists = PersonName::where('given_name', $nameData['given_name'])
+                ->where('family_name', $nameData['family_name'])
+                ->where('country_code', $nameData['country_code'])
+                ->where('gender', $nameData['gender'])
+                ->exists();
+
+            if ($exists) {
+                $duplicates++;
+                continue;
+            }
+
+            PersonName::create([
+                'given_name' => $nameData['given_name'],
+                'family_name' => $nameData['family_name'],
+                'country_code' => $nameData['country_code'],
+                'gender' => $nameData['gender'],
+                'source' => 'ai_generated',
+                'is_active' => true,
+            ]);
+            $created++;
+        }
+
+        return response()->json([
+            'success' => true,
+            'created' => $created,
+            'duplicates' => $duplicates,
+        ]);
+    }
+
+    /**
+     * Show CSV import form.
+     */
+    public function showImportNames()
+    {
+        $countries = Country::active()->ordered()->get();
+        return view('settings.names.import', compact('countries'));
+    }
+
+    /**
+     * Import names from CSV.
+     */
+    public function importNames(Request $request)
+    {
+        $request->validate([
+            'csv_file' => 'required|file|mimes:csv,txt|max:5120', // 5MB max
+        ]);
+
+        $file = $request->file('csv_file');
+        $path = $file->getRealPath();
+
+        $created = 0;
+        $duplicates = 0;
+        $errors = 0;
+        $lineNumber = 0;
+        $errorMessages = [];
+
+        if (($handle = fopen($path, 'r')) !== false) {
+            // Skip header row
+            $header = fgetcsv($handle);
+            
+            // Validate header
+            $expectedHeader = ['given_name', 'family_name', 'country_code', 'gender'];
+            $headerLower = array_map('strtolower', array_map('trim', $header));
+            
+            if ($headerLower !== $expectedHeader) {
+                return back()->with('error', 'Invalid CSV format. Expected columns: given_name, family_name, country_code, gender');
+            }
+
+            while (($row = fgetcsv($handle)) !== false) {
+                $lineNumber++;
+                
+                if (count($row) < 4) {
+                    $errors++;
+                    $errorMessages[] = "Line {$lineNumber}: Invalid row format";
+                    continue;
+                }
+
+                $givenName = trim($row[0]);
+                $familyName = trim($row[1]);
+                $countryCode = strtoupper(trim($row[2]));
+                $gender = strtolower(trim($row[3]));
+
+                // Validate data
+                if (empty($givenName) || empty($familyName)) {
+                    $errors++;
+                    $errorMessages[] = "Line {$lineNumber}: Empty name";
+                    continue;
+                }
+
+                if (!in_array($gender, ['male', 'female', 'unisex'])) {
+                    $errors++;
+                    $errorMessages[] = "Line {$lineNumber}: Invalid gender '{$gender}'";
+                    continue;
+                }
+
+                if (!Country::where('code', $countryCode)->exists()) {
+                    $errors++;
+                    $errorMessages[] = "Line {$lineNumber}: Unknown country code '{$countryCode}'";
+                    continue;
+                }
+
+                // Check for duplicates
+                $exists = PersonName::where('given_name', $givenName)
+                    ->where('family_name', $familyName)
+                    ->where('country_code', $countryCode)
+                    ->where('gender', $gender)
+                    ->exists();
+
+                if ($exists) {
+                    $duplicates++;
+                    continue;
+                }
+
+                try {
+                    PersonName::create([
+                        'given_name' => $givenName,
+                        'family_name' => $familyName,
+                        'country_code' => $countryCode,
+                        'gender' => $gender,
+                        'source' => 'csv_import',
+                        'is_active' => true,
+                    ]);
+                    $created++;
+                } catch (\Exception $e) {
+                    $errors++;
+                    $errorMessages[] = "Line {$lineNumber}: " . $e->getMessage();
+                }
+            }
+
+            fclose($handle);
+        }
+
+        $message = "Import completed: {$created} names created, {$duplicates} duplicates skipped, {$errors} errors.";
+        
+        if (!empty($errorMessages) && count($errorMessages) <= 5) {
+            $message .= ' Errors: ' . implode('; ', $errorMessages);
+        }
+
+        return redirect()
+            ->route('settings.names.index')
+            ->with($created > 0 ? 'success' : 'warning', $message);
+    }
+
+    /**
+     * Download CSV template for name import.
+     */
+    public function exportNamesTemplate()
+    {
+        $headers = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="names_import_template.csv"',
+        ];
+
+        $callback = function () {
+            $file = fopen('php://output', 'w');
+            
+            // Header row
+            fputcsv($file, ['given_name', 'family_name', 'country_code', 'gender']);
+            
+            // Example rows - showing various cultural naming conventions
+            
+            // USA - Simple names
+            fputcsv($file, ['John', 'Smith', 'US', 'male']);
+            fputcsv($file, ['Emily', 'Johnson', 'US', 'female']);
+            
+            // UK
+            fputcsv($file, ['James', 'Wilson', 'GB', 'male']);
+            fputcsv($file, ['Charlotte', 'Thompson', 'GB', 'female']);
+            
+            // Spain - Compound given names + Two surnames
+            fputcsv($file, ['Juan Carlos', 'García López', 'ES', 'male']);
+            fputcsv($file, ['María José', 'Rodríguez Fernández', 'ES', 'female']);
+            
+            // Brazil - Compound names + Multiple surnames
+            fputcsv($file, ['João Pedro', 'da Silva Santos', 'BR', 'male']);
+            fputcsv($file, ['Ana Carolina', 'de Oliveira Costa', 'BR', 'female']);
+            
+            // UAE - Arabic names with patronymics
+            fputcsv($file, ['Mohammed', 'Al-Rashid', 'AE', 'male']);
+            fputcsv($file, ['Fatima', 'Al-Maktoum', 'AE', 'female']);
+            
+            // France - Compound first names
+            fputcsv($file, ['Jean-Pierre', 'Dubois', 'FR', 'male']);
+            fputcsv($file, ['Marie-Claire', 'Laurent', 'FR', 'female']);
+            
+            // Netherlands - Compound surnames
+            fputcsv($file, ['Pieter', 'van der Berg', 'NL', 'male']);
+            fputcsv($file, ['Sophie', 'de Vries', 'NL', 'female']);
+            
+            // Germany
+            fputcsv($file, ['Klaus', 'Müller', 'DE', 'male']);
+            fputcsv($file, ['Anna', 'Schmidt', 'DE', 'female']);
+            
+            // Japan
+            fputcsv($file, ['Hiroshi', 'Tanaka', 'JP', 'male']);
+            fputcsv($file, ['Yuki', 'Suzuki', 'JP', 'female']);
+            
+            // China
+            fputcsv($file, ['Wei', 'Zhang', 'CN', 'male']);
+            fputcsv($file, ['Mei Lin', 'Wang', 'CN', 'female']);
+            
+            // India
+            fputcsv($file, ['Ravi Kumar', 'Sharma', 'IN', 'male']);
+            fputcsv($file, ['Priya', 'Patel', 'IN', 'female']);
+            
+            // Korea
+            fputcsv($file, ['Min-jun', 'Park', 'KR', 'male']);
+            fputcsv($file, ['Soo-yeon', 'Kim', 'KR', 'female']);
+            
+            // Unisex example
+            fputcsv($file, ['Alex', 'Taylor', 'GB', 'unisex']);
+            
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+
+    /**
+     * API: Get name count for a country (used by AJAX).
+     */
+    public function getNameCountForCountry(Request $request)
+    {
+        $countryCode = $request->input('country_code');
+        
+        if (!$countryCode) {
+            return response()->json(['count' => 0, 'by_gender' => []]);
+        }
+
+        $total = PersonName::active()->byCountry($countryCode)->count();
+        $byGender = PersonName::getCountByCountryAndGender($countryCode);
+
+        return response()->json([
+            'count' => $total,
+            'by_gender' => $byGender,
+        ]);
     }
 }

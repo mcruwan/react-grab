@@ -351,17 +351,17 @@ class AcademicController extends Controller
      */
     protected function validateAcademic(Request $request, $academicId = null)
     {
-        // Get available options from config for validation
-        $countries = array_keys(config('academic_options.countries'));
-        $expertiseRegions = array_keys(config('academic_options.expertise_regions'));
-        $mainRegions = array_keys(config('academic_options.regional_knowledge_main'));
-        $broadCategories = array_keys(config('academic_options.broad_subject_categories'));
-        $specificSubjects = array_keys(config('academic_options.specific_subjects'));
-        $jobClassifications = array_keys(config('academic_options.job_classifications'));
+        // Get available options from database for validation
+        $countries = array_keys(academic_options('countries'));
+        $expertiseRegions = array_keys(academic_options('expertise_regions'));
+        $mainRegions = array_keys(academic_options('regional_knowledge_main'));
+        $broadCategories = array_keys(academic_options('broad_subject_categories'));
+        $specificSubjects = array_keys(academic_options('specific_subjects'));
+        $jobClassifications = array_keys(academic_options('job_classifications'));
 
         // Get US states and Chinese provinces for validation
-        $usStates = array_keys(config('academic_options.us_states'));
-        $chineseProvinces = array_keys(config('academic_options.chinese_provinces'));
+        $usStates = array_keys(academic_options('us_states', []));
+        $chineseProvinces = array_keys(academic_options('chinese_provinces', []));
         $stateProvinceOptions = array_merge($usStates, $chineseProvinces);
 
         $rules = [
@@ -492,8 +492,9 @@ class AcademicController extends Controller
         $validated = $request->validate([
             'university_id' => 'required|exists:universities,id',
             'subject_area' => 'nullable|string|in:arts_humanities,engineering_technology,life_sciences_medicine,natural_sciences,social_sciences_management',
-            'seniority' => 'nullable|string|in:junior,mid,senior',
+            'seniority' => 'nullable|string|in:junior,mid,senior,qs_optimized',
             'model' => 'nullable|string|max:100',
+            'use_name_database' => 'nullable|boolean',
         ]);
 
         $university = University::findOrFail($validated['university_id']);
@@ -504,7 +505,8 @@ class AcademicController extends Controller
                 $university,
                 $validated['subject_area'] ?? null,
                 $validated['seniority'] ?? null,
-                $validated['model'] ?? null
+                $validated['model'] ?? null,
+                $request->boolean('use_name_database', false)
             );
             
             // Get the prompt and model used for debugging/display
@@ -587,7 +589,7 @@ class AcademicController extends Controller
         }
         
         // Build reverse lookup: country name -> code
-        $countries = config('academic_options.countries', []);
+        $countries = academic_options('countries', []);
         $nameToCodes = array_flip($countries);
         
         // Try exact match first

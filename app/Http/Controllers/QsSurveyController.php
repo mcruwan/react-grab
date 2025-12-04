@@ -238,9 +238,135 @@ class QsSurveyController extends Controller
         return redirect()->back()->with('success', 'Status updated successfully.');
     }
 
+    /**
+     * Update participant details (URL, notes, received date).
+     */
+    public function updateParticipant(Request $request, QsSurvey $qsSurvey, QsSurveyParticipation $participation)
+    {
+        if ($participation->qs_survey_id !== $qsSurvey->id) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'unique_survey_url' => 'nullable|url|max:2048',
+            'url_received_at' => 'nullable|date',
+            'notes' => 'nullable|string|max:1000',
+        ]);
+
+        $participation->update($validated);
+
+        return redirect()->back()->with('success', 'Participant details updated successfully.');
+    }
+
     // =========================================================================
     // ACADEMIC SURVEY WIZARD
     // =========================================================================
+
+    /**
+     * Check if an IP address is already used for a survey.
+     */
+    public function checkIpAddress(Request $request, QsSurvey $qsSurvey)
+    {
+        $validated = $request->validate([
+            'ip_address' => 'required|ip',
+        ]);
+
+        // Check if this IP is already used for this survey
+        $existingParticipation = QsSurveyParticipation::where('qs_survey_id', $qsSurvey->id)
+            ->where('ip_address', $validated['ip_address'])
+            ->with('participant')
+            ->first();
+
+        if ($existingParticipation) {
+            $participant = $existingParticipation->participant;
+            $participantName = $participant ? ($participant->given_name . ' ' . $participant->family_name) : 'Unknown';
+            
+            return response()->json([
+                'used' => true,
+                'message' => "This IP address ({$validated['ip_address']}) has already been used for this survey by: {$participantName}",
+                'participant_name' => $participantName,
+                'participation_id' => $existingParticipation->id,
+            ]);
+        }
+
+        return response()->json([
+            'used' => false,
+            'message' => 'IP address is available',
+        ]);
+    }
+
+    /**
+     * Start the academic survey wizard for a specific academic with IP tracking.
+     */
+    public function startAcademicSurveyWithIp(Request $request, Academic $academic)
+    {
+        $ipAddress = $request->input('ip_address');
+        $confirmed = $request->input('confirmed', false);
+
+        // Basic IP validation
+        if (!$ipAddress || !filter_var($ipAddress, FILTER_VALIDATE_IP)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Please enter a valid IP address.',
+            ], 422);
+        }
+
+        // Get active academic survey
+        $activeSurvey = QsSurvey::academic()->active()->first();
+        
+        if (!$activeSurvey) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No active QS Academic Survey available.',
+            ], 404);
+        }
+
+        // Check if IP is already used by someone else
+        $existingWithIp = QsSurveyParticipation::where('qs_survey_id', $activeSurvey->id)
+            ->where('ip_address', $ipAddress)
+            ->where('participant_id', '!=', $academic->id) // Only check OTHER academics
+            ->with('participant')
+            ->first();
+
+        // If IP is used by someone else and not confirmed, show warning
+        if ($existingWithIp && !$confirmed) {
+            $participant = $existingWithIp->participant;
+            $participantName = $participant ? ($participant->given_name . ' ' . $participant->family_name) : 'Unknown';
+            
+            return response()->json([
+                'success' => false,
+                'warning' => true,
+                'message' => "This IP address ({$ipAddress}) has already been used by: {$participantName}",
+                'participant_name' => $participantName,
+            ]);
+        }
+
+        // IP is new OR user confirmed - proceed with survey
+        $participation = QsSurveyParticipation::firstOrCreate([
+            'qs_survey_id' => $activeSurvey->id,
+            'participant_type' => Academic::class,
+            'participant_id' => $academic->id,
+        ], [
+            'status' => 'pending',
+            'current_page' => 1,
+        ]);
+
+        // Update IP address
+        $participation->update(['ip_address' => $ipAddress]);
+
+        // Start the participation if pending
+        if ($participation->isPending()) {
+            $participation->start();
+        }
+
+        return response()->json([
+            'success' => true,
+            'redirect_url' => route('qs-surveys.academic.page', [
+                'academic' => $academic,
+                'page' => $participation->current_page,
+            ]),
+        ]);
+    }
 
     /**
      * Start the academic survey wizard for a specific academic.
@@ -415,17 +541,17 @@ class QsSurveyController extends Controller
                 ],
                 'gender' => [
                     'label' => 'Gender',
-                    'value' => config('academic_options.genders')[$academic->gender] ?? $academic->gender,
+                    'value' => academic_options('genders')[$academic->gender] ?? $academic->gender,
                     'required' => false,
                 ],
                 'job_classification' => [
                     'label' => 'Job Classification',
-                    'value' => config('academic_options.job_classifications')[$academic->job_classification] ?? $academic->job_classification,
+                    'value' => academic_options('job_classifications')[$academic->job_classification] ?? $academic->job_classification,
                     'required' => true,
                 ],
                 'expertise_region' => [
                     'label' => 'Country/Territory',
-                    'value' => config('academic_options.expertise_regions')[$academic->expertise_region] ?? $academic->expertise_region,
+                    'value' => academic_options('expertise_regions')[$academic->expertise_region] ?? $academic->expertise_region,
                     'required' => true,
                 ],
                 'state_province' => [
@@ -453,7 +579,7 @@ class QsSurveyController extends Controller
      */
     protected function getPage2Data(Academic $academic): array
     {
-        $mainRegion = config('academic_options.regional_knowledge_main')[$academic->regional_knowledge_main] ?? $academic->regional_knowledge_main;
+        $mainRegion = academic_options('regional_knowledge_main')[$academic->regional_knowledge_main] ?? $academic->regional_knowledge_main;
         $subRegion = null;
         
         if ($academic->regional_knowledge_sub && $academic->regional_knowledge_main) {
@@ -464,7 +590,7 @@ class QsSurveyController extends Controller
         $broadCategories = [];
         if (is_array($academic->broad_subject_categories)) {
             foreach ($academic->broad_subject_categories as $cat) {
-                $broadCategories[] = config('academic_options.broad_subject_categories')[$cat] ?? $cat;
+                $broadCategories[] = academic_options('broad_subject_categories')[$cat] ?? $cat;
             }
         }
 
@@ -494,7 +620,7 @@ class QsSurveyController extends Controller
         $subSpecs = [];
 
         if ($academic->specific_subject_1) {
-            $subjects[] = config('academic_options.specific_subjects')[$academic->specific_subject_1] ?? $academic->specific_subject_1;
+            $subjects[] = academic_options('specific_subjects')[$academic->specific_subject_1] ?? $academic->specific_subject_1;
             
             // Get sub-specializations for this subject
             if (is_array($academic->subject_sub_specializations) && isset($academic->subject_sub_specializations[$academic->specific_subject_1])) {
@@ -507,7 +633,7 @@ class QsSurveyController extends Controller
         }
 
         if ($academic->specific_subject_2) {
-            $subjects[] = config('academic_options.specific_subjects')[$academic->specific_subject_2] ?? $academic->specific_subject_2;
+            $subjects[] = academic_options('specific_subjects')[$academic->specific_subject_2] ?? $academic->specific_subject_2;
             
             if (is_array($academic->subject_sub_specializations) && isset($academic->subject_sub_specializations[$academic->specific_subject_2])) {
                 $specLabels = [];
@@ -539,9 +665,34 @@ class QsSurveyController extends Controller
         $broadCategories = [];
         if (is_array($academic->broad_subject_categories)) {
             foreach ($academic->broad_subject_categories as $cat) {
-                $broadCategories[$cat] = config('academic_options.broad_subject_categories')[$cat] ?? $cat;
+                $broadCategories[$cat] = academic_options('broad_subject_categories')[$cat] ?? $cat;
             }
         }
+
+        // Get the academic's country code and full name
+        $countryCode = $academic->expertise_region;
+        $countryName = academic_options('expertise_regions')[$countryCode] ?? $countryCode;
+        
+        // Get domestic universities (same country as academic)
+        // Match by both country code and full country name
+        // Randomize order for unbiased voting
+        $domesticUniversities = University::where(function ($query) use ($countryCode, $countryName) {
+                $query->where('country', $countryCode)
+                      ->orWhere('country', $countryName);
+            })
+            ->where('id', '!=', $academic->university_id) // Exclude academic's own institution
+            ->inRandomOrder()
+            ->get(['id', 'name', 'country', 'city', 'qs_world_ranking']);
+        
+        // Get international universities (different country)
+        // Randomize order for unbiased voting
+        $internationalUniversities = University::where(function ($query) use ($countryCode, $countryName) {
+                $query->where('country', '!=', $countryCode)
+                      ->where('country', '!=', $countryName);
+            })
+            ->where('id', '!=', $academic->university_id) // Exclude academic's own institution
+            ->inRandomOrder()
+            ->get(['id', 'name', 'country', 'city', 'qs_world_ranking']);
 
         return [
             'instructions' => [
@@ -550,7 +701,10 @@ class QsSurveyController extends Controller
                 'other' => 'Other commended institutions (free text)',
             ],
             'broad_categories' => $broadCategories,
-            'country' => config('academic_options.expertise_regions')[$academic->expertise_region] ?? $academic->expertise_region,
+            'country' => $countryName,
+            'country_code' => $countryCode,
+            'domestic_universities' => $domesticUniversities,
+            'international_universities' => $internationalUniversities,
         ];
     }
 
@@ -561,10 +715,10 @@ class QsSurveyController extends Controller
     {
         $subjects = [];
         if ($academic->specific_subject_1) {
-            $subjects[$academic->specific_subject_1] = config('academic_options.specific_subjects')[$academic->specific_subject_1] ?? $academic->specific_subject_1;
+            $subjects[$academic->specific_subject_1] = academic_options('specific_subjects')[$academic->specific_subject_1] ?? $academic->specific_subject_1;
         }
         if ($academic->specific_subject_2) {
-            $subjects[$academic->specific_subject_2] = config('academic_options.specific_subjects')[$academic->specific_subject_2] ?? $academic->specific_subject_2;
+            $subjects[$academic->specific_subject_2] = academic_options('specific_subjects')[$academic->specific_subject_2] ?? $academic->specific_subject_2;
         }
 
         return [
@@ -633,14 +787,77 @@ class QsSurveyController extends Controller
         }
 
         if ($academic->expertise_region === 'US') {
-            return config('academic_options.us_states')[$academic->state_province] ?? $academic->state_province;
+            return academic_options('us_states')[$academic->state_province] ?? $academic->state_province;
         }
 
         if ($academic->expertise_region === 'CN') {
-            return config('academic_options.chinese_provinces')[$academic->state_province] ?? $academic->state_province;
+            return academic_options('chinese_provinces')[$academic->state_province] ?? $academic->state_province;
         }
 
         return $academic->state_province;
+    }
+
+    /**
+     * Save voting data for a specific page.
+     */
+    public function saveVotingData(Request $request, Academic $academic)
+    {
+        $validated = $request->validate([
+            'page' => 'required|integer|min:1|max:10',
+            'voting_type' => 'required|string|in:broad_subject,specific_subject,business_school',
+            'domestic_voted' => 'nullable|array',
+            'domestic_voted.*' => 'string',
+            'international_voted' => 'nullable|array',
+            'international_voted.*' => 'string',
+            'other_commended' => 'nullable|string|max:2000',
+            'displayed_domestic' => 'nullable|array',
+            'displayed_domestic.*' => 'string',
+            'displayed_international' => 'nullable|array',
+            'displayed_international.*' => 'string',
+        ]);
+
+        $activeSurvey = QsSurvey::academic()->active()->first();
+        
+        if (!$activeSurvey) {
+            return response()->json(['success' => false, 'message' => 'No active survey'], 404);
+        }
+
+        $participation = QsSurveyParticipation::where([
+            'qs_survey_id' => $activeSurvey->id,
+            'participant_type' => Academic::class,
+            'participant_id' => $academic->id,
+        ])->first();
+
+        if (!$participation) {
+            return response()->json(['success' => false, 'message' => 'Participation not found'], 404);
+        }
+
+        // Get existing voting data or initialize
+        $votingData = $participation->voting_data ?? [];
+
+        // Save based on voting type
+        if ($validated['voting_type'] === 'broad_subject') {
+            $votingData['broad_subject_voting'] = [
+                'domestic' => $validated['domestic_voted'] ?? [],
+                'international' => $validated['international_voted'] ?? [],
+                'other_commended' => $validated['other_commended'] ?? null,
+                'voted_at' => now()->toIso8601String(),
+            ];
+            
+            // Also save what universities were displayed (for audit/reference)
+            $votingData['displayed_universities'] = [
+                'domestic' => $validated['displayed_domestic'] ?? [],
+                'international' => $validated['displayed_international'] ?? [],
+            ];
+        }
+
+        $participation->update(['voting_data' => $votingData]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Voting data saved successfully',
+            'data' => $votingData,
+        ]);
     }
 }
 

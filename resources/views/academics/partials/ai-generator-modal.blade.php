@@ -497,6 +497,29 @@
                         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                             Seniority Level <span class="text-gray-400 font-normal">(Optional)</span>
                         </label>
+                        
+                        {{-- QS Optimized Option (Recommended) --}}
+                        <div class="mb-3">
+                            <button type="button"
+                                    @click="seniority = seniority === 'qs_optimized' ? '' : 'qs_optimized'"
+                                    :class="seniority === 'qs_optimized' ? 'bg-gradient-to-r from-emerald-50 to-green-50 dark:from-emerald-900/30 dark:to-green-900/30 border-emerald-500 text-emerald-700 dark:text-emerald-300 ring-2 ring-emerald-200 dark:ring-emerald-800' : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 hover:border-emerald-300'"
+                                    class="w-full px-4 py-3 text-sm font-medium rounded-lg border transition-all"
+                                    :disabled="loading">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center">
+                                        <svg class="w-5 h-5 mr-2 text-emerald-500" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                        </svg>
+                                        <span class="font-semibold">QS Survey Optimized</span>
+                                        <span class="ml-2 px-2 py-0.5 text-xs bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 rounded-full">Recommended</span>
+                                    </div>
+                                    <span class="text-xs opacity-70">Max vote weight</span>
+                                </div>
+                                <p class="text-xs text-left mt-1 opacity-70">Senior professor profiles (12-30 yrs) designed for maximum QS Academic Reputation impact</p>
+                            </button>
+                        </div>
+                        
+                        {{-- Standard Options --}}
                         <div class="grid grid-cols-3 gap-3">
                             <button type="button" 
                                     @click="seniority = seniority === 'junior' ? '' : 'junior'"
@@ -524,8 +547,45 @@
                             </button>
                         </div>
                         <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                            Leave unselected for AI to decide based on context
+                            Leave unselected to default to QS Optimized profile
                         </p>
+                    </div>
+
+                    {{-- Names Database Option --}}
+                    <div class="mb-5">
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            Name Source
+                        </label>
+                        <div class="flex items-center p-3 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg">
+                            <div class="flex-1">
+                                <div class="flex items-center">
+                                    <input type="checkbox" 
+                                           id="useNameDatabase" 
+                                           x-model="useNameDatabase"
+                                           :disabled="loading"
+                                           class="w-4 h-4 text-purple-600 bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 rounded focus:ring-purple-500">
+                                    <label for="useNameDatabase" class="ml-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+                                        Use names from database
+                                    </label>
+                                </div>
+                                <p class="ml-6 text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                    Use culturally-appropriate names from the internal database instead of AI-generated names
+                                </p>
+                            </div>
+                            <div class="ml-4 text-right" x-show="universityId && nameDbStats">
+                                <div class="text-xs text-gray-500 dark:text-gray-400">Available names:</div>
+                                <div class="text-sm font-medium" :class="nameDbStats.has_enough ? 'text-green-600 dark:text-green-400' : 'text-yellow-600 dark:text-yellow-400'" x-text="nameDbStats.total"></div>
+                            </div>
+                        </div>
+                        <div x-show="useNameDatabase && universityId && nameDbStats && !nameDbStats.has_enough" 
+                             class="mt-2 p-2 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
+                            <p class="text-xs text-yellow-700 dark:text-yellow-300 flex items-center">
+                                <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                                </svg>
+                                Limited names available. Consider <a href="{{ route('settings.names.generate') }}" target="_blank" class="underline font-medium">generating more</a>.
+                            </p>
+                        </div>
                     </div>
 
                     {{-- Info Box --}}
@@ -543,6 +603,11 @@
                                     <li>• Publications count and h-index</li>
                                     <li>• Regional knowledge aligned with location</li>
                                 </ul>
+                                <div class="mt-2 pt-2 border-t border-violet-200 dark:border-violet-700">
+                                    <p class="text-xs text-violet-600 dark:text-violet-400">
+                                        <strong>QS Optimized:</strong> Generates senior academics with higher credentials for maximum survey vote weight.
+                                    </p>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -583,6 +648,8 @@ function aiGenerator() {
         seniority: '',
         selectedModel: '',
         enabledModels: [],
+        useNameDatabase: false,
+        nameDbStats: null,
 
         init() {
             // Load enabled models
@@ -591,6 +658,42 @@ function aiGenerator() {
             const savedModel = localStorage.getItem('ai_generator_model');
             if (savedModel) {
                 this.selectedModel = savedModel;
+            }
+            // Restore use name database preference
+            const savedUseNameDb = localStorage.getItem('ai_generator_use_name_db');
+            if (savedUseNameDb === 'true') {
+                this.useNameDatabase = true;
+            }
+            // Watch for university changes to load name stats
+            this.$watch('universityId', (value) => {
+                if (value) {
+                    this.loadNameDbStats(value);
+                } else {
+                    this.nameDbStats = null;
+                }
+            });
+            // Watch for useNameDatabase changes to save preference
+            this.$watch('useNameDatabase', (value) => {
+                localStorage.setItem('ai_generator_use_name_db', value ? 'true' : 'false');
+            });
+        },
+
+        async loadNameDbStats(universityId) {
+            try {
+                // Get university country from universities list
+                const uni = this.$el.querySelector('[x-data]')?.__x?.$data?.universities?.find(u => u.id == universityId);
+                if (!uni || !uni.country) return;
+                
+                const response = await fetch(`{{ route('settings.names.count') }}?country_code=${uni.country}`);
+                const data = await response.json();
+                this.nameDbStats = {
+                    total: data.count || 0,
+                    has_enough: (data.count || 0) >= 10,
+                    by_gender: data.by_gender || {}
+                };
+            } catch (err) {
+                console.error('Failed to load name database stats:', err);
+                this.nameDbStats = null;
             }
         },
 
@@ -660,6 +763,7 @@ function aiGenerator() {
                         subject_area: this.subjectArea || null,
                         seniority: this.seniority || null,
                         model: this.selectedModel || null,
+                        use_name_database: this.useNameDatabase,
                     }),
                 });
 

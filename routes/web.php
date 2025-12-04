@@ -54,11 +54,17 @@ Route::middleware('auth')->group(function () {
         Route::post('/{qsSurvey}/participants', [QsSurveyController::class, 'storeParticipants'])->name('participants.store');
         Route::delete('/{qsSurvey}/participants/{participation}', [QsSurveyController::class, 'removeParticipant'])->name('participants.remove');
         Route::patch('/{qsSurvey}/participants/{participation}/status', [QsSurveyController::class, 'updateParticipantStatus'])->name('participants.status');
+        Route::patch('/{qsSurvey}/participants/{participation}', [QsSurveyController::class, 'updateParticipant'])->name('participants.update');
         
         // Academic Survey Wizard
         Route::get('/academic/{academic}/start', [QsSurveyController::class, 'startAcademicSurvey'])->name('academic.start');
+        Route::post('/academic/{academic}/start-with-ip', [QsSurveyController::class, 'startAcademicSurveyWithIp'])->name('academic.start-with-ip');
         Route::get('/academic/{academic}/page/{page}', [QsSurveyController::class, 'academicWizardPage'])->name('academic.page');
         Route::post('/academic/{academic}/complete', [QsSurveyController::class, 'completeAcademicSurvey'])->name('academic.complete');
+        Route::post('/academic/{academic}/save-voting', [QsSurveyController::class, 'saveVotingData'])->name('academic.save-voting');
+        
+        // IP Address Check API
+        Route::post('/{qsSurvey}/check-ip', [QsSurveyController::class, 'checkIpAddress'])->name('check-ip');
     });
     
     // Settings Management (Super Admin Only)
@@ -91,6 +97,25 @@ Route::middleware('auth')->group(function () {
         Route::post('/database-backup/create', [SettingsController::class, 'createBackup'])->name('database-backup.create');
         Route::get('/database-backup/download/{filename}', [SettingsController::class, 'downloadBackup'])->name('database-backup.download');
         Route::delete('/database-backup/{filename}', [SettingsController::class, 'deleteBackup'])->name('database-backup.delete');
+
+        // Names Database routes
+        Route::prefix('names')->name('names.')->group(function () {
+            Route::get('/', [SettingsController::class, 'listNames'])->name('index');
+            Route::get('/create', [SettingsController::class, 'createName'])->name('create');
+            Route::post('/', [SettingsController::class, 'storeName'])->name('store');
+            Route::get('/{id}/edit', [SettingsController::class, 'editName'])->name('edit');
+            Route::put('/{id}', [SettingsController::class, 'updateName'])->name('update');
+            Route::delete('/{id}', [SettingsController::class, 'destroyName'])->name('destroy');
+            Route::post('/{id}/restore', [SettingsController::class, 'restoreName'])->name('restore');
+            Route::post('/bulk-delete', [SettingsController::class, 'bulkDeleteNames'])->name('bulk-delete');
+            Route::get('/generate', [SettingsController::class, 'showGenerateNames'])->name('generate');
+            Route::post('/generate', [SettingsController::class, 'generateNames'])->name('generate.store');
+            Route::post('/save-selected', [SettingsController::class, 'saveSelectedNames'])->name('save-selected');
+            Route::get('/import', [SettingsController::class, 'showImportNames'])->name('import');
+            Route::post('/import', [SettingsController::class, 'importNames'])->name('import.store');
+            Route::get('/template', [SettingsController::class, 'exportNamesTemplate'])->name('template');
+            Route::get('/count', [SettingsController::class, 'getNameCountForCountry'])->name('count');
+        });
     });
     
     // UI Examples (Admin and Super Admin only)

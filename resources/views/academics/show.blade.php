@@ -105,7 +105,7 @@
                     </div>
                     <div>
                         <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Job Classification</dt>
-                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->job_classification ? config('academic_options.job_classifications')[$academic->job_classification] : 'N/A' }}</dd>
+                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->job_classification ? academic_options('job_classifications')[$academic->job_classification] : 'N/A' }}</dd>
                     </div>
                     <div>
                         <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Academic Rank (Internal)</dt>
@@ -129,10 +129,10 @@
                     <div>
                         <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Regional Knowledge</dt>
                         <dd class="mt-1 text-sm text-gray-900 dark:text-white">
-                            {{ $academic->regional_knowledge_main ? config('academic_options.regional_knowledge_main')[$academic->regional_knowledge_main] : 'N/A' }}
+                            {{ $academic->regional_knowledge_main ? academic_options('regional_knowledge_main')[$academic->regional_knowledge_main] : 'N/A' }}
                             @if($academic->regional_knowledge_sub)
                                 @php
-                                    $subRegions = config('academic_options.regional_knowledge_sub')[$academic->regional_knowledge_main] ?? [];
+                                    $subRegions = academic_options('regional_knowledge_sub')[$academic->regional_knowledge_main] ?? [];
                                 @endphp
                                 @if(isset($subRegions[$academic->regional_knowledge_sub]))
                                     <br><span class="text-xs text-gray-600 dark:text-gray-400">{{ $subRegions[$academic->regional_knowledge_sub] }}</span>
@@ -146,7 +146,7 @@
                             @if($academic->broad_subject_categories && is_array($academic->broad_subject_categories) && count($academic->broad_subject_categories) > 0)
                                 @foreach($academic->broad_subject_categories as $category)
                                     <span class="px-3 py-1 bg-blue-100 dark:bg-blue-900/20 text-blue-800 dark:text-blue-300 text-sm rounded-full">
-                                        {{ config('academic_options.broad_subject_categories')[$category] ?? $category }}
+                                        {{ academic_options('broad_subject_categories')[$category] ?? $category }}
                                     </span>
                                 @endforeach
                             @else
@@ -159,12 +159,12 @@
                         <dd class="mt-1 flex flex-wrap gap-2">
                             @if($academic->specific_subject_1)
                                 <span class="px-3 py-1 bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-300 text-sm rounded-full">
-                                    {{ config('academic_options.specific_subjects')[$academic->specific_subject_1] ?? $academic->specific_subject_1 }}
+                                    {{ academic_options('specific_subjects')[$academic->specific_subject_1] ?? $academic->specific_subject_1 }}
                                 </span>
                             @endif
                             @if($academic->specific_subject_2)
                                 <span class="px-3 py-1 bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-300 text-sm rounded-full">
-                                    {{ config('academic_options.specific_subjects')[$academic->specific_subject_2] ?? $academic->specific_subject_2 }}
+                                    {{ academic_options('specific_subjects')[$academic->specific_subject_2] ?? $academic->specific_subject_2 }}
                                 </span>
                             @endif
                             @if(!$academic->specific_subject_1 && !$academic->specific_subject_2)
@@ -180,12 +180,12 @@
                                     @if(is_array($specs) && count($specs) > 0)
                                         <div>
                                             <span class="text-xs font-medium text-gray-600 dark:text-gray-400">
-                                                {{ config('academic_options.specific_subjects')[$subject] ?? $subject }}:
+                                                {{ academic_options('specific_subjects')[$subject] ?? $subject }}:
                                             </span>
                                             <div class="flex flex-wrap gap-1 mt-1">
                                                 @foreach($specs as $spec)
                                                     <span class="px-2 py-0.5 bg-purple-100 dark:bg-purple-900/20 text-purple-800 dark:text-purple-300 text-xs rounded">
-                                                        {{ config("academic_options.subject_sub_specializations.{$subject}.{$spec}") ?? $spec }}
+                                                        {{ academic_options("subject_sub_specializations.{$subject}.{$spec}") ?? $spec }}
                                                     </span>
                                                 @endforeach
                                             </div>
@@ -272,19 +272,19 @@
                 <dl class="space-y-3">
                     <div>
                         <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Title</dt>
-                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->title ? config('academic_options.titles')[$academic->title] : 'N/A' }}</dd>
+                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->title ? academic_options('titles')[$academic->title] : 'N/A' }}</dd>
                     </div>
                     <div>
                         <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Gender</dt>
-                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->gender ? config('academic_options.genders')[$academic->gender] : 'N/A' }}</dd>
+                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->gender ? academic_options('genders')[$academic->gender] : 'N/A' }}</dd>
                     </div>
                     <div>
                         <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Country (Nationality/Residence)</dt>
-                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->country ? config('academic_options.countries')[$academic->country] : 'N/A' }}</dd>
+                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->country ? academic_options('countries')[$academic->country] : 'N/A' }}</dd>
                     </div>
                     <div>
                         <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Expertise Region</dt>
-                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->expertise_region ? config('academic_options.expertise_regions')[$academic->expertise_region] : 'N/A' }}</dd>
+                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->expertise_region ? academic_options('expertise_regions')[$academic->expertise_region] : 'N/A' }}</dd>
                     </div>
                     @if($academic->state_province)
                         <div>
@@ -299,9 +299,9 @@
                             </dt>
                             <dd class="mt-1 text-sm text-gray-900 dark:text-white">
                                 @if($academic->expertise_region === 'US')
-                                    {{ config('academic_options.us_states')[$academic->state_province] ?? $academic->state_province }}
+                                    {{ academic_options('us_states')[$academic->state_province] ?? $academic->state_province }}
                                 @elseif($academic->expertise_region === 'CN')
-                                    {{ config('academic_options.chinese_provinces')[$academic->state_province] ?? $academic->state_province }}
+                                    {{ academic_options('chinese_provinces')[$academic->state_province] ?? $academic->state_province }}
                                 @else
                                     {{ $academic->state_province }}
                                 @endif
@@ -362,7 +362,7 @@
                     @if($academic->social_engagement)
                         <div>
                             <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Social Engagement</dt>
-                            <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ config('academic_options.social_engagement')[$academic->social_engagement] }}</dd>
+                            <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ academic_options('social_engagement')[$academic->social_engagement] }}</dd>
                         </div>
                     @endif
                     @if($academic->influenced_decision)

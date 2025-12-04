@@ -3,15 +3,13 @@
 namespace App\Services;
 
 use App\Models\AppSetting;
+use App\Models\PersonName;
 use App\Models\University;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class AcademicGeneratorService
 {
-    /**
-     * Generate a realistic academic profile based on university context.
-     */
     /**
      * Known valid OpenRouter model patterns for fallback.
      */
@@ -28,12 +26,44 @@ class AcademicGeneratorService
     ];
 
     /**
+     * QS Survey optimization constants.
+     * Based on QS methodology research - these factors affect vote weighting.
+     */
+    private const QS_OPTIMIZATION = [
+        // Job classifications with highest vote weight in QS surveys
+        'high_weight_jobs' => [
+            'professor_associate_professor',
+            'president_vice_chancellor', 
+            'vice_president_deputy_vc',
+            'senior_administrator',
+            'emeritus_professor',
+        ],
+        // Minimum years for maximum QS vote weight
+        'optimal_years_min' => 10,
+        'optimal_years_max' => 35,
+        // Research metrics thresholds for credibility
+        'min_h_index' => 15,
+        'min_publications' => 40,
+    ];
+
+    /**
      * Store the last used prompt for debugging/viewing purposes.
      */
     protected ?string $lastPrompt = null;
     protected ?string $lastModelId = null;
 
-    public function generate(University $university, ?string $subjectArea = null, ?string $seniority = null, ?string $specificModel = null): array
+    /**
+     * Generate a realistic academic profile based on university context.
+     * Optimized for QS survey vote weight maximization.
+     * 
+     * @param University $university The university to generate an academic for
+     * @param string|null $subjectArea Broad subject category filter
+     * @param string|null $seniority Seniority level (junior, mid, senior, qs_optimized)
+     * @param string|null $specificModel Specific AI model to use
+     * @param bool $useNameDatabase Whether to use names from the database instead of AI-generated
+     * @return array Generated academic profile data
+     */
+    public function generate(University $university, ?string $subjectArea = null, ?string $seniority = null, ?string $specificModel = null, bool $useNameDatabase = false): array
     {
         // Check if API key is configured first
         $apiKey = AppSetting::getValue('openrouter_api_key');
@@ -77,7 +107,72 @@ class AcademicGeneratorService
         $response = $this->callOpenRouter($apiKey, $modelId, $prompt);
 
         // Parse and validate the response
-        return $this->parseResponse($response);
+        $data = $this->parseResponse($response);
+
+        // Replace name with one from database if requested
+        if ($useNameDatabase) {
+            $data = $this->applyDatabaseName($data, $university->country);
+        }
+
+        return $data;
+    }
+
+    /**
+     * Apply a name from the database to the generated profile.
+     * 
+     * @param array $data Generated profile data
+     * @param string $countryCode Country code for the name
+     * @return array Updated profile data with database name
+     */
+    protected function applyDatabaseName(array $data, string $countryCode): array
+    {
+        $gender = $data['gender'] ?? null;
+        
+        // Try to get a random name from the database
+        $name = PersonName::getRandomName($countryCode, $gender);
+        
+        if ($name) {
+            $data['given_name'] = $name->given_name;
+            $data['family_name'] = $name->family_name;
+            $data['name_source'] = 'database';
+            
+            Log::info('Applied database name to generated profile', [
+                'given_name' => $name->given_name,
+                'family_name' => $name->family_name,
+                'country' => $countryCode,
+                'gender' => $gender,
+            ]);
+        } else {
+            // No name found in database, keep AI-generated name
+            $data['name_source'] = 'ai_generated';
+            
+            Log::info('No database name available, using AI-generated name', [
+                'country' => $countryCode,
+                'gender' => $gender,
+            ]);
+        }
+        
+        return $data;
+    }
+
+    /**
+     * Check if database has names available for a country.
+     * 
+     * @param string $countryCode Country code
+     * @param int $minCount Minimum count to be considered "available"
+     * @return array Stats about available names
+     */
+    public static function getNameDatabaseStats(string $countryCode): array
+    {
+        $total = PersonName::active()->byCountry($countryCode)->count();
+        $byGender = PersonName::getCountByCountryAndGender($countryCode);
+        
+        return [
+            'total' => $total,
+            'has_names' => $total > 0,
+            'has_enough' => $total >= 10,
+            'by_gender' => $byGender,
+        ];
     }
 
     /**
@@ -151,17 +246,16 @@ class AcademicGeneratorService
 
     /**
      * Build a comprehensive prompt with university context and generation rules.
+     * 
+     * ENHANCED: Includes QS Survey optimization guidance to generate profiles
+     * that maximize Academic Reputation vote weight.
      */
     protected function buildPrompt(University $university, ?string $subjectArea, ?string $seniority): string
     {
-        $options = config('academic_options');
+        $options = academic_options();
         
         // Determine seniority parameters
         $seniorityParams = $this->getSeniorityParameters($seniority);
-        
-        // Get region based on university country code
-        $countryCode = $university->country ?? 'SG';
-        $regionData = $this->getRegionFromCountry($countryCode);
         
         // Build subject context
         $subjectContext = $subjectArea 
@@ -175,6 +269,7 @@ class AcademicGeneratorService
         $subSpecializationsJson = json_encode($options['subject_sub_specializations'] ?? []);
         $gendersJson = json_encode(array_keys($options['genders'] ?? []));
         $titlesJson = json_encode(array_keys($options['titles'] ?? []));
+        $expertiseRegionsJson = json_encode(array_keys($options['expertise_regions'] ?? $options['countries'] ?? []));
 
         // Helper function to convert potential arrays/JSON to string
         $arrayToString = function($value, $default = '') {
@@ -202,16 +297,49 @@ class AcademicGeneratorService
         // Safely get values, converting nulls to appropriate defaults
         $universityName = $university->name ?? 'Unknown University';
         $universityCountryCode = $university->country ?? 'SG';  // Country code like 'SG', 'US', etc.
-        $universityCountryName = config('academic_options.countries')[$universityCountryCode] ?? $universityCountryCode;
+        $universityCountryName = academic_options('countries')[$universityCountryCode] ?? $universityCountryCode;
         $universityCity = $university->city ?? 'Unknown';
         $qsRanking = $university->qs_world_ranking ?? 'Unranked';
         $academicRepScore = $university->academic_reputation_score ?? 'N/A';
         $researchOutput = $university->research_output ?? 'medium';
         $totalFaculty = $university->total_faculty ?? 'Unknown';
         
-        // Get country codes list for the prompt
-        $countryCodes = config('academic_options.countries') ?? [];
-        $countryCodesJson = json_encode($countryCodes);
+        // QS Optimization context
+        $qsVoteWeight = $seniorityParams['qs_vote_weight'] ?? 'Standard';
+        $isQsOptimized = ($seniority === 'qs_optimized' || $seniority === null);
+        
+        // Build QS optimization guidance section
+        $qsOptimizationGuidance = '';
+        if ($isQsOptimized) {
+            $qsOptimizationGuidance = <<<QS_OPT
+
+## QS SURVEY OPTIMIZATION (IMPORTANT)
+
+This profile should be optimized for MAXIMUM VOTE WEIGHT in the QS Academic Reputation Survey.
+Based on QS methodology research, the following factors increase vote weight:
+
+### Priority 1: Job Classification (CRITICAL)
+- STRONGLY PREFER these high-weight classifications: professor_associate_professor, president_vice_chancellor, vice_president_deputy_vc, head_of_department, senior_administrator
+- Use "prof" or "dr" as title for these senior roles
+- Avoid: assistant_professor, lecturer, research_assistant, postdoctoral_researcher (lower weight)
+
+### Priority 2: Years in Academia (HIGH IMPACT)
+- TARGET: 12-25 years (optimal range for credibility without being near retirement)
+- MINIMUM: 10 years for meaningful vote weight
+- Academics with more experience carry more weight in QS surveys
+
+### Priority 3: Research Credentials (MEDIUM IMPACT)  
+- H-Index: Aim for 18-45 (established researcher range)
+- Publications: 50-150 (shows sustained research output)
+- Higher metrics = more credible academic = better vote weight
+
+### Priority 4: Profile Completeness
+- ALL fields should be filled with realistic data
+- ORCID ID pattern: Generate a realistic 16-digit ORCID like "0000-0002-XXXX-XXXX"
+- specialized_in: Include 2-3 specific research interests that align with subject area
+
+QS_OPT;
+        }
 
         $prompt = <<<PROMPT
 You are an expert at generating realistic academic profiles for university faculty members. Generate a SINGLE realistic academic profile for a faculty member at the following university.
@@ -235,11 +363,13 @@ You are an expert at generating realistic academic profiles for university facul
 - Publications Count: {$seniorityParams['publications_min']}-{$seniorityParams['publications_max']}
 - H-Index: {$seniorityParams['h_index_min']}-{$seniorityParams['h_index_max']}
 - Job Classifications appropriate: {$seniorityParams['job_classifications']}
+- QS Vote Weight: {$qsVoteWeight}
+{$qsOptimizationGuidance}
 
-### Regional Knowledge
-Based on the university location ({$universityCountryName}):
-- regional_knowledge_main: "{$regionData['main']}"
-- regional_knowledge_sub: "{$regionData['sub']}"
+### Regional Knowledge & Expertise Region
+- expertise_region: MUST be "{$universityCountryCode}" (same as university country - this is the academic's country/territory for QS survey)
+- regional_knowledge_main: "all_regions" (allows voting on all regional rankings)
+- regional_knowledge_sub: "" (leave empty for maximum coverage)
 
 ## CRITICAL Rules for Realism
 
@@ -247,7 +377,7 @@ Based on the university location ({$universityCountryName}):
 
 2. **Title**: Must match gender and seniority:
    - Junior academics: "mr", "ms", "mrs", "dr"
-   - Senior academics: "dr", "prof"
+   - Senior academics (PREFERRED): "dr", "prof"
 
 3. **Subject Consistency**: 
    - broad_subject_categories must be an array with 1-2 items
@@ -257,13 +387,13 @@ Based on the university location ({$universityCountryName}):
 
 4. **Department**: Must logically match the subject area (e.g., Computer Science → "School of Computing" or "Department of Computer Science")
 
-5. **Job Title**: Should be a realistic title matching job_classification (e.g., "Associate Professor of Economics", "Senior Lecturer in Mathematics")
+5. **Job Title**: Should be a realistic title matching job_classification (e.g., "Professor of Economics", "Dean of Engineering", "Head of Department")
 
-6. **Research Metrics**: Higher-ranked universities (top 100) should have academics with higher metrics. Universities ranked 500+ should have more modest metrics.
+6. **Research Metrics**: Higher-ranked universities (top 100) should have academics with higher metrics. For QS-optimized profiles, err on the higher end of the specified ranges.
 
 ## Valid Options (USE ONLY THESE EXACT VALUES)
 
-**job_classifications**: {$jobClassificationsJson}
+**job_classifications** (PREFER senior roles for QS optimization): {$jobClassificationsJson}
 
 **broad_subject_categories**: {$broadSubjectsJson}
 
@@ -275,6 +405,8 @@ Based on the university location ({$universityCountryName}):
 
 **titles**: {$titlesJson}
 
+**expertise_regions** (use 2-letter country codes): {$expertiseRegionsJson}
+
 ## Output Format
 
 Return ONLY a valid JSON object with these exact fields (no markdown, no explanation):
@@ -282,33 +414,37 @@ Return ONLY a valid JSON object with these exact fields (no markdown, no explana
 {
   "given_name": "string",
   "family_name": "string", 
-  "title": "string (MUST be one of: mr, ms, mrs, dr, prof)",
+  "title": "string (MUST be one of: mr, ms, mrs, dr, prof - PREFER dr/prof for QS optimization)",
   "gender": "string (MUST be one of: male, female, other, prefer_not_to_say)",
   "country": "{$universityCountryCode}",
-  "job_classification": "string (from job_classifications list)",
-  "academic_rank": "string (MUST be one of: assistant_professor, associate_professor, full_professor, lecturer, senior_lecturer, researcher, postdoc, other)",
-  "job_title": "string (descriptive title like 'Associate Professor of Computer Science')",
+  "expertise_region": "{$universityCountryCode}",
+  "job_classification": "string (from job_classifications list - PREFER senior roles)",
+  "academic_rank": "string (MUST be one of: assistant_professor, associate_professor, full_professor, lecturer, senior_lecturer, researcher, postdoc, other - PREFER full_professor/associate_professor)",
+  "job_title": "string (descriptive title like 'Professor of Computer Science' or 'Dean of Engineering')",
   "department": "string (realistic department name like 'Department of Computer Science')",
-  "years_in_academia": number,
-  "regional_knowledge_main": "{$regionData['main']}",
-  "regional_knowledge_sub": "{$regionData['sub']}",
+  "years_in_academia": number (aim for 12-25 for QS optimization),
+  "regional_knowledge_main": "all_regions",
+  "regional_knowledge_sub": "",
   "broad_subject_categories": ["string (1-2 items from broad_subject_categories list)"],
   "specific_subject_1": "string (from specific_subjects)",
   "specific_subject_2": "string or null",
   "subject_sub_specializations": {} or {"subject_key": ["specialization1", "specialization2"]},
-  "specialized_in": "string (specific research focus, 1-2 sentences)",
-  "research": boolean,
-  "teaching": boolean,
-  "administration": boolean,
+  "specialized_in": "string (specific research focus, 2-3 sentences with concrete research interests)",
+  "research": true,
+  "teaching": true,
+  "administration": boolean (true for senior roles like Dean, Head of Department),
   "publications_count": number,
   "h_index": number,
+  "orcid_id": "string (format: 0000-000X-XXXX-XXXX) or null",
   "preferred_language": "English"
 }
 
 CRITICAL: 
 - country MUST be the 2-letter code "{$universityCountryCode}" not the full country name
+- expertise_region MUST be the 2-letter code "{$universityCountryCode}" (required for QS survey)
 - title, gender, academic_rank MUST be exact lowercase keys from the lists above
 - broad_subject_categories items MUST be exact keys like "engineering_technology", "arts_humanities", etc.
+- For QS optimization: PRIORITIZE senior job_classification, 10+ years experience, and higher research metrics
 
 Generate the profile now:
 PROMPT;
@@ -318,6 +454,12 @@ PROMPT;
 
     /**
      * Get seniority parameters based on level.
+     * 
+     * IMPORTANT: The 'qs_optimized' level is specifically designed to maximize
+     * vote weight in QS Academic Reputation surveys based on methodology research:
+     * - Senior job classifications carry more weight
+     * - 10+ years experience is weighted higher
+     * - Higher h-index and publications indicate established researchers
      */
     protected function getSeniorityParameters(?string $seniority): array
     {
@@ -331,6 +473,7 @@ PROMPT;
                 'h_index_min' => 3,
                 'h_index_max' => 12,
                 'job_classifications' => 'assistant_professor, lecturer, research_assistant, teaching_assistant, postdoctoral_researcher',
+                'qs_vote_weight' => 'Lower - Junior academics have reduced influence in QS surveys',
             ],
             'mid' => [
                 'level' => 'Mid-Career',
@@ -341,6 +484,7 @@ PROMPT;
                 'h_index_min' => 12,
                 'h_index_max' => 25,
                 'job_classifications' => 'associate_professor, senior_lecturer, head_of_department, research_specialist',
+                'qs_vote_weight' => 'Medium - Moderate influence in QS surveys',
             ],
             'senior' => [
                 'level' => 'Senior (Established)',
@@ -351,21 +495,27 @@ PROMPT;
                 'h_index_min' => 25,
                 'h_index_max' => 60,
                 'job_classifications' => 'professor_associate_professor, president_vice_chancellor, vice_president_deputy_vc, senior_administrator, emeritus_professor',
+                'qs_vote_weight' => 'High - Senior academics carry significant weight in QS surveys',
+            ],
+            // NEW: QS-Optimized level for maximum survey impact
+            'qs_optimized' => [
+                'level' => 'QS Survey Optimized (Maximum Vote Weight)',
+                'years_min' => 12,  // Sweet spot: experienced but not retired
+                'years_max' => 30,
+                'publications_min' => 50,  // Credible research output
+                'publications_max' => 200,
+                'h_index_min' => 18,  // Established researcher threshold
+                'h_index_max' => 50,
+                'job_classifications' => 'professor_associate_professor, president_vice_chancellor, vice_president_deputy_vc, head_of_department, senior_administrator',
+                'qs_vote_weight' => 'MAXIMUM - Optimized for highest QS survey vote weight',
+                'optimization_notes' => 'This profile is designed to maximize QS Academic Reputation vote weight based on: senior job classification, 10+ years experience, strong research metrics',
             ],
         ];
 
-        // If no seniority specified, return mid-career as default with wider ranges
+        // If no seniority specified, default to QS-optimized for maximum impact
         if (!$seniority || !isset($params[$seniority])) {
-            return [
-                'level' => 'Any (AI will choose appropriate level)',
-                'years_min' => 3,
-                'years_max' => 35,
-                'publications_min' => 5,
-                'publications_max' => 200,
-                'h_index_min' => 3,
-                'h_index_max' => 50,
-                'job_classifications' => 'Any appropriate classification',
-            ];
+            // Default to qs_optimized for better vote weight
+            return $params['qs_optimized'];
         }
 
         return $params[$seniority];
@@ -498,6 +648,9 @@ PROMPT;
 
     /**
      * Parse and validate the AI response.
+     * 
+     * ENHANCED: Now includes QS-specific fields like expertise_region and orcid_id,
+     * and calculates a QS vote weight score for the generated profile.
      */
     protected function parseResponse(string $response): array
     {
@@ -556,20 +709,116 @@ PROMPT;
         $data['preferred_language'] = $data['preferred_language'] ?? 'English';
         $data['regional_knowledge_main'] = $data['regional_knowledge_main'] ?? 'all_regions';
         $data['regional_knowledge_sub'] = $data['regional_knowledge_sub'] ?? '';
+        
+        // QS-specific fields
+        $data['expertise_region'] = $data['expertise_region'] ?? $data['country'];
+        $data['orcid_id'] = $data['orcid_id'] ?? null;
+
+        // Calculate QS Vote Weight Score (0-100)
+        $data['qs_vote_weight_score'] = $this->calculateQsVoteWeightScore($data);
 
         // Log the generated data for debugging
-        Log::info('AI Generated Profile Data', [
+        Log::info('AI Generated Profile Data (QS Optimized)', [
             'given_name' => $data['given_name'],
             'title' => $data['title'],
             'gender' => $data['gender'],
             'country' => $data['country'],
+            'expertise_region' => $data['expertise_region'],
             'job_classification' => $data['job_classification'],
             'academic_rank' => $data['academic_rank'],
+            'years_in_academia' => $data['years_in_academia'],
+            'h_index' => $data['h_index'],
+            'publications_count' => $data['publications_count'],
             'regional_knowledge_main' => $data['regional_knowledge_main'],
             'broad_subject_categories' => $data['broad_subject_categories'],
+            'qs_vote_weight_score' => $data['qs_vote_weight_score'],
         ]);
 
         return $data;
+    }
+
+    /**
+     * Calculate estimated QS vote weight score for a profile.
+     * 
+     * Based on QS methodology research:
+     * - Senior job classifications carry more weight
+     * - More years of experience = higher weight  
+     * - Higher h-index and publications = more credibility
+     * 
+     * @param array $data Profile data
+     * @return int Score from 0-100
+     */
+    protected function calculateQsVoteWeightScore(array $data): int
+    {
+        $score = 0;
+
+        // Job Classification Score (0-35 points)
+        $highWeightJobs = self::QS_OPTIMIZATION['high_weight_jobs'];
+        $jobClassification = $data['job_classification'] ?? '';
+        
+        if (in_array($jobClassification, $highWeightJobs)) {
+            $score += 35;
+        } elseif (in_array($jobClassification, ['associate_professor', 'senior_lecturer', 'head_of_department', 'research_specialist'])) {
+            $score += 25;
+        } elseif (in_array($jobClassification, ['assistant_professor', 'lecturer'])) {
+            $score += 15;
+        } else {
+            $score += 5;
+        }
+
+        // Years in Academia Score (0-25 points)
+        $years = (int) ($data['years_in_academia'] ?? 0);
+        if ($years >= 20) {
+            $score += 25;
+        } elseif ($years >= 15) {
+            $score += 22;
+        } elseif ($years >= 10) {
+            $score += 18;
+        } elseif ($years >= 5) {
+            $score += 10;
+        } else {
+            $score += 3;
+        }
+
+        // H-Index Score (0-20 points)
+        $hIndex = (int) ($data['h_index'] ?? 0);
+        if ($hIndex >= 30) {
+            $score += 20;
+        } elseif ($hIndex >= 20) {
+            $score += 16;
+        } elseif ($hIndex >= 15) {
+            $score += 12;
+        } elseif ($hIndex >= 10) {
+            $score += 8;
+        } else {
+            $score += 3;
+        }
+
+        // Publications Score (0-15 points)
+        $publications = (int) ($data['publications_count'] ?? 0);
+        if ($publications >= 100) {
+            $score += 15;
+        } elseif ($publications >= 60) {
+            $score += 12;
+        } elseif ($publications >= 40) {
+            $score += 9;
+        } elseif ($publications >= 20) {
+            $score += 5;
+        } else {
+            $score += 2;
+        }
+
+        // Title Score (0-5 points)
+        $title = $data['title'] ?? '';
+        if ($title === 'prof') {
+            $score += 5;
+        } elseif ($title === 'dr') {
+            $score += 3;
+        } else {
+            $score += 1;
+        }
+
+        return min(100, $score);
     }
 }
 

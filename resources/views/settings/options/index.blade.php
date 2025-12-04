@@ -92,10 +92,17 @@
                 <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                     <thead class="bg-gray-50 dark:bg-gray-700">
                         <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">#</th>
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Name</th>
                             @if($hasParent)
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                                    {{ $type === 'regions' ? 'Parent Region' : 'Category' }}
+                                    @if($type === 'regions')
+                                        Parent Region
+                                    @elseif($type === 'subject-sub-specializations')
+                                        Subject
+                                    @else
+                                        Category
+                                    @endif
                                 </th>
                             @endif
                             @if($type === 'subjects')
@@ -108,8 +115,11 @@
                         </tr>
                     </thead>
                     <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                        @forelse($options as $option)
+                        @forelse($options as $index => $option)
                             <tr class="{{ $option->trashed() ? 'bg-gray-50 dark:bg-gray-700/50' : 'hover:bg-gray-50 dark:hover:bg-gray-700/50' }}">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                                    {{ ($options->currentPage() - 1) * $options->perPage() + $index + 1 }}
+                                </td>
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     <span class="text-sm font-medium text-gray-900 dark:text-white">{{ $option->name }}</span>
                                     @if($option->trashed())
@@ -120,8 +130,10 @@
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">
                                         @if($type === 'regions' && $option->parent)
                                             {{ $option->parent->name }}
-                                        @elseif($type === 'subjects' && $option->subjectCategory)
-                                            {{ $option->subjectCategory->name }}
+                                        @elseif($type === 'subjects' && $option->category)
+                                            {{ $option->category->name }}
+                                        @elseif($type === 'subject-sub-specializations' && $option->subject)
+                                            {{ $option->subject->name }}
                                         @else
                                             <span class="text-gray-400 dark:text-gray-500">-</span>
                                         @endif
@@ -163,7 +175,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
+                                <td colspan="{{ 6 + ($hasParent ? 1 : 0) + ($type === 'subjects' ? 1 : 0) }}" class="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
                                     <svg class="mx-auto h-12 w-12 text-gray-400 dark:text-gray-500 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
                                     </svg>

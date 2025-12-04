@@ -24,7 +24,7 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Title</label>
             <select name="title" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
                 <option value="">Select Title</option>
-                @foreach(config('academic_options.titles') as $key => $label)
+                @foreach(academic_options('titles') as $key => $label)
                     <option value="{{ $key }}" {{ old('title', $academic->title ?? '') == $key ? 'selected' : '' }}>{{ $label }}</option>
                 @endforeach
             </select>
@@ -34,7 +34,7 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Gender</label>
             <select name="gender" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
                 <option value="">Select Gender</option>
-                @foreach(config('academic_options.genders') as $key => $label)
+                @foreach(academic_options('genders') as $key => $label)
                     <option value="{{ $key }}" {{ old('gender', $academic->gender ?? '') == $key ? 'selected' : '' }}>{{ $label }}</option>
                 @endforeach
             </select>
@@ -44,7 +44,7 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Country (Nationality/Residence) *</label>
             <select name="country" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
                 <option value="">Select Country</option>
-                @foreach(config('academic_options.countries') as $code => $name)
+                @foreach(academic_options('countries') as $code => $name)
                     <option value="{{ $code }}" {{ old('country', $academic->country ?? '') == $code ? 'selected' : '' }}>{{ $name }}</option>
                 @endforeach
             </select>
@@ -58,7 +58,7 @@
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Select the region with which you have greatest familiarity in terms of higher education and academic research</p>
             <select name="expertise_region" x-model="expertiseRegion" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
                 <option value="">Select Region/Territory</option>
-                @foreach(config('academic_options.expertise_regions') as $code => $name)
+                @foreach(academic_options('expertise_regions') as $code => $name)
                     <option value="{{ $code }}">{{ $name }}</option>
                 @endforeach
             </select>
@@ -72,7 +72,7 @@
                 <select name="state_province" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
                     :required="expertiseRegion === 'US'">
                     <option value="">Select State/Territory</option>
-                    @foreach(config('academic_options.us_states') as $code => $name)
+                    @foreach(academic_options('us_states') as $code => $name)
                         <option value="{{ $code }}" {{ old('state_province', $academic->state_province ?? '') == $code ? 'selected' : '' }}>{{ $name }}</option>
                     @endforeach
                 </select>
@@ -84,7 +84,7 @@
                 <select name="state_province" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
                     :required="expertiseRegion === 'CN'">
                     <option value="">Select Province</option>
-                    @foreach(config('academic_options.chinese_provinces') as $code => $name)
+                    @foreach(academic_options('chinese_provinces') as $code => $name)
                         <option value="{{ $code }}" {{ old('state_province', $academic->state_province ?? '') == $code ? 'selected' : '' }}>{{ $name }}</option>
                     @endforeach
                 </select>
@@ -240,7 +240,7 @@
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Select the classification that best describes your current position</p>
             <select name="job_classification" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
                 <option value="">Select Classification</option>
-                @foreach(config('academic_options.job_classifications') as $key => $label)
+                @foreach(academic_options('job_classifications') as $key => $label)
                     <option value="{{ $key }}" {{ old('job_classification', $academic->job_classification ?? '') == $key ? 'selected' : '' }}>{{ $label }}</option>
                 @endforeach
             </select>
@@ -253,7 +253,7 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Academic Rank (Internal)</label>
             <select name="academic_rank" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
                 <option value="">Select Rank</option>
-                @foreach(config('academic_options.academic_ranks') as $key => $label)
+                @foreach(academic_options('academic_ranks') as $key => $label)
                     <option value="{{ $key }}" {{ old('academic_rank', $academic->academic_rank ?? '') == $key ? 'selected' : '' }}>{{ $label }}</option>
                 @endforeach
             </select>
@@ -269,8 +269,8 @@
 
 <!-- Section 4: Regional Expertise (Separate Card) -->
 <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-6 mb-6" x-data="{
-    mainRegion: '{{ old('regional_knowledge_main', $academic->regional_knowledge_main ?? '') }}',
-    subRegions: @js(config('academic_options.regional_knowledge_sub')),
+    mainRegion: '{{ old('regional_knowledge_main', $academic->regional_knowledge_main ?? 'all_regions') }}',
+    subRegions: @js(academic_options('regional_knowledge_sub')),
     get availableSubRegions() {
         return this.mainRegion ? (this.subRegions[this.mainRegion] || {}) : {};
     }
@@ -286,7 +286,7 @@
             <select name="regional_knowledge_main" x-model="mainRegion" required 
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
                 <option value="">Select Main Region</option>
-                @foreach(config('academic_options.regional_knowledge_main') as $key => $label)
+                @foreach(academic_options('regional_knowledge_main') as $key => $label)
                     <option value="{{ $key }}">{{ $label }}</option>
                 @endforeach
             </select>
@@ -314,8 +314,8 @@
     selectedCategories: @js(old('broad_subject_categories', $academic->broad_subject_categories ?? [])),
     selectedSubjects: @js(old('specific_subject_1') ? [old('specific_subject_1'), old('specific_subject_2')] : ($academic ? [$academic->specific_subject_1, $academic->specific_subject_2] : [])),
     subjectSearch: '',
-    subjectsByCategory: @js(config('academic_options.specific_subjects_by_category')),
-    allSubjects: @js(config('academic_options.specific_subjects')),
+    subjectsByCategory: @js(academic_options('specific_subjects_by_category')),
+    allSubjects: @js(academic_options('specific_subjects')),
     get filteredSubjects() {
         let subjects = {};
         
@@ -372,7 +372,7 @@
         </div>
         
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            @foreach(config('academic_options.broad_subject_categories') as $key => $label)
+            @foreach(academic_options('broad_subject_categories') as $key => $label)
                 <label class="inline-flex items-center p-3 border border-gray-200 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer transition-colors"
                     :class="{ 'opacity-50 cursor-not-allowed': !selectedCategories.includes('{{ $key }}') && selectedCategories.length >= 2 }">
                     <input type="checkbox" name="broad_subject_categories[]" value="{{ $key }}" 
@@ -454,7 +454,7 @@
 
     <!-- Subject Sub-Specializations (Dynamic based on selected specific subjects) -->
     <div class="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700" x-data="{
-        subSpecializations: @js(config('academic_options.subject_sub_specializations')),
+        subSpecializations: @js(academic_options('subject_sub_specializations')),
         selectedSubSpecs: @js(old('subject_sub_specializations', $academic->subject_sub_specializations ?? [])),
         getSubSpecsForSubject(subjectKey) {
             return this.subSpecializations[subjectKey] || {};
@@ -579,7 +579,7 @@
         <div>
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Status *</label>
             <select name="status" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
-                @foreach(config('academic_options.academic_status') as $key => $label)
+                @foreach(academic_options('academic_status') as $key => $label)
                     <option value="{{ $key }}" {{ old('status', $academic->status ?? 'active') == $key ? 'selected' : '' }}>{{ $label }}</option>
                 @endforeach
             </select>
@@ -588,7 +588,7 @@
         <div>
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Consent Status *</label>
             <select name="consent_status" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
-                @foreach(config('academic_options.consent_status') as $key => $label)
+                @foreach(academic_options('consent_status') as $key => $label)
                     <option value="{{ $key }}" {{ old('consent_status', $academic->consent_status ?? 'pending') == $key ? 'selected' : '' }}>{{ $label }}</option>
                 @endforeach
             </select>

@@ -10,9 +10,39 @@
     .copy-btn:hover {
         transform: scale(1.05);
     }
-    .copy-btn.copied {
+    /* Temporary flash state when clicked */
+    .copy-btn.copying {
         background-color: #10b981 !important;
         color: white !important;
+        transform: scale(1.1);
+    }
+    /* Persistent state to show item was copied */
+    .copy-btn.was-copied {
+        background-color: #d1fae5 !important;
+        color: #047857 !important;
+        border: 1px solid #6ee7b7 !important;
+    }
+    .dark .copy-btn.was-copied {
+        background-color: rgba(16, 185, 129, 0.2) !important;
+        color: #6ee7b7 !important;
+        border: 1px solid rgba(16, 185, 129, 0.4) !important;
+    }
+    .copy-btn.was-copied:hover {
+        background-color: #a7f3d0 !important;
+    }
+    .dark .copy-btn.was-copied:hover {
+        background-color: rgba(16, 185, 129, 0.3) !important;
+    }
+    /* Copyable spans (like subject specializations) */
+    .copyable-item.was-copied {
+        background-color: #d1fae5 !important;
+        color: #047857 !important;
+        border-color: #6ee7b7 !important;
+    }
+    .dark .copyable-item.was-copied {
+        background-color: rgba(16, 185, 129, 0.2) !important;
+        color: #6ee7b7 !important;
+        border-color: rgba(16, 185, 129, 0.4) !important;
     }
     .data-field {
         transition: background-color 0.2s ease;
@@ -44,6 +74,48 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                     </svg>
                 </a>
+            </div>
+
+            <!-- IP Address & Survey URL Info Bar -->
+            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 border border-gray-200 dark:border-gray-700 mb-4">
+                <div class="flex flex-wrap items-center gap-4 text-sm">
+                    <!-- IP Address -->
+                    @if($participation->ip_address)
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>
+                            </svg>
+                            <span class="text-gray-500 dark:text-gray-400">IP:</span>
+                            <span class="font-mono font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded">{{ $participation->ip_address }}</span>
+                        </div>
+                    @endif
+
+                    <!-- Survey URL -->
+                    @if($participation->unique_survey_url)
+                        <div class="flex items-center gap-2 flex-1 min-w-0">
+                            <svg class="w-4 h-4 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+                            </svg>
+                            <span class="text-gray-500 dark:text-gray-400 flex-shrink-0">Survey URL:</span>
+                            <span class="font-mono text-xs text-gray-600 dark:text-gray-400 truncate max-w-[300px]" title="{{ $participation->unique_survey_url }}">{{ $participation->unique_survey_url }}</span>
+                            <button type="button" 
+                                    onclick="copySurveyUrl('{{ $participation->unique_survey_url }}')"
+                                    class="flex-shrink-0 p-1.5 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded transition-colors"
+                                    title="Copy Survey URL">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    @else
+                        <div class="flex items-center gap-2 text-gray-400 dark:text-gray-500">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+                            </svg>
+                            <span class="text-sm italic">No survey URL assigned</span>
+                        </div>
+                    @endif
+                </div>
             </div>
 
             <!-- Progress Bar -->
@@ -108,7 +180,7 @@
                     @endif
 
                     @if($currentPage < $totalPages)
-                        <a href="{{ route('qs-surveys.academic.page', ['academic' => $academic, 'page' => $currentPage + 1]) }}" 
+                        <a id="next-page-btn" href="{{ route('qs-surveys.academic.page', ['academic' => $academic, 'page' => $currentPage + 1]) }}" 
                            class="inline-flex items-center px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium">
                             Next
                             <svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -154,21 +226,91 @@
 
 @push('scripts')
 <script>
+    // Copy survey URL
+    function copySurveyUrl(url) {
+        navigator.clipboard.writeText(url).then(() => {
+            showToast('Survey URL copied!');
+        });
+    }
+
     // Copy single field
     function copyField(value, button) {
-        navigator.clipboard.writeText(value).then(() => {
+        // Fallback function for older browsers or HTTP
+        function fallbackCopy(text) {
+            const textArea = document.createElement('textarea');
+            textArea.value = text;
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-9999px';
+            textArea.style.top = '-9999px';
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            
+            try {
+                document.execCommand('copy');
+                return true;
+            } catch (err) {
+                return false;
+            } finally {
+                document.body.removeChild(textArea);
+            }
+        }
+
+        function onSuccess() {
             showToast('Copied: ' + (value.length > 30 ? value.substring(0, 30) + '...' : value));
             
-            // Visual feedback on button
-            const originalText = button.innerHTML;
-            button.classList.add('copied');
-            button.innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>';
+            // Check if this is a copyable-item (span) or a copy-btn (button)
+            const isCopyableItem = button.classList.contains('copyable-item');
             
-            setTimeout(() => {
-                button.classList.remove('copied');
-                button.innerHTML = originalText;
-            }, 1500);
-        });
+            if (isCopyableItem) {
+                // For copyable items (spans), toggle icons and add was-copied class
+                button.classList.add('was-copied');
+                const copyIcon = button.querySelector('.copy-icon');
+                const checkIcon = button.querySelector('.check-icon');
+                if (copyIcon) copyIcon.classList.add('hidden');
+                if (checkIcon) checkIcon.classList.remove('hidden');
+            } else {
+                // Store original content if not already stored
+                if (!button.dataset.originalHtml) {
+                    button.dataset.originalHtml = button.innerHTML;
+                }
+                
+                // Flash effect - show checkmark briefly
+                button.classList.add('copying');
+                button.innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>';
+                
+                setTimeout(() => {
+                    button.classList.remove('copying');
+                    // Add persistent "was copied" indicator
+                    button.classList.add('was-copied');
+                    // Restore original content with a small checkmark
+                    const originalHtml = button.dataset.originalHtml;
+                    if (originalHtml.includes('Copy')) {
+                        button.innerHTML = '<svg class="w-3 h-3 mr-1 inline" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>Copied';
+                    } else {
+                        // For icon-only buttons, show checkmark icon
+                        button.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>';
+                    }
+                }, 800);
+            }
+        }
+
+        // Try modern clipboard API first, fallback to execCommand
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(value).then(onSuccess).catch(() => {
+                if (fallbackCopy(value)) {
+                    onSuccess();
+                } else {
+                    showToast('Failed to copy');
+                }
+            });
+        } else {
+            if (fallbackCopy(value)) {
+                onSuccess();
+            } else {
+                showToast('Failed to copy');
+            }
+        }
     }
 
     // Copy all fields

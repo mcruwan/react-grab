@@ -44,15 +44,18 @@
                 @if(count($specs) > 0)
                     <div class="mb-4 last:mb-0">
                         <p class="text-xs font-medium text-purple-700 dark:text-purple-300 mb-2">
-                            {{ config('academic_options.specific_subjects')[$subject] ?? $subject }}:
+                            {{ academic_options('specific_subjects')[$subject] ?? $subject }}:
                         </p>
                         <div class="flex flex-wrap gap-2">
                             @foreach($specs as $spec)
-                                <span class="inline-flex items-center px-3 py-1 bg-white dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 text-sm rounded-full border border-purple-200 dark:border-purple-700 cursor-pointer hover:bg-purple-100 dark:hover:bg-purple-900/50"
+                                <span class="copyable-item inline-flex items-center px-3 py-1 bg-white dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 text-sm rounded-full border border-purple-200 dark:border-purple-700 cursor-pointer hover:bg-purple-100 dark:hover:bg-purple-900/50 transition-colors"
                                       onclick="copyField('{{ addslashes($spec) }}', this)">
                                     {{ $spec }}
-                                    <svg class="w-3 h-3 ml-1.5 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg class="copy-icon w-3 h-3 ml-1.5 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                    </svg>
+                                    <svg class="check-icon w-3 h-3 ml-1.5 hidden" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
                                     </svg>
                                 </span>
                             @endforeach

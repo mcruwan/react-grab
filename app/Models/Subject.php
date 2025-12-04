@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Traits\OptionModel;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Subject extends Model
@@ -31,5 +32,13 @@ class Subject extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(SubjectCategory::class, 'subject_category_id');
+    }
+
+    /**
+     * Get the sub-specializations for this subject.
+     */
+    public function subSpecializations(): HasMany
+    {
+        return $this->hasMany(SubjectSubSpecialization::class);
     }
 }

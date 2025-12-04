@@ -18,6 +18,7 @@ use App\Models\UniversityStatus;
 use App\Models\ResearchOutputLevel;
 use App\Models\EmailStatus;
 use App\Models\Language;
+use App\Models\SubjectSubSpecialization;
 use Illuminate\Support\Facades\Cache;
 
 class OptionsService
@@ -41,6 +42,7 @@ class OptionsService
                 'broad_subject_categories' => $this->getSubjectCategories(),
                 'specific_subjects' => $this->getAllSubjects(),
                 'specific_subjects_by_category' => $this->getSubjectsByCategory(),
+                'subject_sub_specializations' => $this->getSubjectSubSpecializations(),
                 'job_classifications' => $this->getJobClassifications(),
                 'social_engagement' => $this->getSocialEngagementOptions(),
                 'academic_status' => $this->getAcademicStatuses(),
@@ -50,6 +52,8 @@ class OptionsService
                 'research_output' => $this->getResearchOutputLevels(),
                 'email_status' => $this->getEmailStatuses(),
                 'languages' => $this->getLanguages(),
+                'us_states' => $this->getUsStates(),
+                'chinese_provinces' => $this->getChineseProvinces(),
             ];
         });
     }
@@ -149,6 +153,36 @@ class OptionsService
     }
 
     /**
+     * Get subject sub-specializations from database.
+     */
+    public function getSubjectSubSpecializations(): array
+    {
+        return Cache::remember('options.subject_sub_specializations', $this->cacheTTL, function() {
+            return SubjectSubSpecialization::getGroupedOptions();
+        });
+    }
+
+    /**
+     * Get US states (from config - static data).
+     */
+    public function getUsStates(): array
+    {
+        return Cache::remember('options.us_states', $this->cacheTTL, function() {
+            return config('academic_options.us_states', []);
+        });
+    }
+
+    /**
+     * Get Chinese provinces (from config - static data).
+     */
+    public function getChineseProvinces(): array
+    {
+        return Cache::remember('options.chinese_provinces', $this->cacheTTL, function() {
+            return config('academic_options.chinese_provinces', []);
+        });
+    }
+
+    /**
      * Clear all option caches.
      */
     public static function clearCache(): void
@@ -163,6 +197,7 @@ class OptionsService
         Cache::forget('options.subject_categories');
         Cache::forget('options.all_subjects');
         Cache::forget('options.subjects_by_category');
+        Cache::forget('options.subject_sub_specializations');
         Cache::forget('options.job_classifications');
         Cache::forget('options.social_engagement');
         Cache::forget('options.academic_statuses');
@@ -172,6 +207,8 @@ class OptionsService
         Cache::forget('options.research_output_levels');
         Cache::forget('options.email_statuses');
         Cache::forget('options.languages');
+        Cache::forget('options.us_states');
+        Cache::forget('options.chinese_provinces');
     }
 }
 
