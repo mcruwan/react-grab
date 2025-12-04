@@ -24,7 +24,8 @@ class Academic extends Model
         'title',
         'gender',
         'country',
-        'expertise_region', // NEW: Region of higher education expertise
+        'expertise_region', // Region of higher education expertise
+        'state_province', // NEW: For USA/China academics (QS Survey conditional field)
         'phone_number',
         'preferred_language',
         'profile_photo',
@@ -35,11 +36,12 @@ class Academic extends Model
         'location',
         'university_id',
         'years_in_academia',
-        'regional_knowledge_main', // UPDATED: Main region (hierarchical)
-        'regional_knowledge_sub',  // NEW: Sub-region (hierarchical)
-        'broad_subject_categories', // UPDATED: Multiple categories (JSON)
+        'regional_knowledge_main', // Main region (hierarchical)
+        'regional_knowledge_sub',  // Sub-region (hierarchical)
+        'broad_subject_categories', // Multiple categories (JSON)
         'specific_subject_1',
         'specific_subject_2',
+        'subject_sub_specializations', // NEW: Sub-specializations per subject (JSON)
         'specialized_in',
         'research',
         'teaching',
@@ -68,6 +70,7 @@ class Academic extends Model
     protected $casts = [
         'years_in_academia' => 'integer',
         'broad_subject_categories' => 'array', // JSON field for multiple categories
+        'subject_sub_specializations' => 'array', // JSON field for sub-specializations per subject
         'research' => 'boolean',
         'teaching' => 'boolean',
         'administration' => 'boolean',
@@ -212,5 +215,13 @@ class Academic extends Model
             ->first();
             
         return $activeEmail?->email;
+    }
+
+    /**
+     * Get all QS survey participations for this academic.
+     */
+    public function qsSurveyParticipations(): MorphMany
+    {
+        return $this->morphMany(QsSurveyParticipation::class, 'participant');
     }
 }

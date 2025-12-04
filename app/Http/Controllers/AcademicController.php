@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Academic;
 use App\Models\AcademicEmail;
 use App\Models\University;
+use App\Services\AcademicGeneratorService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
@@ -159,6 +160,11 @@ class AcademicController extends Controller
                 $validated['profile_photo'] = $this->handlePhotoUpload($request->file('profile_photo'));
             }
 
+            // Decode subject_sub_specializations from JSON string to array
+            if (isset($validated['subject_sub_specializations']) && is_string($validated['subject_sub_specializations'])) {
+                $validated['subject_sub_specializations'] = json_decode($validated['subject_sub_specializations'], true) ?: [];
+            }
+
             // Create academic
             $academic = Academic::create($validated);
 
@@ -256,6 +262,11 @@ class AcademicController extends Controller
                 $validated['profile_photo'] = $this->handlePhotoUpload($request->file('profile_photo'));
             }
 
+            // Decode subject_sub_specializations from JSON string to array
+            if (isset($validated['subject_sub_specializations']) && is_string($validated['subject_sub_specializations'])) {
+                $validated['subject_sub_specializations'] = json_decode($validated['subject_sub_specializations'], true) ?: [];
+            }
+
             // Update academic
             $academic->update($validated);
 
@@ -348,6 +359,11 @@ class AcademicController extends Controller
         $specificSubjects = array_keys(config('academic_options.specific_subjects'));
         $jobClassifications = array_keys(config('academic_options.job_classifications'));
 
+        // Get US states and Chinese provinces for validation
+        $usStates = array_keys(config('academic_options.us_states'));
+        $chineseProvinces = array_keys(config('academic_options.chinese_provinces'));
+        $stateProvinceOptions = array_merge($usStates, $chineseProvinces);
+
         $rules = [
             'given_name' => 'required|string|max:255',
             'family_name' => 'required|string|max:255',
@@ -355,6 +371,7 @@ class AcademicController extends Controller
             'gender' => 'nullable|in:male,female,other,prefer_not_to_say',
             'country' => 'required|in:' . implode(',', $countries),
             'expertise_region' => 'required|in:' . implode(',', $expertiseRegions),
+            'state_province' => 'nullable|in:' . implode(',', $stateProvinceOptions), // Conditional for USA/China
             'phone_number' => 'nullable|string|max:255',
             'preferred_language' => 'nullable|string|max:255',
             'profile_photo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
@@ -367,10 +384,11 @@ class AcademicController extends Controller
             'years_in_academia' => 'nullable|integer|min:0|max:70',
             'regional_knowledge_main' => 'required|in:' . implode(',', $mainRegions),
             'regional_knowledge_sub' => 'nullable|string|max:255',
-            'broad_subject_categories' => 'required|array|min:1',
+            'broad_subject_categories' => 'required|array|min:1|max:2', // Max 2 categories per QS Survey
             'broad_subject_categories.*' => 'in:' . implode(',', $broadCategories),
             'specific_subject_1' => 'nullable|in:' . implode(',', $specificSubjects),
             'specific_subject_2' => 'nullable|in:' . implode(',', $specificSubjects),
+            'subject_sub_specializations' => 'nullable|json', // JSON string of sub-specializations
             'specialized_in' => 'nullable|string',
             'research' => 'boolean',
             'teaching' => 'boolean',
@@ -456,5 +474,159 @@ class AcademicController extends Controller
         }
 
         return $query->limit(5)->get();
+    }
+
+    /**
+     * Generate an academic profile using AI.
+     */
+    public function generateWithAi(Request $request)
+    {
+        // Check if user is Manager (view-only access)
+        if (auth()->user()->isManager()) {
+            return response()->json([
+                'success' => false,
+                'error' => 'You do not have permission to generate academics. View-only access.',
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'university_id' => 'required|exists:universities,id',
+            'subject_area' => 'nullable|string|in:arts_humanities,engineering_technology,life_sciences_medicine,natural_sciences,social_sciences_management',
+            'seniority' => 'nullable|string|in:junior,mid,senior',
+            'model' => 'nullable|string|max:100',
+        ]);
+
+        $university = University::findOrFail($validated['university_id']);
+        $service = new AcademicGeneratorService();
+
+        try {
+            $generatedData = $service->generate(
+                $university,
+                $validated['subject_area'] ?? null,
+                $validated['seniority'] ?? null,
+                $validated['model'] ?? null
+            );
+            
+            // Get the prompt and model used for debugging/display
+            $promptUsed = $service->getLastPrompt();
+            $modelUsed = $service->getLastModelId();
+            
+            // Convert country name to code if needed
+            $countryCode = $this->normalizeCountryCode($generatedData['country']);
+            
+            // Create the academic record in database
+            $academic = Academic::create([
+                'given_name' => $generatedData['given_name'],
+                'family_name' => $generatedData['family_name'],
+                'title' => $generatedData['title'],
+                'gender' => $generatedData['gender'],
+                'country' => $countryCode,
+                'university_id' => $university->id,
+                'job_classification' => $generatedData['job_classification'],
+                'academic_rank' => $generatedData['academic_rank'] ?? null,
+                'job_title' => $generatedData['job_title'],
+                'department' => $generatedData['department'],
+                'years_in_academia' => $generatedData['years_in_academia'],
+                'regional_knowledge_main' => $generatedData['regional_knowledge_main'],
+                'regional_knowledge_sub' => $generatedData['regional_knowledge_sub'] ?? null,
+                'broad_subject_categories' => $generatedData['broad_subject_categories'],
+                'specific_subject_1' => $generatedData['specific_subject_1'],
+                'specific_subject_2' => $generatedData['specific_subject_2'] ?? null,
+                'subject_sub_specializations' => $generatedData['subject_sub_specializations'] ?? [],
+                'specialized_in' => $generatedData['specialized_in'] ?? null,
+                'research' => $generatedData['research'] ?? true,
+                'teaching' => $generatedData['teaching'] ?? true,
+                'administration' => $generatedData['administration'] ?? false,
+                'publications_count' => $generatedData['publications_count'] ?? null,
+                'h_index' => $generatedData['h_index'] ?? null,
+                'preferred_language' => $generatedData['preferred_language'] ?? 'English',
+                'expertise_region' => $countryCode, // Same as country
+                'status' => 'draft', // Mark as draft until user confirms
+                'consent_status' => 'pending',
+                'source_recruitment_method' => 'ai_generated',
+            ]);
+
+            // Store the prompt in session for display on edit page
+            session()->put('ai_generation_prompt_' . $academic->id, [
+                'prompt' => $promptUsed,
+                'model' => $modelUsed,
+                'university' => $university->name,
+                'generated_at' => now()->toDateTimeString(),
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'academic_id' => $academic->id,
+                'redirect_url' => route('academics.edit', $academic) . '?ai_generated=1',
+                'message' => 'Profile generated successfully. Redirecting to edit page...',
+            ]);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('AI Generation Error', [
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+            
+            return response()->json([
+                'success' => false,
+                'error' => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Normalize country value to 2-letter code.
+     * Handles cases where AI returns full country name instead of code.
+     */
+    protected function normalizeCountryCode(string $country): string
+    {
+        // If already a 2-letter code, return as-is
+        if (strlen($country) === 2) {
+            return strtoupper($country);
+        }
+        
+        // Build reverse lookup: country name -> code
+        $countries = config('academic_options.countries', []);
+        $nameToCodes = array_flip($countries);
+        
+        // Try exact match first
+        if (isset($nameToCodes[$country])) {
+            return $nameToCodes[$country];
+        }
+        
+        // Try case-insensitive match
+        foreach ($countries as $code => $name) {
+            if (strcasecmp($name, $country) === 0) {
+                return $code;
+            }
+            // Also check if the input contains the country name
+            if (stripos($country, $name) !== false || stripos($name, $country) !== false) {
+                return $code;
+            }
+        }
+        
+        // Default fallback - return first 2 chars uppercase (best effort)
+        return strtoupper(substr($country, 0, 2));
+    }
+
+    /**
+     * Delete an AI-generated draft academic profile.
+     */
+    public function discardAiGenerated(Academic $academic)
+    {
+        // Check if user is Manager (view-only access)
+        if (auth()->user()->isManager()) {
+            return redirect()->back()->with('error', 'You do not have permission to delete academics.');
+        }
+
+        // Only allow discarding draft/AI-generated profiles
+        if ($academic->status !== 'draft' && $academic->source_recruitment_method !== 'ai_generated') {
+            return redirect()->back()->with('error', 'This profile cannot be discarded.');
+        }
+
+        $academic->forceDelete(); // Permanently delete, don't soft delete
+
+        return redirect()->route('academics.index')->with('success', 'AI-generated profile discarded.');
     }
 }

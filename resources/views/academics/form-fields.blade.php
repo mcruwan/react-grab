@@ -53,18 +53,42 @@
             @enderror
         </div>
 
-        <div>
+        <div x-data="{ expertiseRegion: '{{ old('expertise_region', $academic->expertise_region ?? '') }}' }">
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Region of Higher Education Expertise *</label>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Select the region with which you have greatest familiarity in terms of higher education and academic research</p>
-            <select name="expertise_region" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+            <select name="expertise_region" x-model="expertiseRegion" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
                 <option value="">Select Region/Territory</option>
                 @foreach(config('academic_options.expertise_regions') as $code => $name)
-                    <option value="{{ $code }}" {{ old('expertise_region', $academic->expertise_region ?? '') == $code ? 'selected' : '' }}>{{ $name }}</option>
+                    <option value="{{ $code }}">{{ $name }}</option>
                 @endforeach
             </select>
             @error('expertise_region')
                 <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
             @enderror
+            
+            <!-- Conditional State/Province for USA -->
+            <div x-show="expertiseRegion === 'US'" x-cloak class="mt-3">
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">State/Territory *</label>
+                <select name="state_province" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                    :required="expertiseRegion === 'US'">
+                    <option value="">Select State/Territory</option>
+                    @foreach(config('academic_options.us_states') as $code => $name)
+                        <option value="{{ $code }}" {{ old('state_province', $academic->state_province ?? '') == $code ? 'selected' : '' }}>{{ $name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            
+            <!-- Conditional Province for China -->
+            <div x-show="expertiseRegion === 'CN'" x-cloak class="mt-3">
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Province *</label>
+                <select name="state_province" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                    :required="expertiseRegion === 'CN'">
+                    <option value="">Select Province</option>
+                    @foreach(config('academic_options.chinese_provinces') as $code => $name)
+                        <option value="{{ $code }}" {{ old('state_province', $academic->state_province ?? '') == $code ? 'selected' : '' }}>{{ $name }}</option>
+                    @endforeach
+                </select>
+            </div>
         </div>
 
         <div>
@@ -334,20 +358,34 @@
     <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Subject Expertise</h2>
     <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Define your subject areas and specialization</p>
     
-    <!-- Broad Subject Categories - Multiple Selection -->
+    <!-- Broad Subject Categories - Multiple Selection (Max 2) -->
     <div class="mb-6">
         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Broad Subject Categories *</label>
-        <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Select the broad subject categories with which you are most familiar (multiple selections allowed). Specific subjects will be filtered based on your selection.</p>
+        <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Select up to <strong>2</strong> broad subject categories with which you are most familiar. Specific subjects will be filtered based on your selection.</p>
+        
+        <!-- Selection Counter -->
+        <div class="flex items-center justify-between mb-3">
+            <p class="text-sm" :class="selectedCategories.length > 2 ? 'text-red-600 dark:text-red-400 font-medium' : 'text-gray-600 dark:text-gray-400'">
+                Selected: <span class="font-semibold" x-text="selectedCategories.length"></span> / 2
+                <span x-show="selectedCategories.length > 2" class="ml-2">(Maximum exceeded)</span>
+            </p>
+        </div>
+        
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             @foreach(config('academic_options.broad_subject_categories') as $key => $label)
-                <label class="inline-flex items-center p-3 border border-gray-200 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer transition-colors">
+                <label class="inline-flex items-center p-3 border border-gray-200 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer transition-colors"
+                    :class="{ 'opacity-50 cursor-not-allowed': !selectedCategories.includes('{{ $key }}') && selectedCategories.length >= 2 }">
                     <input type="checkbox" name="broad_subject_categories[]" value="{{ $key }}" 
                         x-model="selectedCategories"
-                        class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700">
+                        :disabled="!selectedCategories.includes('{{ $key }}') && selectedCategories.length >= 2"
+                        class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed">
                     <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">{{ $label }}</span>
                 </label>
             @endforeach
         </div>
+        <p class="mt-2 text-xs text-amber-600 dark:text-amber-400" x-show="selectedCategories.length >= 2">
+            Maximum of 2 categories reached. Deselect one to choose another.
+        </p>
         @error('broad_subject_categories')
             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
         @enderror
@@ -412,6 +450,56 @@
         @error('specific_subject_1')
             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
         @enderror
+    </div>
+
+    <!-- Subject Sub-Specializations (Dynamic based on selected specific subjects) -->
+    <div class="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700" x-data="{
+        subSpecializations: @js(config('academic_options.subject_sub_specializations')),
+        selectedSubSpecs: @js(old('subject_sub_specializations', $academic->subject_sub_specializations ?? [])),
+        getSubSpecsForSubject(subjectKey) {
+            return this.subSpecializations[subjectKey] || {};
+        },
+        hasSubSpecs(subjectKey) {
+            return Object.keys(this.getSubSpecsForSubject(subjectKey)).length > 0;
+        },
+        toggleSubSpec(subjectKey, specKey) {
+            if (!this.selectedSubSpecs[subjectKey]) {
+                this.selectedSubSpecs[subjectKey] = [];
+            }
+            const index = this.selectedSubSpecs[subjectKey].indexOf(specKey);
+            if (index > -1) {
+                this.selectedSubSpecs[subjectKey].splice(index, 1);
+            } else {
+                this.selectedSubSpecs[subjectKey].push(specKey);
+            }
+        },
+        isSubSpecSelected(subjectKey, specKey) {
+            return this.selectedSubSpecs[subjectKey] && this.selectedSubSpecs[subjectKey].includes(specKey);
+        }
+    }" x-show="selectedSubjects.filter(s => s && hasSubSpecs(s)).length > 0">
+        <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-3">Sub-Specializations</h3>
+        <p class="text-xs text-gray-500 dark:text-gray-400 mb-4">Select your specific areas of expertise within each subject (optional)</p>
+        
+        <template x-for="subject in selectedSubjects.filter(s => s && hasSubSpecs(s))" :key="subject">
+            <div class="mb-4 p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                <h4 class="font-medium text-gray-800 dark:text-gray-200 mb-3" x-text="allSubjects[subject]"></h4>
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-2">
+                    <template x-for="(label, key) in getSubSpecsForSubject(subject)" :key="key">
+                        <label class="inline-flex items-center p-2 rounded hover:bg-white dark:hover:bg-gray-600 cursor-pointer transition-colors">
+                            <input type="checkbox" 
+                                :value="key"
+                                :checked="isSubSpecSelected(subject, key)"
+                                @click="toggleSubSpec(subject, key)"
+                                class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700">
+                            <span class="ml-2 text-sm text-gray-700 dark:text-gray-300" x-text="label"></span>
+                        </label>
+                    </template>
+                </div>
+            </div>
+        </template>
+        
+        <!-- Hidden input for sub-specializations JSON -->
+        <input type="hidden" name="subject_sub_specializations" :value="JSON.stringify(selectedSubSpecs)">
     </div>
 
     <!-- Specialized In & Specialization Areas -->

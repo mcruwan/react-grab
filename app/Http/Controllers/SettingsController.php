@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use App\Models\AppSetting;
 use App\Services\OptionsService;
 
 class SettingsController extends Controller
@@ -507,5 +509,263 @@ class SettingsController extends Controller
         }
         
         return round($bytes, $precision) . ' ' . $units[$i];
+    }
+
+    // =========================================================================
+    // API SETTINGS
+    // =========================================================================
+
+    /**
+     * Show API settings page.
+     */
+    public function apiSettings()
+    {
+        $openrouterKey = AppSetting::getValue('openrouter_api_key');
+        $enabledModels = AppSetting::getValue('enabled_ai_models', []);
+        $isConfigured = !empty($openrouterKey);
+
+        return view('settings.api-settings', compact('openrouterKey', 'enabledModels', 'isConfigured'));
+    }
+
+    /**
+     * Get enabled AI models for use in other parts of the application.
+     * This endpoint is accessible to all authenticated users.
+     */
+    public function getEnabledModels()
+    {
+        $enabledModels = AppSetting::getValue('enabled_ai_models', []);
+        
+        // Ensure we have an array
+        if (is_string($enabledModels)) {
+            $enabledModels = json_decode($enabledModels, true) ?? [];
+        }
+        
+        return response()->json([
+            'success' => true,
+            'models' => $enabledModels,
+        ]);
+    }
+
+    /**
+     * Fetch available models from OpenRouter API.
+     */
+    public function fetchModels()
+    {
+        $apiKey = AppSetting::getValue('openrouter_api_key');
+
+        if (empty($apiKey)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'API key not configured',
+            ]);
+        }
+
+        try {
+            $response = Http::withHeaders([
+                'Authorization' => 'Bearer ' . $apiKey,
+                'HTTP-Referer' => config('app.url'),
+                'X-Title' => 'SS Data',
+            ])->get('https://openrouter.ai/api/v1/models');
+
+            if ($response->successful()) {
+                $data = $response->json();
+                $models = collect($data['data'] ?? [])
+                    ->map(function ($model) {
+                        // Format pricing
+                        $promptPrice = floatval($model['pricing']['prompt'] ?? 0) * 1000000;
+                        $completionPrice = floatval($model['pricing']['completion'] ?? 0) * 1000000;
+                        
+                        return [
+                            'id' => $model['id'],
+                            'name' => $model['name'] ?? $model['id'],
+                            'description' => $model['description'] ?? '',
+                            'context_length' => $model['context_length'] ?? 0,
+                            'pricing' => [
+                                'prompt' => '$' . number_format($promptPrice, 2) . '/1M tokens',
+                                'completion' => '$' . number_format($completionPrice, 2) . '/1M tokens',
+                            ],
+                            'provider' => explode('/', $model['id'])[0] ?? 'unknown',
+                        ];
+                    })
+                    ->sortBy('name')
+                    ->values()
+                    ->all();
+
+                return response()->json([
+                    'success' => true,
+                    'models' => $models,
+                ]);
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Failed to fetch models: ' . ($response->json()['error']['message'] ?? 'Unknown error'),
+                ]);
+            }
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error: ' . $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * Save API settings.
+     */
+    public function saveApiSettings(Request $request)
+    {
+        $validated = $request->validate([
+            'openrouter_api_key' => 'nullable|string|max:500',
+            'enabled_models' => 'nullable|string', // JSON string of model objects
+        ]);
+
+        // Save OpenRouter API key (encrypted) - only update if a new key is provided (not masked)
+        $apiKey = $request->input('openrouter_api_key');
+        if (!empty($apiKey) && !str_starts_with($apiKey, '••••')) {
+            AppSetting::setValue('openrouter_api_key', $apiKey, [
+                'type' => 'encrypted',
+                'group' => 'api',
+                'label' => 'OpenRouter API Key',
+                'description' => 'API key for OpenRouter AI services',
+            ]);
+        }
+
+        // Save enabled AI models (parse JSON string)
+        $enabledModels = [];
+        if (!empty($validated['enabled_models'])) {
+            $enabledModels = json_decode($validated['enabled_models'], true) ?? [];
+        }
+        
+        AppSetting::setValue('enabled_ai_models', $enabledModels, [
+            'type' => 'json',
+            'group' => 'api',
+            'label' => 'Enabled AI Models',
+            'description' => 'AI models available for use in the application',
+        ]);
+
+        return redirect()
+            ->route('settings.api')
+            ->with('success', 'API settings saved successfully.');
+    }
+
+    /**
+     * Test OpenRouter API connection.
+     */
+    public function testApiConnection()
+    {
+        $apiKey = AppSetting::getValue('openrouter_api_key');
+
+        if (empty($apiKey)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No API key configured.',
+            ]);
+        }
+
+        try {
+            $response = Http::withHeaders([
+                'Authorization' => 'Bearer ' . $apiKey,
+                'HTTP-Referer' => config('app.url'),
+                'X-Title' => 'SS Data',
+            ])->get('https://openrouter.ai/api/v1/auth/key');
+
+            if ($response->successful()) {
+                $data = $response->json();
+                return response()->json([
+                    'success' => true,
+                    'message' => 'API connection successful!',
+                    'data' => [
+                        'credits' => $data['data']['limit'] ?? 'Unknown',
+                        'usage' => $data['data']['usage'] ?? 0,
+                    ],
+                ]);
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'API returned error: ' . ($response->json()['error']['message'] ?? 'Unknown error'),
+                ]);
+            }
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Connection failed: ' . $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * Test a specific AI model with a simple prompt.
+     */
+    public function testModel(Request $request)
+    {
+        $apiKey = AppSetting::getValue('openrouter_api_key');
+
+        if (empty($apiKey)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No API key configured.',
+            ]);
+        }
+
+        $modelId = $request->input('model_id');
+        if (empty($modelId)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No model ID provided.',
+            ]);
+        }
+
+        try {
+            $response = Http::withHeaders([
+                'Authorization' => 'Bearer ' . $apiKey,
+                'HTTP-Referer' => config('app.url'),
+                'X-Title' => 'SS Data',
+                'Content-Type' => 'application/json',
+            ])->timeout(30)->post('https://openrouter.ai/api/v1/chat/completions', [
+                'model' => $modelId,
+                'messages' => [
+                    [
+                        'role' => 'user',
+                        'content' => 'Say "Hello! I am working correctly." in exactly 10 words or less.',
+                    ],
+                ],
+                'max_tokens' => 50,
+            ]);
+
+            if ($response->successful()) {
+                $data = $response->json();
+                $content = $data['choices'][0]['message']['content'] ?? 'No response content';
+                
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Model responded successfully!',
+                    'response' => $content,
+                ]);
+            } else {
+                $error = $response->json();
+                return response()->json([
+                    'success' => false,
+                    'message' => $error['error']['message'] ?? 'Model returned an error',
+                ]);
+            }
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Request failed: ' . $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * Delete API key.
+     */
+    public function deleteApiKey()
+    {
+        AppSetting::where('key', 'openrouter_api_key')->delete();
+        AppSetting::clearCache();
+
+        return redirect()
+            ->route('settings.api')
+            ->with('success', 'API key deleted successfully.');
     }
 }

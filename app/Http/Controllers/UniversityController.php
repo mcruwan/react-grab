@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\University;
+use App\Models\AppSetting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
 class UniversityController extends Controller
@@ -248,6 +250,462 @@ class UniversityController extends Controller
             });
 
         return response()->json($universities);
+    }
+
+    /**
+     * AI-powered lookup for university information.
+     * Uses OpenRouter API to search online for verified university data.
+     */
+    public function aiLookup(Request $request)
+    {
+        $validated = $request->validate([
+            'university_name' => 'required|string|min:3|max:255',
+            'country' => 'nullable|string|max:255',
+            'model_id' => 'required|string',
+        ]);
+
+        // Get API key
+        $apiKey = AppSetting::getOpenRouterApiKey();
+        if (empty($apiKey)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'OpenRouter API key is not configured. Please configure it in Settings > API Settings.',
+            ], 400);
+        }
+
+        // Build the search query
+        $universityName = $validated['university_name'];
+        $country = $validated['country'] ?? '';
+        $countryContext = $country ? " in {$country}" : '';
+
+        // Construct the prompt with explicit online search instructions
+        $prompt = <<<PROMPT
+You are a research assistant that MUST search the internet for current, verified information. 
+
+IMPORTANT INSTRUCTIONS:
+1. You MUST search online for real, verified information about this university
+2. DO NOT make up, guess, or hallucinate ANY information
+3. If you cannot find verified data for a field, return null for that field
+4. Only include information you can verify from official or authoritative online sources
+5. For QS Rankings, include the most recent year's data if available
+
+Search for information about: "{$universityName}"{$countryContext}
+
+Return ONLY a valid JSON object with these exact fields (use null for unknown values):
+{
+    "city": "city where the university is located",
+    "country": "country name",
+    "established_year": numeric year or null,
+    "website_url": "official website URL",
+    "type": "public" or "private" or "private_non_profit" or null,
+    "qs_world_ranking": numeric ranking or null,
+    "qs_asia_ranking": numeric ranking or null (only for Asian universities),
+    "qs_overall_score": numeric score 0-100 or null,
+    "academic_reputation_score": numeric score 0-100 or null,
+    "employer_reputation_score": numeric score 0-100 or null,
+    "faculty_student_ratio_score": numeric score 0-100 or null,
+    "citations_per_faculty_score": numeric score 0-100 or null,
+    "international_faculty_ratio_score": numeric score 0-100 or null,
+    "international_student_ratio_score": numeric score 0-100 or null,
+    "international_research_network_score": numeric score 0-100 or null,
+    "employment_outcomes_score": numeric score 0-100 or null,
+    "sustainability_score": numeric score 0-100 or null,
+    "total_students": numeric count or null,
+    "total_faculty": numeric count or null,
+    "international_students_count": numeric count or null,
+    "international_faculty_count": numeric count or null,
+    "research_output": "very_high" or "high" or "medium" or "low" or null,
+    "subject_strengths": "comma-separated list of strong subjects/programs",
+    "affiliations": "academic associations and memberships",
+    "accreditations": "official accreditations",
+    "description": "brief 2-3 sentence description of the university"
+}
+
+Return ONLY the JSON object, no additional text or markdown formatting.
+PROMPT;
+
+        try {
+            $response = Http::withHeaders([
+                'Authorization' => 'Bearer ' . $apiKey,
+                'HTTP-Referer' => config('app.url'),
+                'X-Title' => 'SS Data - University Lookup',
+                'Content-Type' => 'application/json',
+            ])->timeout(45)->post('https://openrouter.ai/api/v1/chat/completions', [
+                'model' => $validated['model_id'],
+                'messages' => [
+                    [
+                        'role' => 'system',
+                        'content' => 'You are a research assistant that searches the internet for verified university information. Always search online and never make up information. Return data in valid JSON format only.',
+                    ],
+                    [
+                        'role' => 'user',
+                        'content' => $prompt,
+                    ],
+                ],
+                'max_tokens' => 2000,
+                'temperature' => 0.1, // Low temperature for factual accuracy
+            ]);
+
+            if (!$response->successful()) {
+                $error = $response->json();
+                return response()->json([
+                    'success' => false,
+                    'message' => $error['error']['message'] ?? 'Failed to get response from AI model.',
+                ], 400);
+            }
+
+            $data = $response->json();
+            $content = $data['choices'][0]['message']['content'] ?? '';
+
+            // Parse the JSON response
+            $universityData = $this->parseAiResponse($content);
+
+            if ($universityData === null) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Could not parse AI response. The model may not have found information about this university.',
+                ], 400);
+            }
+
+            return response()->json([
+                'success' => true,
+                'data' => $universityData,
+                'message' => 'University information retrieved successfully.',
+            ]);
+
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Connection timeout. The search is taking too long. Please try again.',
+            ], 504);
+        } catch (\Exception $e) {
+            \Log::error('AI University Lookup Error: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred while searching: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * AI-powered lookup specifically for QS Rankings data.
+     * Uses a focused prompt to search for QS World University Rankings information.
+     */
+    public function aiLookupQs(Request $request)
+    {
+        $validated = $request->validate([
+            'university_name' => 'required|string|min:3|max:255',
+            'country' => 'nullable|string|max:255',
+            'model_id' => 'required|string',
+        ]);
+
+        // Get API key
+        $apiKey = AppSetting::getOpenRouterApiKey();
+        if (empty($apiKey)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'OpenRouter API key is not configured. Please configure it in Settings > API Settings.',
+            ], 400);
+        }
+
+        // Build the search query
+        $universityName = $validated['university_name'];
+        $country = $validated['country'] ?? '';
+        $countryContext = $country ? " in {$country}" : '';
+        $currentYear = date('Y');
+
+        // Construct a focused prompt for QS Rankings
+        $prompt = <<<PROMPT
+Search the official QS World University Rankings website at https://www.topuniversities.com/universities for ranking data about "{$universityName}"{$countryContext}.
+
+INSTRUCTIONS:
+1. Search topuniversities.com for this university's QS World University Rankings profile
+2. Find the university's ranking position and indicator scores
+3. QS Rankings include these indicators: Academic Reputation, Employer Reputation, Faculty Student Ratio, Citations per Faculty, International Faculty Ratio, International Student Ratio, International Research Network, Employment Outcomes, and Sustainability
+4. Each indicator score is on a scale of 0-100
+5. The overall QS World Ranking is a position number (e.g., 1, 50, 150, 500)
+6. For Asian universities, also look for QS Asia Rankings
+
+Return the data as a JSON object. Use the {$currentYear} or latest available rankings.
+
+JSON format required:
+{
+    "qs_world_ranking": <number or null>,
+    "qs_asia_ranking": <number or null>,
+    "qs_overall_score": <number 0-100 or null>,
+    "academic_reputation_score": <number 0-100 or null>,
+    "employer_reputation_score": <number 0-100 or null>,
+    "faculty_student_ratio_score": <number 0-100 or null>,
+    "citations_per_faculty_score": <number 0-100 or null>,
+    "international_faculty_ratio_score": <number 0-100 or null>,
+    "international_student_ratio_score": <number 0-100 or null>,
+    "international_research_network_score": <number 0-100 or null>,
+    "employment_outcomes_score": <number 0-100 or null>,
+    "sustainability_score": <number 0-100 or null>
+}
+
+Return ONLY valid JSON, no explanation or markdown.
+PROMPT;
+
+        try {
+            $response = Http::withHeaders([
+                'Authorization' => 'Bearer ' . $apiKey,
+                'HTTP-Referer' => config('app.url'),
+                'X-Title' => 'SS Data - QS Rankings Lookup',
+                'Content-Type' => 'application/json',
+            ])->timeout(60)->post('https://openrouter.ai/api/v1/chat/completions', [
+                'model' => $validated['model_id'],
+                'messages' => [
+                    [
+                        'role' => 'system',
+                        'content' => 'You are a research assistant that searches the internet for QS World University Rankings data from topuniversities.com. Search online and return ranking data in JSON format. If the university is ranked, return the data. Only return null values if the university is genuinely not ranked by QS.',
+                    ],
+                    [
+                        'role' => 'user',
+                        'content' => $prompt,
+                    ],
+                ],
+                'max_tokens' => 1500,
+                'temperature' => 0.2,
+            ]);
+
+            if (!$response->successful()) {
+                $error = $response->json();
+                return response()->json([
+                    'success' => false,
+                    'message' => $error['error']['message'] ?? 'Failed to get response from AI model.',
+                ], 400);
+            }
+
+            $data = $response->json();
+            $content = $data['choices'][0]['message']['content'] ?? '';
+
+            // Parse the JSON response
+            $qsData = $this->parseQsResponse($content);
+
+            if ($qsData === null) {
+                \Log::warning('QS Rankings lookup - No data parsed from response: ' . $content);
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Could not parse QS Rankings data. The AI response may not contain valid ranking information. Please try again or try a different AI model.',
+                    'raw_response' => substr($content, 0, 500), // Include partial response for debugging
+                ], 400);
+            }
+
+            return response()->json([
+                'success' => true,
+                'data' => $qsData,
+                'message' => 'QS Rankings data retrieved successfully.',
+            ]);
+
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Connection timeout. The search is taking too long. Please try again.',
+            ], 504);
+        } catch (\Exception $e) {
+            \Log::error('AI QS Rankings Lookup Error: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred while searching: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Parse the AI response for QS Rankings data.
+     */
+    protected function parseQsResponse(string $content): ?array
+    {
+        $content = trim($content);
+        
+        // Remove markdown code blocks if present
+        if (preg_match('/```(?:json)?\s*([\s\S]*?)\s*```/', $content, $matches)) {
+            $content = $matches[1];
+        }
+        
+        // Try to find JSON object in the content
+        if (preg_match('/\{[\s\S]*\}/', $content, $matches)) {
+            $content = $matches[0];
+        }
+
+        $data = json_decode($content, true);
+
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            \Log::warning('Failed to parse QS Rankings AI response as JSON: ' . $content);
+            
+            // Try to extract numbers from the response text as fallback
+            $fallbackData = $this->extractQsDataFromText($content);
+            if (!empty($fallbackData)) {
+                return $fallbackData;
+            }
+            
+            return null;
+        }
+
+        // QS-specific fields with aliases (AI might use different naming)
+        $fieldAliases = [
+            'qs_world_ranking' => ['qs_world_ranking', 'world_ranking', 'qs_ranking', 'ranking', 'world_rank', 'qs_world_rank'],
+            'qs_asia_ranking' => ['qs_asia_ranking', 'asia_ranking', 'asia_rank', 'qs_asia_rank'],
+            'qs_overall_score' => ['qs_overall_score', 'overall_score', 'total_score', 'qs_score'],
+            'academic_reputation_score' => ['academic_reputation_score', 'academic_reputation', 'ar_score'],
+            'employer_reputation_score' => ['employer_reputation_score', 'employer_reputation', 'er_score'],
+            'faculty_student_ratio_score' => ['faculty_student_ratio_score', 'faculty_student_ratio', 'fsr_score', 'faculty_student'],
+            'citations_per_faculty_score' => ['citations_per_faculty_score', 'citations_per_faculty', 'cpf_score', 'citations'],
+            'international_faculty_ratio_score' => ['international_faculty_ratio_score', 'international_faculty_ratio', 'ifr_score', 'international_faculty'],
+            'international_student_ratio_score' => ['international_student_ratio_score', 'international_student_ratio', 'isr_score', 'international_students'],
+            'international_research_network_score' => ['international_research_network_score', 'international_research_network', 'irn_score'],
+            'employment_outcomes_score' => ['employment_outcomes_score', 'employment_outcomes', 'eo_score'],
+            'sustainability_score' => ['sustainability_score', 'sustainability', 'sus_score'],
+        ];
+
+        $sanitized = [];
+        foreach ($fieldAliases as $targetField => $aliases) {
+            $value = null;
+            
+            // Try each alias
+            foreach ($aliases as $alias) {
+                if (isset($data[$alias]) && $data[$alias] !== null && $data[$alias] !== 'null' && $data[$alias] !== '') {
+                    $value = $data[$alias];
+                    break;
+                }
+            }
+            
+            if ($value !== null) {
+                // Extract numeric value if it's a string like "50.5" or "Rank: 150"
+                if (is_string($value)) {
+                    preg_match('/[\d.]+/', $value, $numMatches);
+                    if (!empty($numMatches)) {
+                        $value = $numMatches[0];
+                    }
+                }
+                
+                if (is_numeric($value)) {
+                    if (in_array($targetField, ['qs_world_ranking', 'qs_asia_ranking'])) {
+                        $sanitized[$targetField] = (int) $value;
+                    } else {
+                        $floatVal = (float) $value;
+                        if ($floatVal >= 0 && $floatVal <= 100) {
+                            $sanitized[$targetField] = $floatVal;
+                        }
+                    }
+                }
+            }
+        }
+
+        return !empty($sanitized) ? $sanitized : null;
+    }
+
+    /**
+     * Fallback method to extract QS data from unstructured text.
+     */
+    protected function extractQsDataFromText(string $text): array
+    {
+        $data = [];
+        
+        // Try to find world ranking
+        if (preg_match('/(?:world|qs)\s*rank(?:ing)?[:\s#=]*(\d+)/i', $text, $matches)) {
+            $data['qs_world_ranking'] = (int) $matches[1];
+        }
+        
+        // Try to find overall score
+        if (preg_match('/overall\s*score[:\s=]*(\d+(?:\.\d+)?)/i', $text, $matches)) {
+            $data['qs_overall_score'] = (float) $matches[1];
+        }
+        
+        return $data;
+    }
+
+    /**
+     * Parse the AI response to extract JSON data.
+     */
+    protected function parseAiResponse(string $content): ?array
+    {
+        // Try to extract JSON from the response
+        $content = trim($content);
+        
+        // Remove markdown code blocks if present
+        if (preg_match('/```(?:json)?\s*([\s\S]*?)\s*```/', $content, $matches)) {
+            $content = $matches[1];
+        }
+        
+        // Try to find JSON object in the content
+        if (preg_match('/\{[\s\S]*\}/', $content, $matches)) {
+            $content = $matches[0];
+        }
+
+        $data = json_decode($content, true);
+
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            \Log::warning('Failed to parse AI response as JSON: ' . $content);
+            return null;
+        }
+
+        // Validate and sanitize the data
+        $allowedFields = [
+            'city', 'country', 'established_year', 'website_url', 'type',
+            'qs_world_ranking', 'qs_asia_ranking', 'qs_overall_score',
+            'academic_reputation_score', 'employer_reputation_score',
+            'faculty_student_ratio_score', 'citations_per_faculty_score',
+            'international_faculty_ratio_score', 'international_student_ratio_score',
+            'international_research_network_score', 'employment_outcomes_score',
+            'sustainability_score', 'total_students', 'total_faculty',
+            'international_students_count', 'international_faculty_count',
+            'research_output', 'subject_strengths', 'affiliations',
+            'accreditations', 'description', 'logo_url',
+        ];
+
+        $sanitized = [];
+        foreach ($allowedFields as $field) {
+            if (isset($data[$field]) && $data[$field] !== null && $data[$field] !== 'null' && $data[$field] !== '') {
+                $value = $data[$field];
+                
+                // Type validation for numeric fields
+                if (in_array($field, ['established_year', 'qs_world_ranking', 'qs_asia_ranking', 
+                    'total_students', 'total_faculty', 'international_students_count', 'international_faculty_count'])) {
+                    if (is_numeric($value)) {
+                        $sanitized[$field] = (int) $value;
+                    }
+                } elseif (in_array($field, ['qs_overall_score', 'academic_reputation_score', 'employer_reputation_score',
+                    'faculty_student_ratio_score', 'citations_per_faculty_score', 'international_faculty_ratio_score',
+                    'international_student_ratio_score', 'international_research_network_score', 
+                    'employment_outcomes_score', 'sustainability_score'])) {
+                    if (is_numeric($value)) {
+                        $sanitized[$field] = (float) $value;
+                    }
+                } elseif ($field === 'type') {
+                    // Normalize type values
+                    $typeMap = [
+                        'public' => 'public',
+                        'private' => 'private',
+                        'private_non_profit' => 'private_non_profit',
+                        'private non-profit' => 'private_non_profit',
+                        'private nonprofit' => 'private_non_profit',
+                    ];
+                    $normalizedType = strtolower(trim($value));
+                    if (isset($typeMap[$normalizedType])) {
+                        $sanitized[$field] = $typeMap[$normalizedType];
+                    }
+                } elseif ($field === 'research_output') {
+                    // Normalize research output values
+                    $outputMap = [
+                        'very_high' => 'very_high',
+                        'very high' => 'very_high',
+                        'high' => 'high',
+                        'medium' => 'medium',
+                        'low' => 'low',
+                    ];
+                    $normalizedOutput = strtolower(trim($value));
+                    if (isset($outputMap[$normalizedOutput])) {
+                        $sanitized[$field] = $outputMap[$normalizedOutput];
+                    }
+                } else {
+                    $sanitized[$field] = is_string($value) ? trim($value) : $value;
+                }
+            }
+        }
+
+        return !empty($sanitized) ? $sanitized : null;
     }
 
     /**

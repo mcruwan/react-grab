@@ -120,6 +120,10 @@
                     <span class="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">entries</span>
                 </form>
                 @if(!auth()->user()->isManager())
+                    {{-- AI Generator Modal --}}
+                    <div @click.stop>
+                        @include('academics.partials.ai-generator-modal')
+                    </div>
                     <a href="{{ route('academics.create') }}" @click.stop class="bg-blue-600 dark:bg-blue-500 hover:bg-blue-700 dark:hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm whitespace-nowrap">
                         + Add New Academic
                     </a>

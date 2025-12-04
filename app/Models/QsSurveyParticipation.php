@@ -1,0 +1,158 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
+
+class QsSurveyParticipation extends Model
+{
+    use HasFactory;
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
+    protected $fillable = [
+        'qs_survey_id',
+        'participant_type',
+        'participant_id',
+        'unique_survey_url',
+        'status',
+        'current_page',
+        'started_at',
+        'completed_at',
+    ];
+
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'current_page' => 'integer',
+        'started_at' => 'datetime',
+        'completed_at' => 'datetime',
+    ];
+
+    /**
+     * The total number of pages in the academic survey wizard.
+     */
+    const ACADEMIC_TOTAL_PAGES = 10;
+
+    /**
+     * Get the survey this participation belongs to.
+     */
+    public function survey(): BelongsTo
+    {
+        return $this->belongsTo(QsSurvey::class, 'qs_survey_id');
+    }
+
+    /**
+     * Get the participant (Academic or Employer).
+     */
+    public function participant(): MorphTo
+    {
+        return $this->morphTo();
+    }
+
+    /**
+     * Scope a query to only include pending participations.
+     */
+    public function scopePending($query)
+    {
+        return $query->where('status', 'pending');
+    }
+
+    /**
+     * Scope a query to only include in-progress participations.
+     */
+    public function scopeInProgress($query)
+    {
+        return $query->where('status', 'in_progress');
+    }
+
+    /**
+     * Scope a query to only include completed participations.
+     */
+    public function scopeCompleted($query)
+    {
+        return $query->where('status', 'completed');
+    }
+
+    /**
+     * Start the survey participation.
+     */
+    public function start(): void
+    {
+        $this->update([
+            'status' => 'in_progress',
+            'started_at' => now(),
+            'current_page' => 1,
+        ]);
+    }
+
+    /**
+     * Move to a specific page.
+     */
+    public function goToPage(int $page): void
+    {
+        $this->update(['current_page' => min($page, self::ACADEMIC_TOTAL_PAGES)]);
+    }
+
+    /**
+     * Mark the survey as completed.
+     */
+    public function complete(): void
+    {
+        $this->update([
+            'status' => 'completed',
+            'completed_at' => now(),
+            'current_page' => self::ACADEMIC_TOTAL_PAGES,
+        ]);
+    }
+
+    /**
+     * Get the progress percentage (as attribute accessor).
+     */
+    public function getProgressPercentageAttribute(): int
+    {
+        return $this->getProgressPercentage();
+    }
+
+    /**
+     * Get the progress percentage.
+     */
+    public function getProgressPercentage(): int
+    {
+        return (int) round((($this->current_page ?? 0) / self::ACADEMIC_TOTAL_PAGES) * 100);
+    }
+
+    /**
+     * Check if the participation is completed.
+     */
+    public function isCompleted(): bool
+    {
+        return $this->status === 'completed';
+    }
+
+    /**
+     * Check if the participation is in progress.
+     */
+    public function isInProgress(): bool
+    {
+        return $this->status === 'in_progress';
+    }
+
+    /**
+     * Check if the participation is pending (not started).
+     */
+    public function isPending(): bool
+    {
+        return $this->status === 'pending';
+    }
+}
+

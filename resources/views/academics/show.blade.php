@@ -33,6 +33,13 @@
                 </div>
             </div>
             <div class="flex gap-3">
+                <!-- Start QS Survey Button -->
+                <a href="{{ route('qs-surveys.academic.start', $academic) }}" class="bg-amber-400 hover:bg-amber-500 text-black px-4 py-2 rounded-lg text-sm font-semibold transition-all shadow-sm hover:shadow-md flex items-center border border-amber-500">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                    Start QS Survey
+                </a>
                 @if(!auth()->user()->isManager())
                     <a href="{{ route('academics.edit', $academic) }}" class="bg-blue-600 dark:bg-blue-500 hover:bg-blue-700 dark:hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
                         Edit
@@ -172,6 +179,29 @@
                             @endif
                         </dd>
                     </div>
+                    @if($academic->subject_sub_specializations && is_array($academic->subject_sub_specializations) && count($academic->subject_sub_specializations) > 0)
+                        <div>
+                            <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Sub-Specializations</dt>
+                            <dd class="mt-1 space-y-2">
+                                @foreach($academic->subject_sub_specializations as $subject => $specs)
+                                    @if(is_array($specs) && count($specs) > 0)
+                                        <div>
+                                            <span class="text-xs font-medium text-gray-600 dark:text-gray-400">
+                                                {{ config('academic_options.specific_subjects')[$subject] ?? $subject }}:
+                                            </span>
+                                            <div class="flex flex-wrap gap-1 mt-1">
+                                                @foreach($specs as $spec)
+                                                    <span class="px-2 py-0.5 bg-purple-100 dark:bg-purple-900/20 text-purple-800 dark:text-purple-300 text-xs rounded">
+                                                        {{ config("academic_options.subject_sub_specializations.{$subject}.{$spec}") ?? $spec }}
+                                                    </span>
+                                                @endforeach
+                                            </div>
+                                        </div>
+                                    @endif
+                                @endforeach
+                            </dd>
+                        </div>
+                    @endif
                     @if($academic->specialized_in)
                         <div>
                             <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Specialized In</dt>
@@ -263,6 +293,28 @@
                         <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Expertise Region</dt>
                         <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->expertise_region ? config('academic_options.expertise_regions')[$academic->expertise_region] : 'N/A' }}</dd>
                     </div>
+                    @if($academic->state_province)
+                        <div>
+                            <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">
+                                @if($academic->expertise_region === 'US')
+                                    State/Territory
+                                @elseif($academic->expertise_region === 'CN')
+                                    Province
+                                @else
+                                    State/Province
+                                @endif
+                            </dt>
+                            <dd class="mt-1 text-sm text-gray-900 dark:text-white">
+                                @if($academic->expertise_region === 'US')
+                                    {{ config('academic_options.us_states')[$academic->state_province] ?? $academic->state_province }}
+                                @elseif($academic->expertise_region === 'CN')
+                                    {{ config('academic_options.chinese_provinces')[$academic->state_province] ?? $academic->state_province }}
+                                @else
+                                    {{ $academic->state_province }}
+                                @endif
+                            </dd>
+                        </div>
+                    @endif
                     @if($academic->phone_number)
                         <div>
                             <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Phone</dt>

@@ -3,6 +3,7 @@
 use App\Http\Controllers\AcademicController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\QsSurveyController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\UniversityController;
 use App\Http\Controllers\UserController;
@@ -24,6 +25,8 @@ Route::middleware('auth')->group(function () {
     Route::resource('universities', UniversityController::class);
     Route::get('universities/{university}/quick-view', [UniversityController::class, 'quickView'])->name('universities.quick-view');
     Route::post('universities/{id}/restore', [UniversityController::class, 'restore'])->name('universities.restore');
+    Route::post('universities/ai-lookup', [UniversityController::class, 'aiLookup'])->name('universities.ai-lookup');
+    Route::post('universities/ai-lookup-qs', [UniversityController::class, 'aiLookupQs'])->name('universities.ai-lookup-qs');
     
     // Academics Management
     Route::resource('academics', AcademicController::class);
@@ -31,11 +34,45 @@ Route::middleware('auth')->group(function () {
     Route::post('academics/{id}/restore', [AcademicController::class, 'restore'])->name('academics.restore');
     Route::post('academics/{academic}/emails/{email}/verify', [AcademicController::class, 'verifyEmail'])->name('academics.emails.verify');
     Route::get('academics-duplicates', [AcademicController::class, 'findDuplicates'])->name('academics.duplicates');
+    Route::post('academics/generate-ai', [AcademicController::class, 'generateWithAi'])->name('academics.generate-ai');
+    Route::delete('academics/{academic}/discard-ai', [AcademicController::class, 'discardAiGenerated'])->name('academics.discard-ai');
+    
+    // QS Surveys Management
+    Route::prefix('qs-surveys')->name('qs-surveys.')->group(function () {
+        // Survey CRUD
+        Route::get('/', [QsSurveyController::class, 'index'])->name('index');
+        Route::get('/create', [QsSurveyController::class, 'create'])->name('create');
+        Route::post('/', [QsSurveyController::class, 'store'])->name('store');
+        Route::get('/{qsSurvey}', [QsSurveyController::class, 'show'])->name('show');
+        Route::get('/{qsSurvey}/edit', [QsSurveyController::class, 'edit'])->name('edit');
+        Route::put('/{qsSurvey}', [QsSurveyController::class, 'update'])->name('update');
+        Route::delete('/{qsSurvey}', [QsSurveyController::class, 'destroy'])->name('destroy');
+        
+        // Participant Management
+        Route::get('/{qsSurvey}/participants', [QsSurveyController::class, 'participants'])->name('participants');
+        Route::get('/{qsSurvey}/participants/add', [QsSurveyController::class, 'addParticipantsForm'])->name('participants.add');
+        Route::post('/{qsSurvey}/participants', [QsSurveyController::class, 'storeParticipants'])->name('participants.store');
+        Route::delete('/{qsSurvey}/participants/{participation}', [QsSurveyController::class, 'removeParticipant'])->name('participants.remove');
+        Route::patch('/{qsSurvey}/participants/{participation}/status', [QsSurveyController::class, 'updateParticipantStatus'])->name('participants.status');
+        
+        // Academic Survey Wizard
+        Route::get('/academic/{academic}/start', [QsSurveyController::class, 'startAcademicSurvey'])->name('academic.start');
+        Route::get('/academic/{academic}/page/{page}', [QsSurveyController::class, 'academicWizardPage'])->name('academic.page');
+        Route::post('/academic/{academic}/complete', [QsSurveyController::class, 'completeAcademicSurvey'])->name('academic.complete');
+    });
     
     // Settings Management (Super Admin Only)
     Route::prefix('settings')->name('settings.')->middleware('super_admin')->group(function () {
         Route::get('/', [SettingsController::class, 'index'])->name('index');
         Route::get('/dropdown-data', [SettingsController::class, 'dropdownData'])->name('dropdown-data');
+        
+        // API Settings
+        Route::get('/api', [SettingsController::class, 'apiSettings'])->name('api');
+        Route::post('/api', [SettingsController::class, 'saveApiSettings'])->name('api.save');
+        Route::post('/api/test', [SettingsController::class, 'testApiConnection'])->name('api.test');
+        Route::post('/api/test-model', [SettingsController::class, 'testModel'])->name('api.test-model');
+        Route::get('/api/models', [SettingsController::class, 'fetchModels'])->name('api.models');
+        Route::delete('/api/key', [SettingsController::class, 'deleteApiKey'])->name('api.delete-key');
         
         // User Management
         Route::resource('users', UserController::class)->except(['show']);
@@ -65,4 +102,9 @@ Route::middleware('auth')->group(function () {
 // API Routes (for AJAX)
 Route::middleware('auth')->prefix('api')->group(function () {
     Route::get('universities/search', [UniversityController::class, 'search'])->name('api.universities.search');
+});
+
+// Settings API routes (accessible to authenticated users for AI features)
+Route::middleware('auth')->group(function () {
+    Route::get('/settings/api/enabled-models', [SettingsController::class, 'getEnabledModels'])->name('settings.api.enabled-models');
 });
