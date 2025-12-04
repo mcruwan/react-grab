@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Academic;
 use App\Models\QsSurvey;
 use App\Models\QsSurveyParticipation;
+use App\Models\University;
 use Illuminate\Http\Request;
 
 class QsSurveyController extends Controller
@@ -138,7 +139,29 @@ class QsSurveyController extends Controller
             ->orderBy('given_name')
             ->get();
 
-        return view('qs-surveys.participants.add', compact('qsSurvey', 'availableAcademics'));
+        // Get universities for filter dropdown (only those that have academics)
+        $universities = University::whereHas('academics', function ($query) use ($existingIds) {
+            $query->whereNotIn('id', $existingIds);
+        })->orderBy('name')->get(['id', 'name']);
+
+        // Prepare academics data for JavaScript filtering
+        $academicsForJs = $availableAcademics->map(function ($a) {
+            return [
+                'id' => $a->id,
+                'name' => $a->given_name . ' ' . $a->family_name,
+                'email' => $a->primary_email,
+                'university_id' => $a->university_id,
+                'country' => $a->country,
+                'subjects' => $a->broad_subject_categories ?? [],
+                'rank' => $a->academic_rank,
+                'region' => $a->regional_knowledge_main,
+                'h_index' => $a->h_index,
+                'publications' => $a->publications_count,
+                'years' => $a->years_in_academia,
+            ];
+        })->values();
+
+        return view('qs-surveys.participants.add', compact('qsSurvey', 'availableAcademics', 'universities', 'academicsForJs'));
     }
 
     /**
@@ -175,7 +198,7 @@ class QsSurveyController extends Controller
             }
         }
 
-        return redirect()->route('qs-surveys.participants', $qsSurvey)
+        return redirect()->route('qs-surveys.show', $qsSurvey)
             ->with('success', "{$count} participant(s) added successfully.");
     }
 
@@ -190,8 +213,7 @@ class QsSurveyController extends Controller
 
         $participation->delete();
 
-        return redirect()->route('qs-surveys.participants', $qsSurvey)
-            ->with('success', 'Participant removed successfully.');
+        return redirect()->back()->with('success', 'Participant removed successfully.');
     }
 
     /**
@@ -213,8 +235,7 @@ class QsSurveyController extends Controller
             $participation->update(['completed_at' => now()]);
         }
 
-        return redirect()->route('qs-surveys.participants', $qsSurvey)
-            ->with('success', 'Status updated successfully.');
+        return redirect()->back()->with('success', 'Status updated successfully.');
     }
 
     // =========================================================================

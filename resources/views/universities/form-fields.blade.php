@@ -76,7 +76,20 @@
                 <svg class="w-5 h-5 text-green-400 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
                     <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
                 </svg>
-                <p class="ml-3 text-sm text-green-700 dark:text-green-300" x-text="success"></p>
+                <div class="ml-3">
+                    <p class="text-sm text-green-700 dark:text-green-300" x-text="success"></p>
+                    <!-- API Cost Display -->
+                    <div x-show="usageInfo" class="mt-2 flex items-center space-x-3 text-xs text-green-600 dark:text-green-400">
+                        <span class="flex items-center">
+                            <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <span x-text="formatCost(usageInfo.cost)"></span>
+                        </span>
+                        <span class="text-green-400 dark:text-green-600">•</span>
+                        <span x-text="usageInfo.total_tokens + ' tokens'"></span>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -183,6 +196,17 @@
     </div>
     <div x-show="success" x-cloak class="mb-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-3">
         <p class="text-sm text-green-700 dark:text-green-300" x-text="success"></p>
+        <!-- API Cost Display -->
+        <div x-show="usageInfo" class="mt-2 flex items-center space-x-3 text-xs text-green-600 dark:text-green-400">
+            <span class="flex items-center">
+                <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span x-text="formatCost(usageInfo.cost)"></span>
+            </span>
+            <span class="text-green-400 dark:text-green-600">•</span>
+            <span x-text="usageInfo.total_tokens + ' tokens'"></span>
+        </div>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -352,6 +376,7 @@ function universityAiLookup() {
         loading: false,
         error: null,
         success: null,
+        usageInfo: null,
         universityName: '',
 
         init() {
@@ -403,10 +428,22 @@ function universityAiLookup() {
             return this.universityName.length >= 3;
         },
 
+        formatCost(cost) {
+            if (cost === null || cost === undefined) return 'Cost: N/A';
+            // Cost is typically in dollars from OpenRouter
+            if (cost < 0.01) {
+                return 'Cost: $' + cost.toFixed(6);
+            } else if (cost < 0.10) {
+                return 'Cost: $' + cost.toFixed(4);
+            }
+            return 'Cost: $' + cost.toFixed(2);
+        },
+
         async findInformation() {
             this.loading = true;
             this.error = null;
             this.success = null;
+            this.usageInfo = null;
 
             const nameField = document.getElementById('field_name');
             const countryField = document.getElementById('field_country');
@@ -446,6 +483,10 @@ function universityAiLookup() {
                 if (data.success && data.data) {
                     this.populateForm(data.data);
                     this.success = 'Information found and populated! Please review the data.';
+                    // Store usage info for display
+                    if (data.usage) {
+                        this.usageInfo = data.usage;
+                    }
                 } else {
                     this.error = data.message || 'Failed to fetch university information.';
                 }
@@ -533,6 +574,7 @@ function qsRankingsLookup() {
         loading: false,
         error: null,
         success: null,
+        usageInfo: null,
 
         canSearch() {
             const nameField = document.getElementById('field_name');
@@ -544,10 +586,21 @@ function qsRankingsLookup() {
             return modelSelector ? modelSelector.value : '';
         },
 
+        formatCost(cost) {
+            if (cost === null || cost === undefined) return 'Cost: N/A';
+            if (cost < 0.01) {
+                return 'Cost: $' + cost.toFixed(6);
+            } else if (cost < 0.10) {
+                return 'Cost: $' + cost.toFixed(4);
+            }
+            return 'Cost: $' + cost.toFixed(2);
+        },
+
         async findQsRankings() {
             this.loading = true;
             this.error = null;
             this.success = null;
+            this.usageInfo = null;
 
             const nameField = document.getElementById('field_name');
             const countryField = document.getElementById('field_country');
@@ -589,6 +642,10 @@ function qsRankingsLookup() {
                     this.populateQsFields(data.data);
                     const fieldsFound = Object.keys(data.data).length;
                     this.success = `QS Rankings data found! ${fieldsFound} field(s) populated.`;
+                    // Store usage info for display
+                    if (data.usage) {
+                        this.usageInfo = data.usage;
+                    }
                 } else {
                     let errorMsg = data.message || 'Failed to fetch QS rankings data.';
                     if (data.raw_response) {

@@ -367,9 +367,27 @@ PROMPT;
                 ], 400);
             }
 
+            // Extract usage/cost information from OpenRouter response
+            $usage = $data['usage'] ?? null;
+            $usageInfo = null;
+            if ($usage) {
+                $usageInfo = [
+                    'prompt_tokens' => $usage['prompt_tokens'] ?? 0,
+                    'completion_tokens' => $usage['completion_tokens'] ?? 0,
+                    'total_tokens' => $usage['total_tokens'] ?? (($usage['prompt_tokens'] ?? 0) + ($usage['completion_tokens'] ?? 0)),
+                    'cost' => $data['usage']['total_cost'] ?? null,
+                ];
+                
+                // If total_cost not provided, try native_tokens_prompt_cost + native_tokens_completion_cost
+                if ($usageInfo['cost'] === null && isset($usage['native_tokens_prompt_cost'], $usage['native_tokens_completion_cost'])) {
+                    $usageInfo['cost'] = $usage['native_tokens_prompt_cost'] + $usage['native_tokens_completion_cost'];
+                }
+            }
+
             return response()->json([
                 'success' => true,
                 'data' => $universityData,
+                'usage' => $usageInfo,
                 'message' => 'University information retrieved successfully.',
             ]);
 
@@ -492,9 +510,27 @@ PROMPT;
                 ], 400);
             }
 
+            // Extract usage/cost information from OpenRouter response
+            $usage = $data['usage'] ?? null;
+            $usageInfo = null;
+            if ($usage) {
+                $usageInfo = [
+                    'prompt_tokens' => $usage['prompt_tokens'] ?? 0,
+                    'completion_tokens' => $usage['completion_tokens'] ?? 0,
+                    'total_tokens' => $usage['total_tokens'] ?? (($usage['prompt_tokens'] ?? 0) + ($usage['completion_tokens'] ?? 0)),
+                    'cost' => $data['usage']['total_cost'] ?? null,
+                ];
+                
+                // If total_cost not provided, try native_tokens_prompt_cost + native_tokens_completion_cost
+                if ($usageInfo['cost'] === null && isset($usage['native_tokens_prompt_cost'], $usage['native_tokens_completion_cost'])) {
+                    $usageInfo['cost'] = $usage['native_tokens_prompt_cost'] + $usage['native_tokens_completion_cost'];
+                }
+            }
+
             return response()->json([
                 'success' => true,
                 'data' => $qsData,
+                'usage' => $usageInfo,
                 'message' => 'QS Rankings data retrieved successfully.',
             ]);
 
