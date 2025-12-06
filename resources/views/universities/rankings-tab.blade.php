@@ -1,0 +1,171 @@
+@php
+    $rankings = $university->rankings()
+        ->with('provider')
+        ->orderBy('year', 'desc')
+        ->get()
+        ->groupBy('ranking_provider_id');
+@endphp
+
+<div>
+    <!-- Header Actions -->
+    <div class="mb-6 flex justify-end items-center">
+        @if(!auth()->user()->isManager())
+            <a href="{{ route('universities.rankings.create', $university) }}" 
+               class="bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm inline-flex items-center">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                </svg>
+                Add Ranking
+            </a>
+        @endif
+    </div>
+
+    @if(session('success'))
+        <div class="mb-6 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-300 px-4 py-3 rounded-lg">
+            {{ session('success') }}
+        </div>
+    @endif
+
+    @if(session('error'))
+        <div class="mb-6 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 px-4 py-3 rounded-lg">
+            {{ session('error') }}
+        </div>
+    @endif
+
+    <!-- Rankings Content -->
+    @if($rankings->isEmpty())
+        <!-- Empty State -->
+        <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-12 text-center">
+            <svg class="mx-auto h-12 w-12 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"></path>
+            </svg>
+            <h3 class="mt-2 text-sm font-medium text-gray-900 dark:text-white">No rankings yet</h3>
+            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Get started by adding the first ranking for this university.</p>
+            @if(!auth()->user()->isManager())
+                <div class="mt-6">
+                    <a href="{{ route('universities.rankings.create', $university) }}" 
+                       class="inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white text-sm font-medium rounded-lg transition-colors">
+                        <svg class="-ml-1 mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                        </svg>
+                        Add First Ranking
+                    </a>
+                </div>
+            @endif
+        </div>
+    @else
+        <!-- Rankings by Provider -->
+        <div class="space-y-6">
+            @foreach($rankings as $providerId => $providerRankings)
+                @php
+                    $provider = $providerRankings->first()->provider;
+                @endphp
+                <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm">
+                    <!-- Provider Header -->
+                    <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h2 class="text-xl font-semibold text-gray-900 dark:text-white">{{ $provider->name }}</h2>
+                                @if($provider->description)
+                                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $provider->description }}</p>
+                                @endif
+                            </div>
+                            @if($provider->website_url)
+                                <a href="{{ $provider->website_url }}" target="_blank" 
+                                   class="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 text-sm">
+                                    Visit Website →
+                                </a>
+                            @endif
+                        </div>
+                    </div>
+
+                    <!-- Rankings List -->
+                    <div class="p-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            @foreach($providerRankings as $ranking)
+                                @php
+                                    $hasData = $ranking->hasRankingData();
+                                @endphp
+                                <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4 border border-gray-200 dark:border-gray-600 {{ !$hasData ? 'border-dashed border-yellow-400 dark:border-yellow-600' : '' }}">
+                                    <div class="flex justify-between items-start mb-3">
+                                        @if($hasData)
+                                            <div class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{ $ranking->year }}</div>
+                                        @else
+                                            <div class="flex items-center gap-2">
+                                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-400 border border-yellow-200 dark:border-yellow-800">
+                                                    <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                                    </svg>
+                                                    Marked as Ranked
+                                                </span>
+                                                @if($ranking->year)
+                                                    <span class="text-sm text-gray-600 dark:text-gray-400">{{ $ranking->year }}</span>
+                                                @endif
+                                            </div>
+                                        @endif
+                                        @if(!auth()->user()->isManager())
+                                            <div class="flex gap-2">
+                                                <a href="{{ route('universities.rankings.edit', [$university, $ranking]) }}" 
+                                                   class="text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400"
+                                                   title="{{ !$hasData ? 'Add ranking details' : 'Edit ranking' }}">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                                    </svg>
+                                                </a>
+                                                <form action="{{ route('universities.rankings.destroy', [$university, $ranking]) }}" 
+                                                      method="POST" class="inline" 
+                                                      onsubmit="return confirm('Are you sure you want to delete this ranking?');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="text-gray-600 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400">
+                                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                                        </svg>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        @endif
+                                    </div>
+
+                                    @if($hasData)
+                                        <dl class="space-y-2">
+                                            @if($ranking->world_ranking)
+                                                <div>
+                                                    <dt class="text-xs font-medium text-gray-500 dark:text-gray-400">World Ranking</dt>
+                                                    <dd class="text-sm font-semibold text-gray-900 dark:text-white">#{{ $ranking->world_ranking }}</dd>
+                                                </div>
+                                            @endif
+                                            @if($ranking->regional_ranking)
+                                                <div>
+                                                    <dt class="text-xs font-medium text-gray-500 dark:text-gray-400">Regional Ranking</dt>
+                                                    <dd class="text-sm font-semibold text-gray-900 dark:text-white">#{{ $ranking->regional_ranking }}</dd>
+                                                </div>
+                                            @endif
+                                            @if($ranking->overall_score)
+                                                <div>
+                                                    <dt class="text-xs font-medium text-gray-500 dark:text-gray-400">Overall Score</dt>
+                                                    <dd class="text-sm font-semibold text-gray-900 dark:text-white">{{ $ranking->overall_score }}</dd>
+                                                </div>
+                                            @endif
+                                        </dl>
+                                    @else
+                                        <div class="text-sm text-gray-500 dark:text-gray-400 italic">
+                                            Ranking details pending. Click edit to add information.
+                                        </div>
+                                    @endif
+
+                                    @if($ranking->notes)
+                                        <div class="mt-3 pt-3 border-t border-gray-200 dark:border-gray-600">
+                                            <p class="text-xs text-gray-600 dark:text-gray-400">{{ $ranking->notes }}</p>
+                                        </div>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    @endif
+</div>
+

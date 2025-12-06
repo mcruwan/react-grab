@@ -160,129 +160,10 @@
                 @endforeach
             </select>
         </div>
+
     </div>
 </div>
 
-<!-- Section 2: QS Rankings -->
-<div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-6 mb-6" x-data="qsRankingsLookup()">
-    <div class="flex items-center justify-between mb-4">
-        <h2 class="text-xl font-semibold text-gray-900 dark:text-white">QS Rankings</h2>
-        <button type="button" @click="findQsRankings()" 
-            :disabled="loading || !canSearch()"
-            class="inline-flex items-center px-3 py-1.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 disabled:from-gray-400 disabled:to-gray-500 text-white text-xs font-medium rounded-lg transition-all shadow-sm disabled:cursor-not-allowed">
-            <template x-if="!loading">
-                <span class="flex items-center">
-                    <svg class="w-3.5 h-3.5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                    </svg>
-                    Search QS Rankings
-                </span>
-            </template>
-            <template x-if="loading">
-                <span class="flex items-center">
-                    <svg class="animate-spin w-3.5 h-3.5 mr-1.5" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    Searching...
-                </span>
-            </template>
-        </button>
-    </div>
-    
-    <!-- QS Search Status Messages -->
-    <div x-show="error" x-cloak class="mb-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-3">
-        <p class="text-sm text-red-700 dark:text-red-300" x-text="error"></p>
-    </div>
-    <div x-show="success" x-cloak class="mb-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-3">
-        <p class="text-sm text-green-700 dark:text-green-300" x-text="success"></p>
-        <!-- API Cost Display -->
-        <div x-show="usageInfo" class="mt-2 flex items-center space-x-3 text-xs text-green-600 dark:text-green-400">
-            <span class="flex items-center">
-                <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
-                <span x-text="formatCost(usageInfo.cost)"></span>
-            </span>
-            <span class="text-green-400 dark:text-green-600">•</span>
-            <span x-text="usageInfo.total_tokens + ' tokens'"></span>
-        </div>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">QS World Ranking</label>
-            <input type="number" name="qs_world_ranking" id="field_qs_world_ranking" value="{{ old('qs_world_ranking', $university->qs_world_ranking ?? '') }}" min="1" 
-                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
-        </div>
-
-        <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">QS Asia Ranking</label>
-            <input type="number" name="qs_asia_ranking" id="field_qs_asia_ranking" value="{{ old('qs_asia_ranking', $university->qs_asia_ranking ?? '') }}" min="1" 
-                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
-        </div>
-
-        <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Overall Score (0-100)</label>
-            <input type="number" name="qs_overall_score" id="field_qs_overall_score" value="{{ old('qs_overall_score', $university->qs_overall_score ?? '') }}" min="0" max="100" step="0.01" 
-                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
-        </div>
-
-        <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Academic Reputation Score</label>
-            <input type="number" name="academic_reputation_score" id="field_academic_reputation_score" value="{{ old('academic_reputation_score', $university->academic_reputation_score ?? '') }}" min="0" max="100" step="0.01" 
-                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
-        </div>
-
-        <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Employer Reputation Score</label>
-            <input type="number" name="employer_reputation_score" id="field_employer_reputation_score" value="{{ old('employer_reputation_score', $university->employer_reputation_score ?? '') }}" min="0" max="100" step="0.01" 
-                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
-        </div>
-
-        <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Faculty/Student Ratio Score</label>
-            <input type="number" name="faculty_student_ratio_score" id="field_faculty_student_ratio_score" value="{{ old('faculty_student_ratio_score', $university->faculty_student_ratio_score ?? '') }}" min="0" max="100" step="0.01" 
-                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
-        </div>
-
-        <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Citations per Faculty Score</label>
-            <input type="number" name="citations_per_faculty_score" id="field_citations_per_faculty_score" value="{{ old('citations_per_faculty_score', $university->citations_per_faculty_score ?? '') }}" min="0" max="100" step="0.01" 
-                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
-        </div>
-
-        <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">International Faculty Ratio Score</label>
-            <input type="number" name="international_faculty_ratio_score" id="field_international_faculty_ratio_score" value="{{ old('international_faculty_ratio_score', $university->international_faculty_ratio_score ?? '') }}" min="0" max="100" step="0.01" 
-                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
-        </div>
-
-        <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">International Student Ratio Score</label>
-            <input type="number" name="international_student_ratio_score" id="field_international_student_ratio_score" value="{{ old('international_student_ratio_score', $university->international_student_ratio_score ?? '') }}" min="0" max="100" step="0.01" 
-                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
-        </div>
-
-        <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">International Research Network Score</label>
-            <input type="number" name="international_research_network_score" id="field_international_research_network_score" value="{{ old('international_research_network_score', $university->international_research_network_score ?? '') }}" min="0" max="100" step="0.01" 
-                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
-        </div>
-
-        <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Employment Outcomes Score</label>
-            <input type="number" name="employment_outcomes_score" id="field_employment_outcomes_score" value="{{ old('employment_outcomes_score', $university->employment_outcomes_score ?? '') }}" min="0" max="100" step="0.01" 
-                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
-        </div>
-
-        <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Sustainability Score</label>
-            <input type="number" name="sustainability_score" id="field_sustainability_score" value="{{ old('sustainability_score', $university->sustainability_score ?? '') }}" min="0" max="100" step="0.01" 
-                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
-        </div>
-    </div>
-</div>
 
 <!-- Section 3: Statistics -->
 <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-6 mb-6">
@@ -347,12 +228,6 @@
         </div>
 
         <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Logo URL</label>
-            <input type="url" name="logo_url" id="field_logo_url" value="{{ old('logo_url', $university->logo_url ?? '') }}" 
-                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
-        </div>
-
-        <div>
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Description</label>
             <textarea name="description" id="field_description" rows="3" placeholder="Brief description of the university" 
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">{{ old('description', $university->description ?? '') }}</textarea>
@@ -365,6 +240,7 @@
         </div>
     </div>
 </div>
+
 
 <!-- AI Lookup JavaScript -->
 <script>
@@ -483,6 +359,13 @@ function universityAiLookup() {
                 if (data.success && data.data) {
                     this.populateForm(data.data);
                     this.success = 'Information found and populated! Please review the data.';
+                    
+                    // Set data source to AI generated
+                    const dataSourceField = document.getElementById('field_data_source');
+                    if (dataSourceField) {
+                        dataSourceField.value = 'ai-generated';
+                    }
+                    
                     // Store usage info for display
                     if (data.usage) {
                         this.usageInfo = data.usage;
@@ -509,7 +392,7 @@ function universityAiLookup() {
                 'sustainability_score', 'total_students', 'total_faculty',
                 'international_students_count', 'international_faculty_count',
                 'research_output', 'subject_strengths', 'affiliations',
-                'accreditations', 'logo_url', 'description'
+                'accreditations', 'description'
             ];
 
             // Also handle country if provided
@@ -569,123 +452,6 @@ function universityAiLookup() {
     };
 }
 
-function qsRankingsLookup() {
-    return {
-        loading: false,
-        error: null,
-        success: null,
-        usageInfo: null,
-
-        canSearch() {
-            const nameField = document.getElementById('field_name');
-            return nameField && nameField.value.trim().length >= 3;
-        },
-
-        getSelectedModel() {
-            const modelSelector = document.getElementById('ai_model_selector');
-            return modelSelector ? modelSelector.value : '';
-        },
-
-        formatCost(cost) {
-            if (cost === null || cost === undefined) return 'Cost: N/A';
-            if (cost < 0.01) {
-                return 'Cost: $' + cost.toFixed(6);
-            } else if (cost < 0.10) {
-                return 'Cost: $' + cost.toFixed(4);
-            }
-            return 'Cost: $' + cost.toFixed(2);
-        },
-
-        async findQsRankings() {
-            this.loading = true;
-            this.error = null;
-            this.success = null;
-            this.usageInfo = null;
-
-            const nameField = document.getElementById('field_name');
-            const countryField = document.getElementById('field_country');
-            const modelId = this.getSelectedModel();
-
-            const universityName = nameField ? nameField.value.trim() : '';
-            const country = countryField ? countryField.value : '';
-
-            if (!universityName) {
-                this.error = 'Please enter a university name first.';
-                this.loading = false;
-                return;
-            }
-
-            if (!modelId) {
-                this.error = 'Please select an AI model in the AI-Powered Lookup section above.';
-                this.loading = false;
-                return;
-            }
-
-            try {
-                const response = await fetch('{{ route("universities.ai-lookup-qs") }}', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                        'Accept': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        university_name: universityName,
-                        country: country,
-                        model_id: modelId,
-                    }),
-                });
-
-                const data = await response.json();
-
-                if (data.success && data.data) {
-                    this.populateQsFields(data.data);
-                    const fieldsFound = Object.keys(data.data).length;
-                    this.success = `QS Rankings data found! ${fieldsFound} field(s) populated.`;
-                    // Store usage info for display
-                    if (data.usage) {
-                        this.usageInfo = data.usage;
-                    }
-                } else {
-                    let errorMsg = data.message || 'Failed to fetch QS rankings data.';
-                    if (data.raw_response) {
-                        console.log('AI Response:', data.raw_response);
-                        errorMsg += ' Check console for AI response.';
-                    }
-                    this.error = errorMsg;
-                }
-            } catch (error) {
-                console.error('QS Rankings lookup failed:', error);
-                this.error = 'An error occurred while searching. Please try again.';
-            } finally {
-                this.loading = false;
-            }
-        },
-
-        populateQsFields(data) {
-            const qsFields = [
-                'qs_world_ranking', 'qs_asia_ranking', 'qs_overall_score',
-                'academic_reputation_score', 'employer_reputation_score',
-                'faculty_student_ratio_score', 'citations_per_faculty_score',
-                'international_faculty_ratio_score', 'international_student_ratio_score',
-                'international_research_network_score', 'employment_outcomes_score',
-                'sustainability_score'
-            ];
-
-            qsFields.forEach(field => {
-                const value = data[field];
-                if (value !== null && value !== undefined && value !== '') {
-                    const element = document.getElementById('field_' + field);
-                    if (element) {
-                        element.value = value;
-                        element.dispatchEvent(new Event('change', { bubbles: true }));
-                        element.dispatchEvent(new Event('input', { bubbles: true }));
-                    }
-                }
-            });
-        }
-    };
-}
 </script>
 
 <style>

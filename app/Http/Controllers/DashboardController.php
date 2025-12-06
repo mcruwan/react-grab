@@ -31,11 +31,37 @@ class DashboardController extends Controller
             ];
             
             // Top ranked universities (QS World Ranking)
-            $topUniversities = University::whereNotNull('qs_world_ranking')
+            // Using the new rankings relationship
+            $topUniversities = University::with(['rankings' => function($query) {
+                    $query->whereHas('provider', function($q) {
+                        $q->where('code', 'qs')->where('is_active', true);
+                    })
+                    ->latestFirst()
+                    ->take(1);
+                }])
                 ->where('status', 'active')
-                ->orderBy('qs_world_ranking', 'asc')
+                ->whereHas('rankings', function($query) {
+                    $query->whereHas('provider', function($q) {
+                        $q->where('code', 'qs')->where('is_active', true);
+                    })
+                    ->whereNotNull('world_ranking');
+                })
+                ->get()
+                ->map(function($university) {
+                    $latestQsRanking = $university->rankings->first();
+                    return (object)[
+                        'name' => $university->name,
+                        'country' => $university->country,
+                        'qs_world_ranking' => $latestQsRanking ? $latestQsRanking->world_ranking : null,
+                        'qs_overall_score' => $latestQsRanking ? $latestQsRanking->overall_score : null,
+                    ];
+                })
+                ->filter(function($uni) {
+                    return $uni->qs_world_ranking !== null;
+                })
+                ->sortBy('qs_world_ranking')
                 ->take(5)
-                ->get(['name', 'country', 'qs_world_ranking', 'qs_overall_score']);
+                ->values();
             
             // Universities by country (top 5)
             $universitiesByCountry = University::select('country', DB::raw('count(*) as total'))

@@ -197,7 +197,7 @@
                     <div class="mb-5" x-data="{ 
                         uniDropdownOpen: false, 
                         uniSearch: '',
-                        universities: @js(\App\Models\University::orderBy('name')->get(['id', 'name', 'country', 'qs_world_ranking', 'subject_strengths'])),
+                        universities: @js(\App\Models\University::orderBy('name')->get(['id', 'name', 'country', 'subject_strengths'])),
                         get filteredUniversities() {
                             if (!this.uniSearch) return this.universities.slice(0, 50);
                             const search = this.uniSearch.toLowerCase();

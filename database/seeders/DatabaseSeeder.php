@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(UserSeeder::class);
         $this->call(OptionsSeeder::class);  // Seed all option tables from config
+        $this->call(SubjectSubSpecializationSeeder::class);  // Seed subject sub-specializations
         $this->call(UniversitySeeder::class);
         $this->call(AcademicSeeder::class);  // Seed realistic academic profiles
     }

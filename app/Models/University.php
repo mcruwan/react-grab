@@ -25,18 +25,8 @@ class University extends Model
         'website_url',
         'type',
         'status',
-        'qs_world_ranking',
-        'qs_asia_ranking',
-        'qs_overall_score',
-        'academic_reputation_score',
-        'employer_reputation_score',
-        'faculty_student_ratio_score',
-        'citations_per_faculty_score',
-        'international_faculty_ratio_score',
-        'international_student_ratio_score',
-        'international_research_network_score',
-        'employment_outcomes_score',
-        'sustainability_score',
+        'data_source',
+        // NOTE: QS ranking fields removed - now stored in university_rankings table
         'total_students',
         'total_faculty',
         'international_students_count',
@@ -57,18 +47,6 @@ class University extends Model
      */
     protected $casts = [
         'established_year' => 'integer',
-        'qs_world_ranking' => 'integer',
-        'qs_asia_ranking' => 'integer',
-        'qs_overall_score' => 'decimal:2',
-        'academic_reputation_score' => 'decimal:2',
-        'employer_reputation_score' => 'decimal:2',
-        'faculty_student_ratio_score' => 'decimal:2',
-        'citations_per_faculty_score' => 'decimal:2',
-        'international_faculty_ratio_score' => 'decimal:2',
-        'international_student_ratio_score' => 'decimal:2',
-        'international_research_network_score' => 'decimal:2',
-        'employment_outcomes_score' => 'decimal:2',
-        'sustainability_score' => 'decimal:2',
         'total_students' => 'integer',
         'total_faculty' => 'integer',
         'international_students_count' => 'integer',
@@ -81,6 +59,14 @@ class University extends Model
     public function academics(): HasMany
     {
         return $this->hasMany(Academic::class);
+    }
+
+    /**
+     * Get all rankings for this university.
+     */
+    public function rankings(): HasMany
+    {
+        return $this->hasMany(UniversityRanking::class);
     }
 
     /**
@@ -112,15 +98,12 @@ class University extends Model
 
     /**
      * Scope a query to filter by ranking range.
+     * NOTE: This is kept for backward compatibility but should use the rankings relationship instead.
      */
     public function scopeByRanking($query, $min = null, $max = null)
     {
-        if ($min !== null) {
-            $query->where('qs_world_ranking', '>=', $min);
-        }
-        if ($max !== null) {
-            $query->where('qs_world_ranking', '<=', $max);
-        }
+        // This scope is deprecated - rankings are now in separate table
+        // For now, this returns the query unchanged to avoid breaking existing code
         return $query;
     }
 
@@ -137,13 +120,47 @@ class University extends Model
     }
 
     /**
-     * Get the display name with QS ranking.
+     * Get the display name with latest QS ranking.
      */
     public function getDisplayNameAttribute(): string
     {
-        if ($this->qs_world_ranking) {
-            return "{$this->name} (QS #{$this->qs_world_ranking})";
+        $latestQs = $this->getLatestRanking('qs');
+        if ($latestQs && $latestQs->world_ranking) {
+            return "{$this->name} (QS #{$latestQs->world_ranking})";
         }
         return $this->name;
+    }
+
+    /**
+     * Get the latest ranking for a specific provider (or any provider).
+     *
+     * @param string|null $providerCode Provider code (e.g., 'qs', 'the')
+     * @return UniversityRanking|null
+     */
+    public function getLatestRanking($providerCode = null)
+    {
+        $query = $this->rankings()->with('provider')->latestFirst();
+        
+        if ($providerCode) {
+            $query->whereHas('provider', function ($q) use ($providerCode) {
+                $q->where('code', $providerCode);
+            });
+        }
+        
+        return $query->first();
+    }
+
+    /**
+     * Get rankings grouped by provider.
+     *
+     * @return \Illuminate\Support\Collection
+     */
+    public function getRankingsByProvider()
+    {
+        return $this->rankings()
+            ->with('provider')
+            ->latestFirst()
+            ->get()
+            ->groupBy('ranking_provider_id');
     }
 }

@@ -6,7 +6,9 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\QsSurveyController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\UniversityController;
+use App\Http\Controllers\UniversityImportController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\SpotlightUniversityController;
 use Illuminate\Support\Facades\Route;
 
 // Guest routes (not logged in)
@@ -24,9 +26,27 @@ Route::middleware('auth')->group(function () {
     // Universities Management
     Route::resource('universities', UniversityController::class);
     Route::get('universities/{university}/quick-view', [UniversityController::class, 'quickView'])->name('universities.quick-view');
+    Route::get('universities/{university}/edit/rankings', [UniversityController::class, 'editRankings'])->name('universities.edit.rankings');
+    Route::get('universities/{university}/edit/metadata', [UniversityController::class, 'editMetadata'])->name('universities.edit.metadata');
     Route::post('universities/{id}/restore', [UniversityController::class, 'restore'])->name('universities.restore');
     Route::post('universities/ai-lookup', [UniversityController::class, 'aiLookup'])->name('universities.ai-lookup');
     Route::post('universities/ai-lookup-qs', [UniversityController::class, 'aiLookupQs'])->name('universities.ai-lookup-qs');
+    
+    // University Import
+    Route::get('universities-import', [UniversityImportController::class, 'showImport'])->name('universities.import');
+    Route::match(['get', 'post'], 'universities-import/preview', [UniversityImportController::class, 'preview'])->name('universities.import.preview');
+    Route::post('universities-import/confirm', [UniversityImportController::class, 'import'])->name('universities.import.confirm');
+    Route::get('universities-import/template', [UniversityImportController::class, 'downloadTemplate'])->name('universities.import.template');
+    
+    // University Rankings Management
+    Route::prefix('universities/{university}/rankings')->name('universities.rankings.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\UniversityRankingController::class, 'index'])->name('index');
+        Route::get('/create', [\App\Http\Controllers\UniversityRankingController::class, 'create'])->name('create');
+        Route::post('/', [\App\Http\Controllers\UniversityRankingController::class, 'store'])->name('store');
+        Route::get('/{ranking}/edit', [\App\Http\Controllers\UniversityRankingController::class, 'edit'])->name('edit');
+        Route::put('/{ranking}', [\App\Http\Controllers\UniversityRankingController::class, 'update'])->name('update');
+        Route::delete('/{ranking}', [\App\Http\Controllers\UniversityRankingController::class, 'destroy'])->name('destroy');
+    });
     
     // Academics Management
     Route::resource('academics', AcademicController::class);
@@ -55,6 +75,11 @@ Route::middleware('auth')->group(function () {
         Route::delete('/{qsSurvey}/participants/{participation}', [QsSurveyController::class, 'removeParticipant'])->name('participants.remove');
         Route::patch('/{qsSurvey}/participants/{participation}/status', [QsSurveyController::class, 'updateParticipantStatus'])->name('participants.status');
         Route::patch('/{qsSurvey}/participants/{participation}', [QsSurveyController::class, 'updateParticipant'])->name('participants.update');
+        
+        // Survey URL Management (multiple URLs per participant)
+        Route::post('/{qsSurvey}/participants/{participation}/urls', [QsSurveyController::class, 'addSurveyUrl'])->name('participants.urls.add');
+        Route::patch('/{qsSurvey}/participants/{participation}/urls/{surveyUrl}', [QsSurveyController::class, 'updateSurveyUrl'])->name('participants.urls.update');
+        Route::delete('/{qsSurvey}/participants/{participation}/urls/{surveyUrl}', [QsSurveyController::class, 'deleteSurveyUrl'])->name('participants.urls.delete');
         
         // Academic Survey Wizard
         Route::get('/academic/{academic}/start', [QsSurveyController::class, 'startAcademicSurvey'])->name('academic.start');
@@ -115,6 +140,35 @@ Route::middleware('auth')->group(function () {
             Route::post('/import', [SettingsController::class, 'importNames'])->name('import.store');
             Route::get('/template', [SettingsController::class, 'exportNamesTemplate'])->name('template');
             Route::get('/count', [SettingsController::class, 'getNameCountForCountry'])->name('count');
+        });
+
+        // Spotlight Universities routes
+        Route::prefix('spotlight')->name('spotlight.')->group(function () {
+            Route::get('/', [SpotlightUniversityController::class, 'index'])->name('index');
+            Route::get('/create', [SpotlightUniversityController::class, 'create'])->name('create');
+            Route::post('/', [SpotlightUniversityController::class, 'store'])->name('store');
+            Route::get('/{spotlight}', [SpotlightUniversityController::class, 'show'])->name('show');
+            Route::get('/{spotlight}/edit', [SpotlightUniversityController::class, 'edit'])->name('edit');
+            Route::put('/{spotlight}', [SpotlightUniversityController::class, 'update'])->name('update');
+            Route::delete('/{spotlight}', [SpotlightUniversityController::class, 'destroy'])->name('destroy');
+            
+            // AJAX endpoints for live stats
+            Route::get('/api/live-stats', [SpotlightUniversityController::class, 'liveStats'])->name('live-stats');
+            Route::get('/{spotlight}/stats', [SpotlightUniversityController::class, 'spotlightStats'])->name('stats');
+            Route::get('/api/universities/search', [SpotlightUniversityController::class, 'searchUniversities'])->name('universities.search');
+            
+            // Bulk actions
+            Route::post('/bulk/status', [SpotlightUniversityController::class, 'bulkUpdateStatus'])->name('bulk.status');
+        });
+
+        // Ranking Providers routes
+        Route::prefix('ranking-providers')->name('ranking-providers.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\RankingProviderController::class, 'index'])->name('index');
+            Route::get('/create', [\App\Http\Controllers\RankingProviderController::class, 'create'])->name('create');
+            Route::post('/', [\App\Http\Controllers\RankingProviderController::class, 'store'])->name('store');
+            Route::get('/{provider}/edit', [\App\Http\Controllers\RankingProviderController::class, 'edit'])->name('edit');
+            Route::put('/{provider}', [\App\Http\Controllers\RankingProviderController::class, 'update'])->name('update');
+            Route::delete('/{provider}', [\App\Http\Controllers\RankingProviderController::class, 'destroy'])->name('destroy');
         });
     });
     

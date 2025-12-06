@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 class QsSurveyParticipation extends Model
@@ -63,6 +64,52 @@ class QsSurveyParticipation extends Model
     public function participant(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    /**
+     * Get all survey URLs for this participation.
+     */
+    public function surveyUrls(): HasMany
+    {
+        return $this->hasMany(ParticipationSurveyUrl::class, 'qs_survey_participation_id')
+                    ->orderBy('sequence', 'desc');
+    }
+
+    /**
+     * Get the latest active survey URL.
+     */
+    public function getLatestActiveUrlAttribute(): ?ParticipationSurveyUrl
+    {
+        return $this->surveyUrls()
+                    ->where('status', 'active')
+                    ->orderBy('sequence', 'desc')
+                    ->first();
+    }
+
+    /**
+     * Get the primary (most recent) survey URL string.
+     * This maintains backwards compatibility with the old unique_survey_url field.
+     */
+    public function getPrimarySurveyUrlAttribute(): ?string
+    {
+        $latestUrl = $this->surveyUrls()->first();
+        return $latestUrl?->url ?? $this->unique_survey_url;
+    }
+
+    /**
+     * Check if participation has any survey URLs.
+     */
+    public function hasSurveyUrls(): bool
+    {
+        return $this->surveyUrls()->exists() || $this->unique_survey_url;
+    }
+
+    /**
+     * Get count of survey URLs.
+     */
+    public function getSurveyUrlCountAttribute(): int
+    {
+        return $this->surveyUrls()->count();
     }
 
     /**

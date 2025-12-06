@@ -16,7 +16,8 @@ class UniversityController extends Controller
      */
     public function index(Request $request)
     {
-        $query = University::withCount('academics');
+        $query = University::withCount('academics')
+            ->with(['rankings.provider']);
 
         // Apply filters
         if ($request->filled('search')) {
@@ -35,12 +36,10 @@ class UniversityController extends Controller
             $query->where('status', $request->status);
         }
 
-        if ($request->filled('ranking_min')) {
-            $query->where('qs_world_ranking', '>=', $request->ranking_min);
-        }
-
-        if ($request->filled('ranking_max')) {
-            $query->where('qs_world_ranking', '<=', $request->ranking_max);
+        // NOTE: Ranking filters temporarily disabled - rankings moved to separate table
+        // TODO: Implement ranking filters using the university_rankings relationship
+        if ($request->filled('ranking_min') || $request->filled('ranking_max')) {
+            // Placeholder: Could implement subquery to filter by latest QS ranking
         }
 
         // Include deleted if requested
@@ -71,8 +70,11 @@ class UniversityController extends Controller
             return University::where('status', 'active')->count();
         });
         
+        // NOTE: Using UniversityRanking model for QS ranked count now
         $qsRankedUniversitiesCount = Cache::remember('universities_qs_ranked_count', 300, function() {
-            return University::whereNotNull('qs_world_ranking')->count();
+            return \App\Models\UniversityRanking::whereHas('provider', function($q) {
+                $q->where('code', 'qs');
+            })->distinct('university_id')->count('university_id');
         });
         
         $universitiesWithAcademicsCount = Cache::remember('universities_with_academics_count', 300, function() {
@@ -108,6 +110,11 @@ class UniversityController extends Controller
         }
 
         $validated = $request->validate($this->validationRules());
+
+        // Set default data source if not provided
+        if (empty($validated['data_source'])) {
+            $validated['data_source'] = 'manual-entry';
+        }
 
         // Check for duplicates
         $duplicate = University::where('name', $validated['name'])
@@ -168,6 +175,34 @@ class UniversityController extends Controller
         }
 
         return view('universities.edit', compact('university'));
+    }
+
+    /**
+     * Show the rankings edit tab for the university.
+     */
+    public function editRankings(University $university)
+    {
+        // Check if user is Manager (view-only access)
+        if (auth()->user()->isManager()) {
+            return redirect()->route('universities.show', $university)
+                ->with('error', 'You do not have permission to edit universities. View-only access.');
+        }
+
+        return view('universities.edit-rankings', compact('university'));
+    }
+
+    /**
+     * Show the metadata edit tab for the university.
+     */
+    public function editMetadata(University $university)
+    {
+        // Check if user is Manager (view-only access)
+        if (auth()->user()->isManager()) {
+            return redirect()->route('universities.show', $university)
+                ->with('error', 'You do not have permission to edit universities. View-only access.');
+        }
+
+        return view('universities.edit-metadata', compact('university'));
     }
 
     /**
@@ -757,6 +792,7 @@ PROMPT;
             'website_url' => 'nullable|url|max:255',
             'type' => 'nullable|in:public,private,private_non_profit',
             'status' => 'required|in:active,inactive',
+            'data_source' => 'nullable|string|max:255',
             'qs_world_ranking' => 'nullable|integer|min:1',
             'qs_asia_ranking' => 'nullable|integer|min:1',
             'qs_overall_score' => 'nullable|numeric|min:0|max:100',

@@ -15,6 +15,7 @@ use App\Models\AcademicStatus;
 use App\Models\ConsentStatus;
 use App\Models\UniversityType;
 use App\Models\UniversityStatus;
+use App\Models\UniversityDataSource;
 use App\Models\ResearchOutputLevel;
 use App\Models\EmailStatus;
 use App\Models\Language;
@@ -49,6 +50,7 @@ class OptionsService
                 'consent_status' => $this->getConsentStatuses(),
                 'university_types' => $this->getUniversityTypes(),
                 'university_status' => $this->getUniversityStatuses(),
+                'university_data_sources' => $this->getUniversityDataSources(),
                 'research_output' => $this->getResearchOutputLevels(),
                 'email_status' => $this->getEmailStatuses(),
                 'languages' => $this->getLanguages(),
@@ -137,6 +139,11 @@ class OptionsService
         return Cache::remember('options.university_statuses', $this->cacheTTL, fn() => UniversityStatus::getOptions());
     }
 
+    public function getUniversityDataSources(): array
+    {
+        return Cache::remember('options.university_data_sources', $this->cacheTTL, fn() => UniversityDataSource::getOptions());
+    }
+
     public function getResearchOutputLevels(): array
     {
         return Cache::remember('options.research_output_levels', $this->cacheTTL, fn() => ResearchOutputLevel::getOptions());
@@ -204,6 +211,7 @@ class OptionsService
         Cache::forget('options.consent_statuses');
         Cache::forget('options.university_types');
         Cache::forget('options.university_statuses');
+        Cache::forget('options.university_data_sources');
         Cache::forget('options.research_output_levels');
         Cache::forget('options.email_statuses');
         Cache::forget('options.languages');

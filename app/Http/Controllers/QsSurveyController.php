@@ -6,21 +6,40 @@ use App\Models\Academic;
 use App\Models\QsSurvey;
 use App\Models\QsSurveyParticipation;
 use App\Models\University;
+use App\Services\SpotlightService;
 use Illuminate\Http\Request;
 
 class QsSurveyController extends Controller
 {
+    protected SpotlightService $spotlightService;
+
+    public function __construct(SpotlightService $spotlightService)
+    {
+        $this->spotlightService = $spotlightService;
+    }
     /**
      * Display a listing of QS surveys.
      */
     public function index()
     {
-        $surveys = QsSurvey::withCount(['participations', 'participations as completed_count' => function ($query) {
-            $query->where('status', 'completed');
-        }])
+        $surveys = QsSurvey::withCount([
+            'participations', 
+            'participations as completed_count' => function ($query) {
+                $query->where('status', 'completed');
+            },
+            'participations as in_progress_count' => function ($query) {
+                $query->where('status', 'in_progress');
+            },
+            'participations as pending_count' => function ($query) {
+                $query->where('status', 'pending');
+            },
+            'participations as with_url_count' => function ($query) {
+                $query->whereHas('surveyUrls');
+            },
+        ])
         ->orderBy('year', 'desc')
         ->orderBy('created_at', 'desc')
-        ->paginate(10);
+        ->get();
 
         return view('qs-surveys.index', compact('surveys'));
     }
@@ -59,7 +78,7 @@ class QsSurveyController extends Controller
      */
     public function show(QsSurvey $qsSurvey)
     {
-        $qsSurvey->load(['participations.participant']);
+        $qsSurvey->load(['participations.participant', 'participations.surveyUrls']);
         
         return view('qs-surveys.show', compact('qsSurvey'));
     }
@@ -240,6 +259,7 @@ class QsSurveyController extends Controller
 
     /**
      * Update participant details (URL, notes, received date).
+     * This method now handles the legacy single URL field for backwards compatibility.
      */
     public function updateParticipant(Request $request, QsSurvey $qsSurvey, QsSurveyParticipation $participation)
     {
@@ -256,6 +276,79 @@ class QsSurveyController extends Controller
         $participation->update($validated);
 
         return redirect()->back()->with('success', 'Participant details updated successfully.');
+    }
+
+    /**
+     * Add a new survey URL to a participation.
+     */
+    public function addSurveyUrl(Request $request, QsSurvey $qsSurvey, QsSurveyParticipation $participation)
+    {
+        if ($participation->qs_survey_id !== $qsSurvey->id) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'url' => 'required|url|max:2048',
+            'received_at' => 'nullable|date',
+            'status' => 'nullable|in:active,broken,expired,used',
+            'notes' => 'nullable|string|max:1000',
+        ]);
+
+        // Get the next sequence number
+        $maxSequence = $participation->surveyUrls()->max('sequence') ?? 0;
+
+        $participation->surveyUrls()->create([
+            'url' => $validated['url'],
+            'received_at' => $validated['received_at'] ?? now()->toDateString(),
+            'status' => $validated['status'] ?? 'active',
+            'notes' => $validated['notes'],
+            'sequence' => $maxSequence + 1,
+        ]);
+
+        return redirect()->back()->with('success', 'Survey URL added successfully.');
+    }
+
+    /**
+     * Update an existing survey URL.
+     */
+    public function updateSurveyUrl(Request $request, QsSurvey $qsSurvey, QsSurveyParticipation $participation, \App\Models\ParticipationSurveyUrl $surveyUrl)
+    {
+        if ($participation->qs_survey_id !== $qsSurvey->id) {
+            abort(404);
+        }
+
+        if ($surveyUrl->qs_survey_participation_id !== $participation->id) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'url' => 'required|url|max:2048',
+            'received_at' => 'nullable|date',
+            'status' => 'required|in:active,broken,expired,used',
+            'notes' => 'nullable|string|max:1000',
+        ]);
+
+        $surveyUrl->update($validated);
+
+        return redirect()->back()->with('success', 'Survey URL updated successfully.');
+    }
+
+    /**
+     * Delete a survey URL.
+     */
+    public function deleteSurveyUrl(Request $request, QsSurvey $qsSurvey, QsSurveyParticipation $participation, \App\Models\ParticipationSurveyUrl $surveyUrl)
+    {
+        if ($participation->qs_survey_id !== $qsSurvey->id) {
+            abort(404);
+        }
+
+        if ($surveyUrl->qs_survey_participation_id !== $participation->id) {
+            abort(404);
+        }
+
+        $surveyUrl->delete();
+
+        return redirect()->back()->with('success', 'Survey URL deleted successfully.');
     }
 
     // =========================================================================
@@ -673,26 +766,57 @@ class QsSurveyController extends Controller
         $countryCode = $academic->expertise_region;
         $countryName = academic_options('expertise_regions')[$countryCode] ?? $countryCode;
         
+        // Get spotlight universities for this academic (logs exposures and increments counters)
+        $activeSurvey = QsSurvey::academic()->active()->first();
+        $spotlightData = ['domestic' => collect(), 'international' => collect(), 'spotlight_ids' => []];
+        
+        if ($activeSurvey) {
+            $spotlightData = $this->spotlightService->getSpotlightUniversitiesForAcademic($activeSurvey, $academic);
+        }
+        
+        $spotlightIds = $spotlightData['spotlight_ids'];
+        
         // Get domestic universities (same country as academic)
-        // Match by both country code and full country name
+        // Exclude spotlight universities to prevent duplicates
         // Randomize order for unbiased voting
-        $domesticUniversities = University::where(function ($query) use ($countryCode, $countryName) {
+        $domesticQuery = University::where(function ($query) use ($countryCode, $countryName) {
                 $query->where('country', $countryCode)
                       ->orWhere('country', $countryName);
             })
-            ->where('id', '!=', $academic->university_id) // Exclude academic's own institution
-            ->inRandomOrder()
-            ->get(['id', 'name', 'country', 'city', 'qs_world_ranking']);
+            ->where('id', '!=', $academic->university_id); // Exclude academic's own institution
+        
+        if (!empty($spotlightIds)) {
+            $domesticQuery->whereNotIn('id', $spotlightIds);
+        }
+        
+        $regularDomestic = $domesticQuery->inRandomOrder()
+            ->get(['id', 'name', 'country', 'city']);
         
         // Get international universities (different country)
+        // Exclude spotlight universities to prevent duplicates
         // Randomize order for unbiased voting
-        $internationalUniversities = University::where(function ($query) use ($countryCode, $countryName) {
+        $internationalQuery = University::where(function ($query) use ($countryCode, $countryName) {
                 $query->where('country', '!=', $countryCode)
                       ->where('country', '!=', $countryName);
             })
-            ->where('id', '!=', $academic->university_id) // Exclude academic's own institution
-            ->inRandomOrder()
-            ->get(['id', 'name', 'country', 'city', 'qs_world_ranking']);
+            ->where('id', '!=', $academic->university_id); // Exclude academic's own institution
+        
+        if (!empty($spotlightIds)) {
+            $internationalQuery->whereNotIn('id', $spotlightIds);
+        }
+        
+        $regularInternational = $internationalQuery->inRandomOrder()
+            ->get(['id', 'name', 'country', 'city']);
+        
+        // Merge spotlight universities with regular universities and re-shuffle
+        // This ensures spotlight universities appear in random positions (no visual distinction)
+        $domesticUniversities = $spotlightData['domestic']
+            ->merge($regularDomestic)
+            ->shuffle();
+        
+        $internationalUniversities = $spotlightData['international']
+            ->merge($regularInternational)
+            ->shuffle();
 
         return [
             'instructions' => [

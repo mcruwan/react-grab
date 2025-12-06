@@ -1,0 +1,18 @@
+# Project Rules
+
+## Response Style
+- Be concise and direct in responses
+- Only provide essential information needed to complete the task
+- Ask questions when necessary, but keep explanations brief
+- Avoid lengthy explanations unless specifically requested
+
+## File Creation
+- NEVER create markdown (.md) files or documentation unless explicitly requested
+- Only create files that are directly necessary for the implementation
+- Clean up any temporary files after use
+
+## Communication
+- Focus on action over explanation
+- Get straight to implementation
+- Minimize commentary and verbose descriptions
+

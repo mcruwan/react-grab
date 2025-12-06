@@ -32,8 +32,8 @@
         })();
     </script>
 </head>
-<body class="bg-gray-50 dark:bg-gray-900 font-sans antialiased h-full">
-    <div class="min-h-screen flex flex-col">
+<body class="bg-gray-50 dark:bg-gray-900 font-sans antialiased {{ (request()->routeIs('universities.show') || request()->routeIs('universities.edit') || request()->routeIs('universities.edit.rankings') || request()->routeIs('universities.rankings.create') || request()->routeIs('universities.rankings.edit')) ? 'h-screen overflow-hidden' : 'h-full' }}">
+    <div class="{{ (request()->routeIs('universities.show') || request()->routeIs('universities.edit') || request()->routeIs('universities.edit.rankings') || request()->routeIs('universities.rankings.create') || request()->routeIs('universities.rankings.edit')) ? 'h-screen' : 'min-h-screen' }} flex flex-col">
         <!-- Navigation -->
         <nav class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 shadow-sm {{ !in_array(Route::currentRouteName(), ['universities.index', 'academics.index']) && !str_starts_with(Route::currentRouteName() ?? '', 'settings.') ? 'sticky top-0 z-50' : '' }}">
             <div class="w-full px-4 sm:px-6 lg:px-8">
@@ -162,11 +162,11 @@
         </div>
 
         <!-- Page Content -->
-        <main class="flex-1">
+        <main class="flex-1 {{ (request()->routeIs('universities.show') || request()->routeIs('universities.edit') || request()->routeIs('universities.edit.rankings') || request()->routeIs('universities.rankings.create') || request()->routeIs('universities.rankings.edit')) ? 'overflow-hidden min-h-0' : '' }}">
             @if(session('success'))
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
                     <div class="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-green-800 dark:text-green-300 px-4 py-3 rounded-lg mb-4">
-                        {{ session('success') }}
+                        {!! session('success') !!}
                     </div>
                 </div>
             @endif
@@ -175,6 +175,14 @@
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
                     <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-300 px-4 py-3 rounded-lg mb-4">
                         {{ session('error') }}
+                    </div>
+                </div>
+            @endif
+
+            @if(session('warning'))
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+                    <div class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 text-yellow-800 dark:text-yellow-300 px-4 py-3 rounded-lg mb-4">
+                        {!! session('warning') !!}
                     </div>
                 </div>
             @endif
