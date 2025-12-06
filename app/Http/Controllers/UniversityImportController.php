@@ -706,6 +706,208 @@ class UniversityImportController extends Controller
     }
 
     /**
+     * Preview text import - validate and show what will be imported.
+     */
+    public function previewText(Request $request)
+    {
+        // Check if user is Manager (view-only access)
+        if (auth()->user()->isManager()) {
+            return redirect()->route('universities.index')
+                ->with('error', 'You do not have permission to import universities. View-only access.');
+        }
+
+        $validated = $request->validate([
+            'country' => 'required|string|exists:countries,code',
+            'university_names' => 'required|string',
+            'import_mode' => 'required|in:skip,update',
+        ]);
+
+        $country = $validated['country'];
+        $importMode = $validated['import_mode'];
+        $universityNamesText = $validated['university_names'];
+
+        // Get country name
+        $countryModel = Country::where('code', $country)->first();
+        $countryName = $countryModel ? $countryModel->name : $country;
+
+        // Split by new lines and clean up
+        $names = array_filter(
+            array_map('trim', preg_split('/\r\n|\r|\n/', $universityNamesText)),
+            function($name) {
+                return !empty($name);
+            }
+        );
+
+        if (empty($names)) {
+            return back()->withInput()->with('error', 'No university names provided.');
+        }
+
+        $previewData = [];
+        $newCount = 0;
+        $duplicateCount = 0;
+        $errorCount = 0;
+
+        foreach ($names as $name) {
+            $status = 'new';
+            $error = null;
+
+            // Validate name length
+            if (strlen($name) > 255) {
+                $status = 'error';
+                $error = 'Name too long (max 255 characters)';
+                $errorCount++;
+            } elseif (strlen($name) < 2) {
+                $status = 'error';
+                $error = 'Name too short (min 2 characters)';
+                $errorCount++;
+            } else {
+                // Check if university exists
+                $existing = University::where('name', $name)
+                    ->where('country', $country)
+                    ->first();
+
+                if ($existing) {
+                    $status = 'duplicate';
+                    $duplicateCount++;
+                } else {
+                    $newCount++;
+                }
+            }
+
+            $previewData[] = [
+                'name' => $name,
+                'status' => $status,
+                'error' => $error,
+            ];
+        }
+
+        return view('universities.import-text-preview', [
+            'previewData' => $previewData,
+            'country' => $country,
+            'countryName' => $countryName,
+            'importMode' => $importMode,
+            'newCount' => $newCount,
+            'duplicateCount' => $duplicateCount,
+            'errorCount' => $errorCount,
+            'universityNamesRaw' => $universityNamesText,
+        ]);
+    }
+
+    /**
+     * Import universities from text (after preview confirmation).
+     */
+    public function importTextConfirm(Request $request)
+    {
+        // Check if user is Manager (view-only access)
+        if (auth()->user()->isManager()) {
+            return redirect()->route('universities.index')
+                ->with('error', 'You do not have permission to import universities. View-only access.');
+        }
+
+        $validated = $request->validate([
+            'country' => 'required|string|exists:countries,code',
+            'university_names' => 'required|string',
+            'import_mode' => 'required|in:skip,update',
+        ]);
+
+        $country = $validated['country'];
+        $importMode = $validated['import_mode'];
+        $universityNamesText = $validated['university_names'];
+
+        // Split by new lines and clean up
+        $names = array_filter(
+            array_map('trim', preg_split('/\r\n|\r|\n/', $universityNamesText)),
+            function($name) {
+                return !empty($name);
+            }
+        );
+
+        if (empty($names)) {
+            return redirect()->route('universities.import')->with('error', 'No university names provided.');
+        }
+
+        $created = 0;
+        $updated = 0;
+        $skipped = 0;
+        $errors = 0;
+        $errorMessages = [];
+
+        DB::beginTransaction();
+        try {
+            foreach ($names as $name) {
+                try {
+                    // Skip invalid names
+                    if (strlen($name) > 255 || strlen($name) < 2) {
+                        $errors++;
+                        continue;
+                    }
+
+                    // Check if university exists
+                    $university = University::where('name', $name)
+                        ->where('country', $country)
+                        ->first();
+
+                    if ($university && $importMode === 'skip') {
+                        $skipped++;
+                        continue;
+                    }
+
+                    if ($university && $importMode === 'update') {
+                        // University exists, update if needed
+                        $university->update([
+                            'country' => $country,
+                            'status' => 'active',
+                        ]);
+                        $updated++;
+                    } else {
+                        // Create new university
+                        University::create([
+                            'name' => $name,
+                            'country' => $country,
+                            'status' => 'active',
+                            'data_source' => 'text-import',
+                        ]);
+                        $created++;
+                    }
+                } catch (\Exception $e) {
+                    $errors++;
+                    if (count($errorMessages) < 10) {
+                        $errorMessages[] = "'{$name}': " . $e->getMessage();
+                    }
+                }
+            }
+
+            DB::commit();
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return redirect()
+                ->route('universities.import')
+                ->with('error', 'Import failed: ' . $e->getMessage());
+        }
+
+        // Clear cache
+        Cache::forget('university_countries');
+        Cache::forget('universities_active_count');
+
+        // Build result message
+        $message = "Import completed: {$created} created, {$updated} updated, {$skipped} skipped";
+        if ($errors > 0) {
+            $message .= ", {$errors} errors";
+        }
+        $message .= ".";
+        
+        if (!empty($errorMessages)) {
+            $message .= '<br><strong>Errors:</strong> ' . implode('; ', $errorMessages);
+        }
+
+        $messageType = $errors > 0 ? 'warning' : 'success';
+
+        return redirect()
+            ->route('universities.index')
+            ->with($messageType, $message);
+    }
+
+    /**
      * Create or update a ranking for a university.
      */
     protected function createOrUpdateRanking(University $university, RankingProvider $provider, array $rankingData): void

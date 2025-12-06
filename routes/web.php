@@ -25,6 +25,7 @@ Route::middleware('auth')->group(function () {
     
     // Universities Management
     Route::resource('universities', UniversityController::class);
+    Route::get('universities-export', [UniversityController::class, 'export'])->name('universities.export');
     Route::get('universities/{university}/quick-view', [UniversityController::class, 'quickView'])->name('universities.quick-view');
     Route::get('universities/{university}/edit/rankings', [UniversityController::class, 'editRankings'])->name('universities.edit.rankings');
     Route::get('universities/{university}/edit/metadata', [UniversityController::class, 'editMetadata'])->name('universities.edit.metadata');
@@ -37,6 +38,8 @@ Route::middleware('auth')->group(function () {
     Route::match(['get', 'post'], 'universities-import/preview', [UniversityImportController::class, 'preview'])->name('universities.import.preview');
     Route::post('universities-import/confirm', [UniversityImportController::class, 'import'])->name('universities.import.confirm');
     Route::get('universities-import/template', [UniversityImportController::class, 'downloadTemplate'])->name('universities.import.template');
+    Route::post('universities-import/text/preview', [UniversityImportController::class, 'previewText'])->name('universities.import.text.preview');
+    Route::post('universities-import/text/confirm', [UniversityImportController::class, 'importTextConfirm'])->name('universities.import.text.confirm');
     
     // University Rankings Management
     Route::prefix('universities/{university}/rankings')->name('universities.rankings.')->group(function () {

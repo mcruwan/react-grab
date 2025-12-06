@@ -43,9 +43,18 @@ class UniversityController extends Controller
 
         // Filter by ranking provider
         if ($request->filled('ranking_provider')) {
-            $query->whereHas('rankings.provider', function($q) use ($request) {
-                $q->where('code', $request->ranking_provider);
-            });
+            if ($request->ranking_provider === 'no_qs') {
+                // Filter universities without QS rankings
+                $query->whereDoesntHave('rankings', function($q) {
+                    $q->whereHas('provider', function($providerQuery) {
+                        $providerQuery->where('code', 'qs');
+                    });
+                });
+            } else {
+                $query->whereHas('rankings.provider', function($q) use ($request) {
+                    $q->where('code', $request->ranking_provider);
+                });
+            }
         }
 
         // NOTE: Ranking filters temporarily disabled - rankings moved to separate table
@@ -347,9 +356,18 @@ class UniversityController extends Controller
 
         // Filter by ranking provider
         if ($request->filled('ranking_provider')) {
-            $query->whereHas('rankings.provider', function($q) use ($request) {
-                $q->where('code', $request->ranking_provider);
-            });
+            if ($request->ranking_provider === 'no_qs') {
+                // Filter universities without QS rankings
+                $query->whereDoesntHave('rankings', function($q) {
+                    $q->whereHas('provider', function($providerQuery) {
+                        $providerQuery->where('code', 'qs');
+                    });
+                });
+            } else {
+                $query->whereHas('rankings.provider', function($q) use ($request) {
+                    $q->where('code', $request->ranking_provider);
+                });
+            }
         }
 
         // Sorting
@@ -883,6 +901,220 @@ PROMPT;
         }
 
         return !empty($sanitized) ? $sanitized : null;
+    }
+
+    /**
+     * Export filtered universities to CSV.
+     */
+    public function export(Request $request)
+    {
+        set_time_limit(300); // 5 minutes
+        ini_set('memory_limit', '512M');
+
+        // Build the same query as index
+        $query = University::with(['rankings.provider']);
+
+        // Apply the same filters as index
+        if ($request->filled('search')) {
+            $query->search($request->search);
+        }
+
+        if ($request->filled('region')) {
+            $regionCountries = get_countries_by_region($request->region);
+            $query->whereIn('country', $regionCountries);
+        }
+
+        if ($request->filled('country')) {
+            $query->where('country', $request->country);
+        }
+
+        if ($request->filled('type')) {
+            $query->where('type', $request->type);
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        // Filter by ranking provider
+        if ($request->filled('ranking_provider')) {
+            if ($request->ranking_provider === 'no_qs') {
+                // Filter universities without QS rankings
+                $query->whereDoesntHave('rankings', function($q) {
+                    $q->whereHas('provider', function($providerQuery) {
+                        $providerQuery->where('code', 'qs');
+                    });
+                });
+            } else {
+                $query->whereHas('rankings.provider', function($q) use ($request) {
+                    $q->where('code', $request->ranking_provider);
+                });
+            }
+        }
+
+        // Include deleted if requested
+        if ($request->boolean('include_deleted')) {
+            $query->withTrashed();
+        }
+
+        // Sorting
+        $sortField = $request->get('sort', 'name');
+        $sortDirection = $request->get('direction', 'asc');
+        $query->orderBy($sortField, $sortDirection);
+
+        // Get all universities
+        $universities = $query->get();
+
+        $filename = 'universities_export_' . date('Y-m-d_His') . '.csv';
+        
+        $headers = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ];
+
+        $callback = function () use ($universities) {
+            $file = fopen('php://output', 'w');
+            
+            // Build header row (same as import template)
+            $headers = [
+                // Basic Info
+                'name', 'country', 'city', 'established_year', 'website_url', 'type', 'status',
+                // Statistics
+                'total_students', 'total_faculty', 'international_students_count', 'international_faculty_count',
+                // Additional
+                'research_output', 'subject_strengths', 'affiliations', 'accreditations', 'description', 'notes',
+                // Metadata
+                'data_source', 'logo_url',
+                // QS Rankings - Basic
+                'qs_year', 'qs_world_ranking', 'qs_regional_ranking', 'qs_previous_rank', 'qs_overall_score',
+                // QS Rankings - Metadata
+                'qs_region', 'qs_size', 'qs_focus',
+                // QS Rankings - Scores
+                'qs_academic_reputation', 'qs_employer_reputation', 'qs_faculty_student_ratio',
+                'qs_citations_per_faculty', 'qs_international_faculty_ratio', 'qs_international_student_ratio',
+                'qs_international_research_network', 'qs_employment_outcomes', 'qs_sustainability',
+                'qs_isd_score',
+                // QS Rankings - Individual Metric Ranks
+                'qs_academic_reputation_rank', 'qs_employer_reputation_rank', 'qs_faculty_student_ratio_rank',
+                'qs_citations_per_faculty_rank', 'qs_international_faculty_ratio_rank', 'qs_international_student_ratio_rank',
+                'qs_international_research_network_rank', 'qs_employment_outcomes_rank', 'qs_sustainability_rank',
+                'qs_isd_rank',
+                // THE Rankings
+                'the_year', 'the_world_ranking', 'the_regional_ranking', 'the_overall_score',
+                'the_teaching', 'the_research', 'the_citations', 'the_industry_income', 'the_international_outlook',
+                // ARWU Rankings
+                'arwu_year', 'arwu_world_ranking', 'arwu_regional_ranking', 'arwu_overall_score',
+                'arwu_alumni', 'arwu_award', 'arwu_hici', 'arwu_ns', 'arwu_pub', 'arwu_pcp',
+            ];
+            
+            fputcsv($file, $headers);
+            
+            // Export each university
+            foreach ($universities as $university) {
+                // Get latest ranking for each provider
+                $qsRanking = $university->rankings->filter(function($ranking) {
+                    return $ranking->provider->code === 'qs';
+                })->sortByDesc('year')->first();
+                
+                $theRanking = $university->rankings->filter(function($ranking) {
+                    return $ranking->provider->code === 'the';
+                })->sortByDesc('year')->first();
+                
+                $arwuRanking = $university->rankings->filter(function($ranking) {
+                    return $ranking->provider->code === 'arwu';
+                })->sortByDesc('year')->first();
+                
+                // Get QS metrics
+                $qsMetrics = $qsRanking ? ($qsRanking->metrics_data ?? []) : [];
+                $theMetrics = $theRanking ? ($theRanking->metrics_data ?? []) : [];
+                $arwuMetrics = $arwuRanking ? ($arwuRanking->metrics_data ?? []) : [];
+                
+                $row = [
+                    // Basic Info
+                    $university->name,
+                    $university->country,
+                    $university->city,
+                    $university->established_year,
+                    $university->website_url,
+                    $university->type,
+                    $university->status,
+                    // Statistics
+                    $university->total_students,
+                    $university->total_faculty,
+                    $university->international_students_count,
+                    $university->international_faculty_count,
+                    // Additional
+                    $university->research_output,
+                    $university->subject_strengths,
+                    $university->affiliations,
+                    $university->accreditations,
+                    $university->description,
+                    $university->notes,
+                    // Metadata
+                    $university->data_source,
+                    $university->logo_url,
+                    // QS Rankings - Basic
+                    $qsRanking?->year ?? '',
+                    $qsRanking?->world_ranking ?? '',
+                    $qsRanking?->regional_ranking ?? '',
+                    $qsMetrics['previous_rank'] ?? '',
+                    $qsRanking?->overall_score ?? '',
+                    // QS Rankings - Metadata
+                    $qsMetrics['region'] ?? '',
+                    $qsMetrics['size'] ?? '',
+                    $qsMetrics['focus'] ?? '',
+                    // QS Rankings - Scores
+                    $qsMetrics['academic_reputation'] ?? '',
+                    $qsMetrics['employer_reputation'] ?? '',
+                    $qsMetrics['faculty_student_ratio'] ?? '',
+                    $qsMetrics['citations_per_faculty'] ?? '',
+                    $qsMetrics['international_faculty_ratio'] ?? '',
+                    $qsMetrics['international_student_ratio'] ?? '',
+                    $qsMetrics['international_research_network'] ?? '',
+                    $qsMetrics['employment_outcomes'] ?? '',
+                    $qsMetrics['sustainability'] ?? '',
+                    $qsMetrics['isd_score'] ?? '',
+                    // QS Rankings - Individual Metric Ranks
+                    $qsMetrics['academic_reputation_rank'] ?? '',
+                    $qsMetrics['employer_reputation_rank'] ?? '',
+                    $qsMetrics['faculty_student_ratio_rank'] ?? '',
+                    $qsMetrics['citations_per_faculty_rank'] ?? '',
+                    $qsMetrics['international_faculty_ratio_rank'] ?? '',
+                    $qsMetrics['international_student_ratio_rank'] ?? '',
+                    $qsMetrics['international_research_network_rank'] ?? '',
+                    $qsMetrics['employment_outcomes_rank'] ?? '',
+                    $qsMetrics['sustainability_rank'] ?? '',
+                    $qsMetrics['isd_rank'] ?? '',
+                    // THE Rankings
+                    $theRanking?->year ?? '',
+                    $theRanking?->world_ranking ?? '',
+                    $theRanking?->regional_ranking ?? '',
+                    $theRanking?->overall_score ?? '',
+                    $theMetrics['teaching'] ?? '',
+                    $theMetrics['research'] ?? '',
+                    $theMetrics['citations'] ?? '',
+                    $theMetrics['industry_income'] ?? '',
+                    $theMetrics['international_outlook'] ?? '',
+                    // ARWU Rankings
+                    $arwuRanking?->year ?? '',
+                    $arwuRanking?->world_ranking ?? '',
+                    $arwuRanking?->regional_ranking ?? '',
+                    $arwuRanking?->overall_score ?? '',
+                    $arwuMetrics['alumni'] ?? '',
+                    $arwuMetrics['award'] ?? '',
+                    $arwuMetrics['hici'] ?? '',
+                    $arwuMetrics['ns'] ?? '',
+                    $arwuMetrics['pub'] ?? '',
+                    $arwuMetrics['pcp'] ?? '',
+                ];
+                
+                fputcsv($file, $row);
+            }
+            
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
     }
 
     /**
