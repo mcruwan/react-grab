@@ -33,6 +33,11 @@ Route::middleware('auth')->group(function () {
     Route::post('universities/ai-lookup', [UniversityController::class, 'aiLookup'])->name('universities.ai-lookup');
     Route::post('universities/ai-lookup-qs', [UniversityController::class, 'aiLookupQs'])->name('universities.ai-lookup-qs');
     
+    // University Duplicates Management
+    Route::get('universities-duplicates', [UniversityController::class, 'duplicates'])->name('universities.duplicates');
+    Route::post('universities-duplicates/find', [UniversityController::class, 'findDuplicates'])->name('universities.duplicates.find');
+    Route::post('universities-merge', [UniversityController::class, 'merge'])->name('universities.merge');
+    
     // University Import
     Route::get('universities-import', [UniversityImportController::class, 'showImport'])->name('universities.import');
     Route::match(['get', 'post'], 'universities-import/preview', [UniversityImportController::class, 'preview'])->name('universities.import.preview');

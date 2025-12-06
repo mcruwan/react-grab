@@ -6,6 +6,7 @@ use App\Models\University;
 use App\Models\AppSetting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
@@ -386,7 +387,7 @@ class UniversityController extends Controller
                 'id' => $university->id,
                 'name' => $university->name,
                 'city' => $university->city,
-                'country' => $university->country,
+                'country' => $university->country ? (academic_options('countries')[$university->country] ?? $university->country) : null,
                 'type' => $university->type,
                 'status' => $university->status,
                 'established_year' => $university->established_year,
@@ -1115,6 +1116,218 @@ PROMPT;
         };
 
         return response()->stream($callback, 200, $headers);
+    }
+
+    /**
+     * Display the duplicates finder page.
+     */
+    public function duplicates()
+    {
+        // Check permission - Managers cannot access
+        if (auth()->user()->isManager()) {
+            return redirect()->route('universities.index')
+                ->with('error', 'You do not have permission to manage duplicates.');
+        }
+
+        return view('universities.duplicates');
+    }
+
+    /**
+     * Find potential duplicate universities via AJAX.
+     */
+    public function findDuplicates(Request $request)
+    {
+        $threshold = $request->get('threshold', 80); // Similarity threshold percentage
+        
+        $universities = University::withCount('academics')
+            ->with(['rankings.provider'])
+            ->orderBy('name')
+            ->get();
+        
+        $duplicateGroups = [];
+        $processed = []; // Track which universities have been grouped
+        
+        foreach ($universities as $i => $uni1) {
+            if (in_array($uni1->id, $processed)) continue;
+            
+            $group = [$uni1];
+            $normalizedName1 = $this->normalizeName($uni1->name);
+            
+            foreach ($universities as $j => $uni2) {
+                if ($i >= $j || in_array($uni2->id, $processed)) continue;
+                
+                $normalizedName2 = $this->normalizeName($uni2->name);
+                
+                // Calculate similarity
+                similar_text($normalizedName1, $normalizedName2, $percent);
+                
+                if ($percent >= $threshold) {
+                    $group[] = $uni2;
+                    $processed[] = $uni2->id;
+                }
+            }
+            
+            if (count($group) > 1) {
+                $duplicateGroups[] = $group;
+                $processed[] = $uni1->id;
+            }
+        }
+        
+        // Format for JSON response
+        $formattedGroups = [];
+        foreach ($duplicateGroups as $group) {
+            $formattedGroups[] = collect($group)->map(function($uni) {
+                return [
+                    'id' => $uni->id,
+                    'name' => $uni->name,
+                    'country' => $uni->country,
+                    'city' => $uni->city,
+                    'status' => $uni->status,
+                    'academics_count' => $uni->academics_count,
+                    'rankings' => $uni->rankings->map(function($r) {
+                        return [
+                            'id' => $r->id,
+                            'provider' => $r->provider->code,
+                            'provider_name' => $r->provider->name,
+                            'year' => $r->year,
+                            'world_ranking' => $r->world_ranking,
+                            'overall_score' => $r->overall_score,
+                        ];
+                    }),
+                ];
+            });
+        }
+        
+        return response()->json([
+            'success' => true,
+            'groups' => $formattedGroups,
+            'total_groups' => count($formattedGroups),
+        ]);
+    }
+
+    /**
+     * Normalize university name for comparison.
+     */
+    protected function normalizeName(string $name): string
+    {
+        $name = strtolower($name);
+        // Remove common words that vary between entries
+        $removeWords = ['university', 'of', 'the', 'college', 'institute', 'institution', 'school'];
+        foreach ($removeWords as $word) {
+            $name = preg_replace('/\b' . $word . '\b/', '', $name);
+        }
+        // Remove extra whitespace and special characters
+        $name = preg_replace('/[^a-z0-9]/', '', $name);
+        return trim($name);
+    }
+
+    /**
+     * Merge duplicate universities into primary.
+     */
+    public function merge(Request $request)
+    {
+        // Only Super Admin can merge
+        if (!auth()->user()->isSuperAdmin()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Only Super Admin can merge universities.'
+            ], 403);
+        }
+        
+        $validated = $request->validate([
+            'primary_id' => 'required|exists:universities,id',
+            'duplicate_ids' => 'required|array|min:1',
+            'duplicate_ids.*' => 'exists:universities,id',
+            'ranking_conflicts' => 'nullable|array', // User's choices for conflicts
+        ]);
+        
+        $primaryId = $validated['primary_id'];
+        $duplicateIds = $validated['duplicate_ids'];
+        $rankingConflicts = $validated['ranking_conflicts'] ?? [];
+        
+        // Ensure primary is not in duplicates
+        if (in_array($primaryId, $duplicateIds)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Primary university cannot be in duplicates list.'
+            ], 400);
+        }
+        
+        $primary = University::findOrFail($primaryId);
+        $duplicates = University::whereIn('id', $duplicateIds)->get();
+        
+        $mergedAcademics = 0;
+        $mergedRankings = 0;
+        $skippedRankings = 0;
+        
+        DB::beginTransaction();
+        try {
+            foreach ($duplicates as $duplicate) {
+                // 1. Transfer all academics
+                $academicsCount = $duplicate->academics()->count();
+                $duplicate->academics()->update(['university_id' => $primaryId]);
+                $mergedAcademics += $academicsCount;
+                
+                // 2. Handle rankings
+                foreach ($duplicate->rankings as $dupRanking) {
+                    // Check if primary has same provider+year
+                    $existingRanking = $primary->rankings()
+                        ->where('ranking_provider_id', $dupRanking->ranking_provider_id)
+                        ->where('year', $dupRanking->year)
+                        ->first();
+                    
+                    if (!$existingRanking) {
+                        // No conflict - transfer ranking
+                        $dupRanking->update(['university_id' => $primaryId]);
+                        $mergedRankings++;
+                    } else {
+                        // Conflict exists - check user's choice
+                        $conflictKey = "{$duplicate->id}_{$dupRanking->id}";
+                        $choice = $rankingConflicts[$conflictKey] ?? 'skip';
+                        
+                        if ($choice === 'use_duplicate') {
+                            // Replace primary's ranking with duplicate's
+                            $existingRanking->delete();
+                            $dupRanking->update(['university_id' => $primaryId]);
+                            $mergedRankings++;
+                        } else {
+                            // Skip (keep primary's ranking)
+                            $dupRanking->delete();
+                            $skippedRankings++;
+                        }
+                    }
+                }
+                
+                // 3. Soft delete the duplicate
+                $duplicate->delete();
+            }
+            
+            DB::commit();
+            
+            // Clear relevant caches
+            Cache::forget('university_countries');
+            Cache::forget('universities_active_count');
+            Cache::forget('universities_with_academics_count');
+            
+            return response()->json([
+                'success' => true,
+                'message' => 'Universities merged successfully.',
+                'stats' => [
+                    'academics_transferred' => $mergedAcademics,
+                    'rankings_transferred' => $mergedRankings,
+                    'rankings_skipped' => $skippedRankings,
+                    'duplicates_removed' => count($duplicates),
+                ]
+            ]);
+            
+        } catch (\Exception $e) {
+            DB::rollBack();
+            \Log::error('University merge failed: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Merge failed: ' . $e->getMessage()
+            ], 500);
+        }
     }
 
     /**

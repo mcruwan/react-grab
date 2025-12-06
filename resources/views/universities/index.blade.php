@@ -18,7 +18,7 @@ function universityListData() {
                 'id' => $u->id,
                 'name' => $u->name,
                 'city' => $u->city,
-                'country' => $u->country,
+                'country' => $u->country ? (academic_options('countries')[$u->country] ?? $u->country) : null,
                 'type' => $u->type,
                 'status' => $u->status,
                 'established_year' => $u->established_year,
@@ -118,24 +118,11 @@ function universityListData() {
     <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm mb-6 sticky top-0 z-50">
         <div @click="showFilters = !showFilters" class="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors gap-4 bg-white dark:bg-gray-800">
             <div class="flex items-center gap-4 flex-1 min-w-0">
-                <h1 class="text-2xl font-bold text-gray-900 dark:text-white whitespace-nowrap">Universities</h1>
-                <span class="text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap">
-                    Showing <span class="font-semibold" x-text="pagination.from"></span> to <span class="font-semibold" x-text="pagination.to"></span> of <span class="font-semibold" x-text="pagination.total"></span>
-                </span>
-                <!-- Data Cards -->
-                <div class="flex items-center gap-2 ml-4 pl-4 border-l border-gray-300 dark:border-gray-600">
-                    <div class="px-2.5 py-1 bg-gray-50 dark:bg-gray-700 rounded-md border border-gray-200 dark:border-gray-600">
-                        <div class="text-[10px] text-gray-600 dark:text-gray-400 font-medium">Active</div>
-                        <div class="text-xs font-bold text-gray-900 dark:text-white">{{ $activeUniversitiesCount }}</div>
-                    </div>
-                    <div class="px-2.5 py-1 bg-gray-50 dark:bg-gray-700 rounded-md border border-gray-200 dark:border-gray-600">
-                        <div class="text-[10px] text-gray-600 dark:text-gray-400 font-medium">QS Ranked</div>
-                        <div class="text-xs font-bold text-gray-900 dark:text-white">{{ $qsRankedUniversitiesCount }}</div>
-                    </div>
-                    <div class="px-2.5 py-1 bg-gray-50 dark:bg-gray-700 rounded-md border border-gray-200 dark:border-gray-600">
-                        <div class="text-[10px] text-gray-600 dark:text-gray-400 font-medium">With Academics</div>
-                        <div class="text-xs font-bold text-gray-900 dark:text-white">{{ $universitiesWithAcademicsCount }}</div>
-                    </div>
+                <div class="flex flex-col">
+                    <h1 class="text-2xl font-bold text-gray-900 dark:text-white whitespace-nowrap">Universities</h1>
+                    <span class="text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap mt-0.5">
+                        Showing <span class="font-semibold" x-text="pagination.from"></span> to <span class="font-semibold" x-text="pagination.to"></span> of <span class="font-semibold" x-text="pagination.total"></span>
+                    </span>
                 </div>
             </div>
             <div class="flex items-center gap-3 flex-shrink-0">
@@ -161,7 +148,6 @@ function universityListData() {
                         @endif
                     @endforeach
                     
-                    <label for="per_page" class="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">Show:</label>
                     <select name="per_page" id="per_page" 
                             onchange="this.form.submit()"
                             class="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
@@ -171,9 +157,14 @@ function universityListData() {
                         <option value="100" {{ request('per_page', 25) == 100 ? 'selected' : '' }}>100</option>
                         <option value="200" {{ request('per_page', 25) == 200 ? 'selected' : '' }}>200</option>
                     </select>
-                    <span class="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">entries</span>
                 </form>
                 @if(!auth()->user()->isManager())
+                    <a href="{{ route('universities.duplicates') }}" @click.stop class="bg-amber-600 hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm whitespace-nowrap inline-flex items-center">
+                        <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                        </svg>
+                        Find Duplicates
+                    </a>
                     <a href="{{ route('universities.export', request()->all()) }}" @click.stop class="bg-gray-600 hover:bg-gray-700 dark:bg-gray-500 dark:hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm whitespace-nowrap inline-flex items-center">
                         <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
@@ -272,36 +263,59 @@ function universityListData() {
 
     <!-- Instant Search Bar -->
     <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm mb-4 p-4">
-        <div class="flex items-center gap-3">
-            <div class="flex-1 relative">
-                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <svg class="h-5 w-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                    </svg>
+        <div class="grid grid-cols-5 gap-4">
+            <!-- Left Column: Search (60%) -->
+            <div class="col-span-3">
+                <div class="flex items-center gap-3">
+                    <div class="flex-1 relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <svg class="h-5 w-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                            </svg>
+                        </div>
+                        <input type="text" 
+                               x-model="searchQuery"
+                               placeholder="Search universities by name, city, or country..." 
+                               class="w-full pl-10 pr-10 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
+                        <div x-show="loading" class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                            <svg class="animate-spin h-5 w-5 text-blue-500" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    
+                    <button x-show="searchQuery" 
+                            @click="clearSearch()"
+                            class="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-lg text-sm font-medium transition-colors flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                        Clear
+                    </button>
                 </div>
-                <input type="text" 
-                       x-model="searchQuery"
-                       placeholder="Search universities by name, city, or country..." 
-                       class="w-full pl-10 pr-10 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
-                <div x-show="loading" class="absolute inset-y-0 right-0 pr-3 flex items-center">
-                    <svg class="animate-spin h-5 w-5 text-blue-500" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
+                <div x-show="searchQuery" class="mt-2 text-sm text-gray-600 dark:text-gray-400">
+                    Showing <span class="font-semibold" x-text="pagination.from || 0"></span> to <span class="font-semibold" x-text="pagination.to || 0"></span> of <span class="font-semibold" x-text="pagination.total"></span> results
                 </div>
             </div>
             
-            <button x-show="searchQuery" 
-                    @click="clearSearch()"
-                    class="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-lg text-sm font-medium transition-colors flex items-center gap-2">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                </svg>
-                Clear
-            </button>
-        </div>
-        <div x-show="searchQuery" class="mt-2 text-sm text-gray-600 dark:text-gray-400">
-            Showing <span class="font-semibold" x-text="pagination.from || 0"></span> to <span class="font-semibold" x-text="pagination.to || 0"></span> of <span class="font-semibold" x-text="pagination.total"></span> results
+            <!-- Right Column: Analytics Cards (40%) -->
+            <div class="col-span-2 pl-4 border-l border-gray-300 dark:border-gray-600 flex items-center">
+                <div class="flex items-center gap-2 w-full">
+                    <div class="px-2.5 py-1 bg-gray-50 dark:bg-gray-700 rounded-md border border-gray-200 dark:border-gray-600">
+                        <div class="text-[10px] text-gray-600 dark:text-gray-400 font-medium">Active</div>
+                        <div class="text-xs font-bold text-gray-900 dark:text-white">{{ $activeUniversitiesCount }}</div>
+                    </div>
+                    <div class="px-2.5 py-1 bg-gray-50 dark:bg-gray-700 rounded-md border border-gray-200 dark:border-gray-600">
+                        <div class="text-[10px] text-gray-600 dark:text-gray-400 font-medium">QS Ranked</div>
+                        <div class="text-xs font-bold text-gray-900 dark:text-white">{{ $qsRankedUniversitiesCount }}</div>
+                    </div>
+                    <div class="px-2.5 py-1 bg-gray-50 dark:bg-gray-700 rounded-md border border-gray-200 dark:border-gray-600">
+                        <div class="text-[10px] text-gray-600 dark:text-gray-400 font-medium">With Academics</div>
+                        <div class="text-xs font-bold text-gray-900 dark:text-white">{{ $universitiesWithAcademicsCount }}</div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 

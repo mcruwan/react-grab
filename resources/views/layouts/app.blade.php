@@ -161,32 +161,88 @@
             <div class="h-full bg-blue-600 dark:bg-blue-400 shadow-sm" style="width: 0%; transition: width 0.3s ease;"></div>
         </div>
 
+        <!-- Floating Notifications -->
+        <div x-data="notificationManager()" 
+             x-init="init()" 
+             class="fixed bottom-4 right-4 z-50 space-y-2 w-full max-w-md">
+            <!-- Success Notification -->
+            <template x-if="notifications.success">
+                <div x-show="notifications.success" 
+                     x-cloak
+                     x-transition:enter="transition ease-out duration-300"
+                     x-transition:enter-start="opacity-0 translate-y-4"
+                     x-transition:enter-end="opacity-100 translate-y-0"
+                     x-transition:leave="transition ease-in duration-200"
+                     x-transition:leave-start="opacity-100 translate-y-0"
+                     x-transition:leave-end="opacity-0 translate-y-4"
+                     class="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-green-800 dark:text-green-300 px-4 py-3 rounded-lg shadow-lg flex items-center justify-between">
+                    <div class="flex items-center flex-1">
+                        <svg class="w-5 h-5 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <div x-html="notifications.success" class="flex-1"></div>
+                    </div>
+                    <button @click="dismiss('success')" class="ml-3 text-green-600 dark:text-green-400 hover:text-green-800 dark:hover:text-green-200 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+            </template>
+
+            <!-- Error Notification -->
+            <template x-if="notifications.error">
+                <div x-show="notifications.error" 
+                     x-cloak
+                     x-transition:enter="transition ease-out duration-300"
+                     x-transition:enter-start="opacity-0 translate-y-4"
+                     x-transition:enter-end="opacity-100 translate-y-0"
+                     x-transition:leave="transition ease-in duration-200"
+                     x-transition:leave-start="opacity-100 translate-y-0"
+                     x-transition:leave-end="opacity-0 translate-y-4"
+                     class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-300 px-4 py-3 rounded-lg shadow-lg flex items-center justify-between">
+                    <div class="flex items-center flex-1">
+                        <svg class="w-5 h-5 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <div x-text="notifications.error" class="flex-1"></div>
+                    </div>
+                    <button @click="dismiss('error')" class="ml-3 text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-200 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+            </template>
+
+            <!-- Warning Notification -->
+            <template x-if="notifications.warning">
+                <div x-show="notifications.warning" 
+                     x-cloak
+                     x-transition:enter="transition ease-out duration-300"
+                     x-transition:enter-start="opacity-0 translate-y-4"
+                     x-transition:enter-end="opacity-100 translate-y-0"
+                     x-transition:leave="transition ease-in duration-200"
+                     x-transition:leave-start="opacity-100 translate-y-0"
+                     x-transition:leave-end="opacity-0 translate-y-4"
+                     class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 text-yellow-800 dark:text-yellow-300 px-4 py-3 rounded-lg shadow-lg flex items-center justify-between">
+                    <div class="flex items-center flex-1">
+                        <svg class="w-5 h-5 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                        </svg>
+                        <div x-html="notifications.warning" class="flex-1"></div>
+                    </div>
+                    <button @click="dismiss('warning')" class="ml-3 text-yellow-600 dark:text-yellow-400 hover:text-yellow-800 dark:hover:text-yellow-200 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+            </template>
+        </div>
+
         <!-- Page Content -->
         <main class="flex-1 {{ (request()->routeIs('universities.show') || request()->routeIs('universities.edit') || request()->routeIs('universities.edit.rankings') || request()->routeIs('universities.rankings.create') || request()->routeIs('universities.rankings.edit')) ? 'overflow-hidden min-h-0' : '' }}">
-            @if(session('success'))
-                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-                    <div class="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-green-800 dark:text-green-300 px-4 py-3 rounded-lg mb-4">
-                        {!! session('success') !!}
-                    </div>
-                </div>
-            @endif
-
-            @if(session('error'))
-                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-                    <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-300 px-4 py-3 rounded-lg mb-4">
-                        {{ session('error') }}
-                    </div>
-                </div>
-            @endif
-
-            @if(session('warning'))
-                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-                    <div class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 text-yellow-800 dark:text-yellow-300 px-4 py-3 rounded-lg mb-4">
-                        {!! session('warning') !!}
-                    </div>
-                </div>
-            @endif
-
             @yield('content')
         </main>
 
@@ -520,6 +576,61 @@
                 setTimeout(attemptFullscreenRestore, 150);
             });
         })();
+    </script>
+
+    <!-- Session Messages Data -->
+    <script>
+        window.sessionMessages = {
+            success: @json(session('success')),
+            error: @json(session('error')),
+            warning: @json(session('warning'))
+        };
+    </script>
+
+    <!-- Notification Manager Script -->
+    <script>
+        function notificationManager() {
+            return {
+                notifications: {
+                    success: null,
+                    error: null,
+                    warning: null
+                },
+                timers: {
+                    success: null,
+                    error: null,
+                    warning: null
+                },
+                init() {
+                    // Get session messages from window object
+                    if (window.sessionMessages) {
+                        if (window.sessionMessages.success) {
+                            this.show('success', window.sessionMessages.success);
+                        }
+                        if (window.sessionMessages.error) {
+                            this.show('error', window.sessionMessages.error);
+                        }
+                        if (window.sessionMessages.warning) {
+                            this.show('warning', window.sessionMessages.warning);
+                        }
+                    }
+                },
+                show(type, message) {
+                    this.notifications[type] = message;
+                    // Auto-dismiss after 5 seconds
+                    this.timers[type] = setTimeout(() => {
+                        this.dismiss(type);
+                    }, 5000);
+                },
+                dismiss(type) {
+                    if (this.timers[type]) {
+                        clearTimeout(this.timers[type]);
+                        this.timers[type] = null;
+                    }
+                    this.notifications[type] = null;
+                }
+            }
+        }
     </script>
 
     @stack('scripts')

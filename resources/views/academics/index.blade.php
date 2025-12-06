@@ -64,10 +64,12 @@
     <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm mb-6 sticky top-0 z-50">
         <div @click="showFilters = !showFilters" class="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors gap-4 bg-white dark:bg-gray-800">
             <div class="flex items-center gap-4 flex-1 min-w-0">
-                <h1 class="text-2xl font-bold text-gray-900 dark:text-white whitespace-nowrap">Academics</h1>
-                <span class="text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap">
-                    Showing <span class="font-semibold">{{ $academics->firstItem() ?? 0 }}</span> to <span class="font-semibold">{{ $academics->lastItem() ?? 0 }}</span> of <span class="font-semibold">{{ $academics->total() }}</span>
-                </span>
+                <div class="flex flex-col">
+                    <h1 class="text-2xl font-bold text-gray-900 dark:text-white whitespace-nowrap">Academics</h1>
+                    <span class="text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap mt-0.5">
+                        Showing <span class="font-semibold">{{ $academics->firstItem() ?? 0 }}</span> to <span class="font-semibold">{{ $academics->lastItem() ?? 0 }}</span> of <span class="font-semibold">{{ $academics->total() }}</span>
+                    </span>
+                </div>
                 <!-- Data Cards -->
                 <div class="flex items-center gap-2 ml-4 pl-4 border-l border-gray-300 dark:border-gray-600">
                     <div class="px-2.5 py-1 bg-gray-50 dark:bg-gray-700 rounded-md border border-gray-200 dark:border-gray-600">
@@ -107,7 +109,6 @@
                         @endif
                     @endforeach
                     
-                    <label for="per_page" class="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">Show:</label>
                     <select name="per_page" id="per_page" 
                             onchange="this.form.submit()"
                             class="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
@@ -117,7 +118,6 @@
                         <option value="100" {{ request('per_page', 25) == 100 ? 'selected' : '' }}>100</option>
                         <option value="200" {{ request('per_page', 25) == 200 ? 'selected' : '' }}>200</option>
                     </select>
-                    <span class="text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap">entries</span>
                 </form>
                 @if(!auth()->user()->isManager())
                     {{-- AI Generator Modal --}}
