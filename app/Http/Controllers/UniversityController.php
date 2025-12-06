@@ -24,6 +24,11 @@ class UniversityController extends Controller
             $query->search($request->search);
         }
 
+        if ($request->filled('region')) {
+            $regionCountries = get_countries_by_region($request->region);
+            $query->whereIn('country', $regionCountries);
+        }
+
         if ($request->filled('country')) {
             $query->where('country', $request->country);
         }
@@ -93,7 +98,10 @@ class UniversityController extends Controller
             return University::has('academics')->count();
         });
 
-        return view('universities.index', compact('universities', 'countries', 'rankingProviders', 'activeUniversitiesCount', 'qsRankedUniversitiesCount', 'universitiesWithAcademicsCount'));
+        // Get QS regions
+        $regions = get_qs_regions();
+
+        return view('universities.index', compact('universities', 'countries', 'regions', 'rankingProviders', 'activeUniversitiesCount', 'qsRankedUniversitiesCount', 'universitiesWithAcademicsCount'));
     }
 
     /**
@@ -320,6 +328,11 @@ class UniversityController extends Controller
         }
 
         // Apply other filters if present
+        if ($request->filled('region')) {
+            $regionCountries = get_countries_by_region($request->region);
+            $query->whereIn('country', $regionCountries);
+        }
+
         if ($request->filled('country')) {
             $query->where('country', $request->country);
         }

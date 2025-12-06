@@ -56,6 +56,7 @@ function universityListData() {
             const params = new URLSearchParams({
                 search: this.searchQuery,
                 per_page: {{ request('per_page', 25) }},
+                @if(request('region')) region: '{{ request('region') }}', @endif
                 @if(request('country')) country: '{{ request('country') }}', @endif
                 @if(request('type')) type: '{{ request('type') }}', @endif
                 @if(request('status')) status: '{{ request('status') }}', @endif
@@ -188,6 +189,16 @@ function universityListData() {
         
         <form x-show="showFilters" x-transition method="GET" action="{{ route('universities.index') }}" class="p-6">
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">QS Region</label>
+                    <select name="region" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                        <option value="">All Regions</option>
+                        @foreach($regions as $key => $label)
+                            <option value="{{ $key }}" {{ request('region') == $key ? 'selected' : '' }}>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
                 <div>
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Country</label>
                     <select name="country" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
