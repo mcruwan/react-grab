@@ -36,6 +36,13 @@ class UniversityController extends Controller
             $query->where('status', $request->status);
         }
 
+        // Filter by ranking provider
+        if ($request->filled('ranking_provider')) {
+            $query->whereHas('rankings.provider', function($q) use ($request) {
+                $q->where('code', $request->ranking_provider);
+            });
+        }
+
         // NOTE: Ranking filters temporarily disabled - rankings moved to separate table
         // TODO: Implement ranking filters using the university_rankings relationship
         if ($request->filled('ranking_min') || $request->filled('ranking_max')) {
@@ -64,6 +71,11 @@ class UniversityController extends Controller
         $countries = Cache::remember('university_countries', 3600, function() {
             return University::select('country')->distinct()->orderBy('country')->pluck('country');
         });
+        
+        // Get ranking providers that have universities
+        $rankingProviders = Cache::remember('ranking_providers_with_universities', 3600, function() {
+            return \App\Models\RankingProvider::whereHas('rankings')->orderBy('name')->get();
+        });
 
         // Calculate statistics (cached for 5 minutes to reduce database load)
         $activeUniversitiesCount = Cache::remember('universities_active_count', 300, function() {
@@ -81,7 +93,7 @@ class UniversityController extends Controller
             return University::has('academics')->count();
         });
 
-        return view('universities.index', compact('universities', 'countries', 'activeUniversitiesCount', 'qsRankedUniversitiesCount', 'universitiesWithAcademicsCount'));
+        return view('universities.index', compact('universities', 'countries', 'rankingProviders', 'activeUniversitiesCount', 'qsRankedUniversitiesCount', 'universitiesWithAcademicsCount'));
     }
 
     /**
@@ -285,6 +297,87 @@ class UniversityController extends Controller
             });
 
         return response()->json($universities);
+    }
+
+    /**
+     * API endpoint for instant search in the main universities list.
+     */
+    public function instantSearch(Request $request)
+    {
+        $search = $request->get('search', '');
+        $perPage = $request->get('per_page', 25);
+        
+        $query = University::withCount('academics')
+            ->with(['rankings.provider']);
+
+        // Apply search to entire database
+        if (!empty($search)) {
+            $query->where(function($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('city', 'like', "%{$search}%")
+                  ->orWhere('country', 'like', "%{$search}%");
+            });
+        }
+
+        // Apply other filters if present
+        if ($request->filled('country')) {
+            $query->where('country', $request->country);
+        }
+
+        if ($request->filled('type')) {
+            $query->where('type', $request->type);
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        // Filter by ranking provider
+        if ($request->filled('ranking_provider')) {
+            $query->whereHas('rankings.provider', function($q) use ($request) {
+                $q->where('code', $request->ranking_provider);
+            });
+        }
+
+        // Sorting
+        $sortField = $request->get('sort', 'name');
+        $sortDirection = $request->get('direction', 'asc');
+        $query->orderBy($sortField, $sortDirection);
+
+        // Paginate results
+        $universities = $query->paginate($perPage);
+
+        // Transform universities for JSON response
+        $data = $universities->map(function($university) {
+            $rankingProviders = $university->rankings->pluck('provider.code')->unique();
+            
+            return [
+                'id' => $university->id,
+                'name' => $university->name,
+                'city' => $university->city,
+                'country' => $university->country,
+                'type' => $university->type,
+                'status' => $university->status,
+                'established_year' => $university->established_year,
+                'logo_url' => $university->logo_url,
+                'academics_count' => $university->academics_count,
+                'ranking_providers' => [
+                    'qs' => $rankingProviders->contains('qs'),
+                    'the' => $rankingProviders->contains('the'),
+                    'arwu' => $rankingProviders->contains('arwu'),
+                ],
+            ];
+        });
+
+        return response()->json([
+            'data' => $data,
+            'current_page' => $universities->currentPage(),
+            'last_page' => $universities->lastPage(),
+            'per_page' => $universities->perPage(),
+            'total' => $universities->total(),
+            'from' => $universities->firstItem(),
+            'to' => $universities->lastItem(),
+        ]);
     }
 
     /**

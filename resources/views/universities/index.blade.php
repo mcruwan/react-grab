@@ -3,43 +3,123 @@
 @section('title', 'Universities Management')
 
 @section('content')
-<div class="w-full px-4 sm:px-6 lg:px-8 py-4" x-data="{ 
-    showFilters: false,
-    showModal: false,
-    loadingModal: false,
-    universityData: null,
-    
-    openQuickView(universityId) {
-        this.showModal = true;
-        this.loadingModal = true;
-        this.universityData = null;
+<div class="w-full px-4 sm:px-6 lg:px-8 py-4" x-data="universityListData()">
+<script>
+function universityListData() {
+    return {
+        showFilters: false,
+        showModal: false,
+        loadingModal: false,
+        universityData: null,
+        searchQuery: '{{ request('search') }}',
+        universities: {!! json_encode($universities->map(function($u) {
+            $rankingProviders = $u->rankings->pluck('provider.code')->unique();
+            return [
+                'id' => $u->id,
+                'name' => $u->name,
+                'city' => $u->city,
+                'country' => $u->country,
+                'type' => $u->type,
+                'status' => $u->status,
+                'established_year' => $u->established_year,
+                'logo_url' => $u->logo_url,
+                'academics_count' => $u->academics_count,
+                'ranking_providers' => [
+                    'qs' => $rankingProviders->contains('qs'),
+                    'the' => $rankingProviders->contains('the'),
+                    'arwu' => $rankingProviders->contains('arwu'),
+                ],
+            ];
+        })->values()) !!},
+        pagination: {
+            current_page: {{ $universities->currentPage() }},
+            last_page: {{ $universities->lastPage() }},
+            per_page: {{ $universities->perPage() }},
+            total: {{ $universities->total() }},
+            from: {{ $universities->firstItem() ?? 0 }},
+            to: {{ $universities->lastItem() ?? 0 }}
+        },
+        loading: false,
+        searchTimeout: null,
         
-        fetch(`/universities/${universityId}/quick-view`)
-            .then(response => response.json())
-            .then(data => {
-                this.universityData = data.university;
-                this.loadingModal = false;
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                this.loadingModal = false;
-                alert('Failed to load university details');
-                this.showModal = false;
+        init() {
+            this.$watch('searchQuery', value => {
+                clearTimeout(this.searchTimeout);
+                this.searchTimeout = setTimeout(() => {
+                    this.performSearch();
+                }, 300);
             });
-    },
-    
-    closeModal() {
-        this.showModal = false;
-        this.universityData = null;
+        },
+        
+        async performSearch() {
+            this.loading = true;
+            const params = new URLSearchParams({
+                search: this.searchQuery,
+                per_page: {{ request('per_page', 25) }},
+                @if(request('country')) country: '{{ request('country') }}', @endif
+                @if(request('type')) type: '{{ request('type') }}', @endif
+                @if(request('status')) status: '{{ request('status') }}', @endif
+                @if(request('ranking_provider')) ranking_provider: '{{ request('ranking_provider') }}', @endif
+                @if(request('sort')) sort: '{{ request('sort') }}', @endif
+                @if(request('direction')) direction: '{{ request('direction') }}', @endif
+            });
+            
+            try {
+                const response = await fetch(`/api/universities/instant-search?${params}`);
+                const data = await response.json();
+                this.universities = data.data;
+                this.pagination = {
+                    current_page: data.current_page,
+                    last_page: data.last_page,
+                    per_page: data.per_page,
+                    total: data.total,
+                    from: data.from,
+                    to: data.to
+                };
+            } catch (error) {
+                console.error('Search error:', error);
+            } finally {
+                this.loading = false;
+            }
+        },
+        
+        clearSearch() {
+            this.searchQuery = '';
+        },
+        
+        openQuickView(universityId) {
+            this.showModal = true;
+            this.loadingModal = true;
+            this.universityData = null;
+            
+            fetch(`/universities/${universityId}/quick-view`)
+                .then(response => response.json())
+                .then(data => {
+                    this.universityData = data.university;
+                    this.loadingModal = false;
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    this.loadingModal = false;
+                    alert('Failed to load university details');
+                    this.showModal = false;
+                });
+        },
+        
+        closeModal() {
+            this.showModal = false;
+            this.universityData = null;
+        }
     }
-}">
+}
+</script>
     <!-- Combined Header and Filters Bar -->
     <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm mb-6 sticky top-0 z-50">
         <div @click="showFilters = !showFilters" class="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors gap-4 bg-white dark:bg-gray-800">
             <div class="flex items-center gap-4 flex-1 min-w-0">
                 <h1 class="text-2xl font-bold text-gray-900 dark:text-white whitespace-nowrap">Universities</h1>
                 <span class="text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap">
-                    Showing <span class="font-semibold">{{ $universities->firstItem() ?? 0 }}</span> to <span class="font-semibold">{{ $universities->lastItem() ?? 0 }}</span> of <span class="font-semibold">{{ $universities->total() }}</span>
+                    Showing <span class="font-semibold" x-text="pagination.from"></span> to <span class="font-semibold" x-text="pagination.to"></span> of <span class="font-semibold" x-text="pagination.total"></span>
                 </span>
                 <!-- Data Cards -->
                 <div class="flex items-center gap-2 ml-4 pl-4 border-l border-gray-300 dark:border-gray-600">
@@ -109,12 +189,6 @@
         <form x-show="showFilters" x-transition method="GET" action="{{ route('universities.index') }}" class="p-6">
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Search</label>
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="University name..." 
-                        class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
-                </div>
-
-                <div>
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Country</label>
                     <select name="country" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
                         <option value="">All Countries</option>
@@ -145,6 +219,16 @@
                 </div>
 
                 <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Ranking Provider</label>
+                    <select name="ranking_provider" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                        <option value="">All Rankings</option>
+                        @foreach($rankingProviders as $provider)
+                            <option value="{{ $provider->code }}" {{ request('ranking_provider') == $provider->code ? 'selected' : '' }}>{{ $provider->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">QS Ranking Min</label>
                     <input type="number" name="ranking_min" value="{{ request('ranking_min') }}" placeholder="Min" min="1" 
                         class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
@@ -168,6 +252,41 @@
         </form>
     </div>
 
+    <!-- Instant Search Bar -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm mb-4 p-4">
+        <div class="flex items-center gap-3">
+            <div class="flex-1 relative">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <svg class="h-5 w-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                </div>
+                <input type="text" 
+                       x-model="searchQuery"
+                       placeholder="Search universities by name, city, or country..." 
+                       class="w-full pl-10 pr-10 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
+                <div x-show="loading" class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                    <svg class="animate-spin h-5 w-5 text-blue-500" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                </div>
+            </div>
+            
+            <button x-show="searchQuery" 
+                    @click="clearSearch()"
+                    class="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-lg text-sm font-medium transition-colors flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+                Clear
+            </button>
+        </div>
+        <div x-show="searchQuery" class="mt-2 text-sm text-gray-600 dark:text-gray-400">
+            Showing <span class="font-semibold" x-text="pagination.from || 0"></span> to <span class="font-semibold" x-text="pagination.to || 0"></span> of <span class="font-semibold" x-text="pagination.total"></span> results
+        </div>
+    </div>
+
     <!-- Data Table -->
     <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
@@ -184,73 +303,59 @@
                     </tr>
                 </thead>
                 <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                    @forelse($universities as $university)
+                    <template x-for="university in universities" :key="university.id">
                         <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
                             <td class="px-6 py-4">
                                 <div class="flex items-center">
-                                    @if($university->logo_url)
-                                        <img src="{{ $university->logo_url }}" alt="{{ $university->name }}" class="h-10 w-10 rounded object-cover mr-3">
-                                    @else
+                                    <template x-if="university.logo_url">
+                                        <img :src="university.logo_url" :alt="university.name" class="h-10 w-10 rounded object-cover mr-3">
+                                    </template>
+                                    <template x-if="!university.logo_url">
                                         <div class="h-10 w-10 rounded bg-blue-100 dark:bg-blue-900/20 flex items-center justify-center mr-3">
-                                            <span class="text-blue-600 dark:text-blue-400 font-medium text-sm">{{ substr($university->name, 0, 2) }}</span>
+                                            <span class="text-blue-600 dark:text-blue-400 font-medium text-sm" x-text="university.name.substring(0, 2)"></span>
                                         </div>
-                                    @endif
+                                    </template>
                                     <div>
-                                        <a href="{{ route('universities.show', $university) }}" class="text-sm font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
-                                            {{ $university->name }}
-                                        </a>
-                                        @if($university->established_year)
-                                            <div class="text-xs text-gray-500 dark:text-gray-400">Est. {{ $university->established_year }}</div>
-                                        @endif
+                                        <a :href="`/universities/${university.id}`" class="text-sm font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors" x-text="university.name"></a>
+                                        <template x-if="university.established_year">
+                                            <div class="text-xs text-gray-500 dark:text-gray-400" x-text="'Est. ' + university.established_year"></div>
+                                        </template>
                                     </div>
                                 </div>
                             </td>
                             <td class="px-6 py-4">
-                                <div class="text-sm text-gray-900 dark:text-white">{{ $university->city }}</div>
-                                <div class="text-xs text-gray-500 dark:text-gray-400">{{ $university->country }}</div>
+                                <div class="text-sm text-gray-900 dark:text-white" x-text="university.city"></div>
+                                <div class="text-xs text-gray-500 dark:text-gray-400" x-text="university.country"></div>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
-                                {{ $university->type ? str_replace('_', ' ', ucwords($university->type, '_')) : 'N/A' }}
+                                <span x-text="university.type ? university.type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) : 'N/A'"></span>
                             </td>
                             <td class="px-6 py-4">
-                                @php
-                                    $rankingProviders = $university->rankings->pluck('provider.code')->unique();
-                                @endphp
-                                @if($rankingProviders->isNotEmpty())
-                                    <div class="flex flex-wrap gap-1">
-                                        @if($rankingProviders->contains('qs'))
-                                            <span class="px-2 py-0.5 text-xs font-medium rounded bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                                                QS
-                                            </span>
-                                        @endif
-                                        @if($rankingProviders->contains('the'))
-                                            <span class="px-2 py-0.5 text-xs font-medium rounded bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
-                                                THE
-                                            </span>
-                                        @endif
-                                        @if($rankingProviders->contains('arwu'))
-                                            <span class="px-2 py-0.5 text-xs font-medium rounded bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 border border-green-200 dark:border-green-800">
-                                                ARWU
-                                            </span>
-                                        @endif
-                                    </div>
-                                @else
-                                    <span class="text-xs text-gray-400 dark:text-gray-500">No data</span>
-                                @endif
+                                <div class="flex flex-wrap gap-1">
+                                    <template x-if="university.ranking_providers.qs">
+                                        <span class="px-2 py-0.5 text-xs font-medium rounded bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800">QS</span>
+                                    </template>
+                                    <template x-if="university.ranking_providers.the">
+                                        <span class="px-2 py-0.5 text-xs font-medium rounded bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-800">THE</span>
+                                    </template>
+                                    <template x-if="university.ranking_providers.arwu">
+                                        <span class="px-2 py-0.5 text-xs font-medium rounded bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 border border-green-200 dark:border-green-800">ARWU</span>
+                                    </template>
+                                    <template x-if="!university.ranking_providers.qs && !university.ranking_providers.the && !university.ranking_providers.arwu">
+                                        <span class="text-xs text-gray-400 dark:text-gray-500">No data</span>
+                                    </template>
+                                </div>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
-                                {{ $university->academics_count }}
-                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white" x-text="university.academics_count"></td>
                             <td class="px-6 py-4 whitespace-nowrap">
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
-                                    {{ $university->status === 'active' ? 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-300' : 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300' }}">
-                                    {{ ucfirst($university->status) }}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full" 
+                                      :class="university.status === 'active' ? 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-300' : 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300'"
+                                      x-text="university.status.charAt(0).toUpperCase() + university.status.slice(1)">
                                 </span>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                 <div class="flex items-center justify-end gap-2">
-                                    <!-- Quick View Button -->
-                                    <button @click="openQuickView({{ $university->id }})" 
+                                    <button @click="openQuickView(university.id)" 
                                             class="p-2 text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
                                             title="Quick View (Modal)">
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -258,18 +363,15 @@
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
                                         </svg>
                                     </button>
-                                    
-                                    <!-- Full Page View -->
-                                    <a href="{{ route('universities.show', $university) }}" 
+                                    <a :href="`/universities/${university.id}`" 
                                        class="p-2 text-green-600 dark:text-green-400 hover:text-green-900 dark:hover:text-green-300 hover:bg-green-50 dark:hover:bg-green-900/20 rounded-lg transition-colors"
                                        title="Full Page View">
                                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
                                         </svg>
                                     </a>
-                                    
                                     @if(!auth()->user()->isManager())
-                                        <a href="{{ route('universities.edit', $university) }}" 
+                                        <a :href="`/universities/${university.id}/edit`" 
                                            class="p-2 text-indigo-600 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 rounded-lg transition-colors"
                                            title="Edit">
                                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -278,7 +380,7 @@
                                         </a>
                                     @endif
                                     @if(auth()->user()->isSuperAdmin())
-                                        <form action="{{ route('universities.destroy', $university) }}" method="POST" class="inline" onsubmit="return confirm('Are you sure?');">
+                                        <form :action="`/universities/${university.id}`" method="POST" class="inline" onsubmit="return confirm('Are you sure?');">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" 
@@ -293,19 +395,20 @@
                                 </div>
                             </td>
                         </tr>
-                    @empty
+                    </template>
+                    <template x-if="universities.length === 0">
                         <tr>
-                            <td colspan="8" class="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
+                            <td colspan="7" class="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
                                 <div class="text-gray-400 dark:text-gray-500 mb-2">
                                     <svg class="mx-auto h-12 w-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
                                     </svg>
                                 </div>
                                 <p class="text-lg font-medium text-gray-900 dark:text-white">No universities found</p>
-                                <p class="text-sm mt-1 text-gray-600 dark:text-gray-400">Try adjusting your filters or add a new university.</p>
+                                <p class="text-sm mt-1 text-gray-600 dark:text-gray-400">Try adjusting your search or filters.</p>
                             </td>
                         </tr>
-                    @endforelse
+                    </template>
                 </tbody>
             </table>
         </div>

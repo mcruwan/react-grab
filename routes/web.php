@@ -181,6 +181,7 @@ Route::middleware('auth')->group(function () {
 // API Routes (for AJAX)
 Route::middleware('auth')->prefix('api')->group(function () {
     Route::get('universities/search', [UniversityController::class, 'search'])->name('api.universities.search');
+    Route::get('universities/instant-search', [UniversityController::class, 'instantSearch'])->name('api.universities.instant-search');
 });
 
 // Settings API routes (accessible to authenticated users for AI features)
