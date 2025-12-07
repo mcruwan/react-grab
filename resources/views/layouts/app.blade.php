@@ -35,8 +35,8 @@
     <!-- Sentry Frontend Error Tracking -->
     @include('partials.sentry-frontend')
 </head>
-<body class="bg-gray-50 dark:bg-gray-900 font-sans antialiased {{ (request()->routeIs('universities.show') || request()->routeIs('universities.edit') || request()->routeIs('universities.edit.rankings') || request()->routeIs('universities.rankings.create') || request()->routeIs('universities.rankings.edit') || (str_starts_with(Route::currentRouteName() ?? '', 'qs-surveys.') && !request()->routeIs('qs-surveys.index') && !request()->routeIs('qs-surveys.create'))) ? 'h-screen overflow-hidden' : 'h-full' }}">
-    <div class="{{ (request()->routeIs('universities.show') || request()->routeIs('universities.edit') || request()->routeIs('universities.edit.rankings') || request()->routeIs('universities.rankings.create') || request()->routeIs('universities.rankings.edit') || (str_starts_with(Route::currentRouteName() ?? '', 'qs-surveys.') && !request()->routeIs('qs-surveys.index') && !request()->routeIs('qs-surveys.create'))) ? 'h-screen' : 'min-h-screen' }} flex flex-col">
+<body class="bg-gray-50 dark:bg-gray-900 font-sans antialiased {{ (request()->routeIs('universities.show') || request()->routeIs('universities.edit') || request()->routeIs('universities.edit.rankings') || request()->routeIs('universities.rankings.create') || request()->routeIs('universities.rankings.edit') || (str_starts_with(Route::currentRouteName() ?? '', 'qs-surveys.') && !request()->routeIs('qs-surveys.index') && !request()->routeIs('qs-surveys.create') && !str_starts_with(Route::currentRouteName() ?? '', 'qs-surveys.academic.'))) ? 'h-screen overflow-hidden' : 'h-full' }}">
+    <div class="{{ (request()->routeIs('universities.show') || request()->routeIs('universities.edit') || request()->routeIs('universities.edit.rankings') || request()->routeIs('universities.rankings.create') || request()->routeIs('universities.rankings.edit') || (str_starts_with(Route::currentRouteName() ?? '', 'qs-surveys.') && !request()->routeIs('qs-surveys.index') && !request()->routeIs('qs-surveys.create') && !str_starts_with(Route::currentRouteName() ?? '', 'qs-surveys.academic.'))) ? 'h-screen' : 'min-h-screen' }} flex flex-col">
         <!-- Navigation -->
         <nav class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 shadow-sm {{ !in_array(Route::currentRouteName(), ['universities.index', 'academics.index']) && !str_starts_with(Route::currentRouteName() ?? '', 'settings.') ? 'sticky top-0 z-50' : '' }}">
             <div class="w-full px-4 sm:px-6 lg:px-8">
@@ -58,10 +58,6 @@
                                 <div class="px-2 py-1 bg-gray-50 dark:bg-gray-700 rounded-md border border-gray-200 dark:border-gray-600">
                                     <div class="text-[10px] text-gray-600 dark:text-gray-400 font-medium">Academics</div>
                                     <div class="text-xs font-bold text-gray-900 dark:text-white">{{ \App\Models\Academic::count() }}</div>
-                                </div>
-                                <div class="px-2 py-1 bg-gray-50 dark:bg-gray-700 rounded-md border border-gray-200 dark:border-gray-600">
-                                    <div class="text-[10px] text-gray-600 dark:text-gray-400 font-medium">Active</div>
-                                    <div class="text-xs font-bold text-gray-900 dark:text-white">{{ \App\Models\Academic::where('status', 'active')->count() + \App\Models\University::where('status', 'active')->count() }}</div>
                                 </div>
                             </div>
                         @endauth

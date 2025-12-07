@@ -7,6 +7,8 @@ use App\Models\QsSurvey;
 use App\Models\QsSurveyParticipation;
 use App\Models\University;
 use App\Services\SpotlightService;
+use App\Services\SurveyResponseLogger;
+use App\Services\SurveyActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -14,10 +16,17 @@ use Illuminate\Support\Facades\Log;
 class QsSurveyController extends Controller
 {
     protected SpotlightService $spotlightService;
+    protected SurveyResponseLogger $responseLogger;
+    protected SurveyActivityLogger $activityLogger;
 
-    public function __construct(SpotlightService $spotlightService)
-    {
+    public function __construct(
+        SpotlightService $spotlightService,
+        SurveyResponseLogger $responseLogger,
+        SurveyActivityLogger $activityLogger
+    ) {
         $this->spotlightService = $spotlightService;
+        $this->responseLogger = $responseLogger;
+        $this->activityLogger = $activityLogger;
     }
     /**
      * Display a listing of QS surveys.
@@ -70,6 +79,9 @@ class QsSurveyController extends Controller
         ]);
 
         $survey = QsSurvey::create($validated);
+
+        // Log survey creation
+        $this->activityLogger->logSurveyCreated($survey);
 
         return redirect()->route('qs-surveys.index')
             ->with('success', 'Survey created successfully.');
@@ -148,7 +160,20 @@ class QsSurveyController extends Controller
             'description' => 'nullable|string',
         ]);
 
+        // Track changes for logging
+        $changes = [];
+        foreach ($validated as $key => $value) {
+            if ($qsSurvey->$key !== $value) {
+                $changes[$key] = ['old' => $qsSurvey->$key, 'new' => $value];
+            }
+        }
+
         $qsSurvey->update($validated);
+
+        // Log survey update if there were changes
+        if (!empty($changes)) {
+            $this->activityLogger->logSurveyUpdated($qsSurvey, $changes);
+        }
 
         return redirect()->route('qs-surveys.index')
             ->with('success', 'Survey updated successfully.');
@@ -159,6 +184,9 @@ class QsSurveyController extends Controller
      */
     public function destroy(QsSurvey $qsSurvey)
     {
+        // Log before deletion
+        $this->activityLogger->logSurveyDeleted($qsSurvey);
+        
         $qsSurvey->delete();
 
         return redirect()->route('qs-surveys.index')
@@ -240,6 +268,7 @@ class QsSurveyController extends Controller
         ]);
 
         $count = 0;
+        $addedIds = [];
         foreach ($validated['academic_ids'] as $academicId) {
             // Check if already exists
             $exists = QsSurveyParticipation::where([
@@ -257,8 +286,14 @@ class QsSurveyController extends Controller
                     'status' => 'pending',
                     'current_page' => 1,
                 ]);
+                $addedIds[] = $academicId;
                 $count++;
             }
+        }
+
+        // Log participants added
+        if ($count > 0) {
+            $this->activityLogger->logParticipantsAdded($qsSurvey, $count, $addedIds);
         }
 
         return redirect()->route('qs-surveys.show', $qsSurvey)
@@ -274,6 +309,9 @@ class QsSurveyController extends Controller
             abort(404);
         }
 
+        // Log before deletion
+        $this->activityLogger->logParticipantRemoved($qsSurvey, $participation);
+        
         $participation->delete();
 
         return redirect()->back()->with('success', 'Participant removed successfully.');
@@ -292,10 +330,16 @@ class QsSurveyController extends Controller
             'status' => 'required|in:pending,in_progress,completed',
         ]);
 
+        $oldStatus = $participation->status;
         $participation->update(['status' => $validated['status']]);
 
         if ($validated['status'] === 'completed' && !$participation->completed_at) {
             $participation->update(['completed_at' => now()]);
+        }
+
+        // Log status change
+        if ($oldStatus !== $validated['status']) {
+            $this->activityLogger->logParticipantStatusChanged($qsSurvey, $participation, $oldStatus, $validated['status']);
         }
 
         return redirect()->back()->with('success', 'Status updated successfully.');
@@ -338,16 +382,50 @@ class QsSurveyController extends Controller
             'notes' => 'nullable|string|max:1000',
         ]);
 
+        // Check for duplicate URL
+        $existingUrl = \App\Models\ParticipationSurveyUrl::where('url', $validated['url'])->first();
+        if ($existingUrl) {
+            $existingParticipation = $existingUrl->participation;
+            $existingAcademic = $existingParticipation->participant;
+            
+            $errorMessage = 'This URL has already been added to:<br><br>';
+            $errorMessage .= '<strong>Academic:</strong> ' . $existingAcademic->full_name . '<br>';
+            $errorMessage .= '<strong>Email:</strong> ' . $existingAcademic->primary_email . '<br>';
+            $errorMessage .= '<strong>University:</strong> ' . ($existingAcademic->university?->name ?? 'N/A') . '<br>';
+            $errorMessage .= '<strong>Added on:</strong> ' . ($existingUrl->received_at?->format('M d, Y') ?? 'N/A');
+            
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'errors' => [
+                        'url' => [$errorMessage]
+                    ]
+                ], 422);
+            }
+            
+            return redirect()->back()->withErrors(['url' => $errorMessage])->withInput();
+        }
+
         // Get the next sequence number
         $maxSequence = $participation->surveyUrls()->max('sequence') ?? 0;
 
-        $participation->surveyUrls()->create([
+        $surveyUrl = $participation->surveyUrls()->create([
             'url' => $validated['url'],
             'received_at' => $validated['received_at'] ?? now()->toDateString(),
             'status' => $validated['status'] ?? 'active',
             'notes' => $validated['notes'],
             'sequence' => $maxSequence + 1,
         ]);
+
+        // Log URL added
+        $this->activityLogger->logSurveyUrlAdded($qsSurvey, $participation, $surveyUrl);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Survey URL added successfully.',
+            ]);
+        }
 
         return redirect()->back()->with('success', 'Survey URL added successfully.');
     }
@@ -372,7 +450,54 @@ class QsSurveyController extends Controller
             'notes' => 'nullable|string|max:1000',
         ]);
 
+        // Check for duplicate URL (excluding current URL)
+        $existingUrl = \App\Models\ParticipationSurveyUrl::where('url', $validated['url'])
+            ->where('id', '!=', $surveyUrl->id)
+            ->first();
+            
+        if ($existingUrl) {
+            $existingParticipation = $existingUrl->participation;
+            $existingAcademic = $existingParticipation->participant;
+            
+            $errorMessage = 'This URL has already been added to:<br><br>';
+            $errorMessage .= '<strong>Academic:</strong> ' . $existingAcademic->full_name . '<br>';
+            $errorMessage .= '<strong>Email:</strong> ' . $existingAcademic->primary_email . '<br>';
+            $errorMessage .= '<strong>University:</strong> ' . ($existingAcademic->university?->name ?? 'N/A') . '<br>';
+            $errorMessage .= '<strong>Added on:</strong> ' . ($existingUrl->received_at?->format('M d, Y') ?? 'N/A');
+            
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'errors' => [
+                        'url' => [$errorMessage]
+                    ]
+                ], 422);
+            }
+            
+            return redirect()->back()->withErrors(['url' => $errorMessage])->withInput();
+        }
+
+        // Track changes for logging
+        $changes = [];
+        foreach ($validated as $key => $value) {
+            if ($surveyUrl->$key !== $value) {
+                $changes[$key] = ['old' => $surveyUrl->$key, 'new' => $value];
+            }
+        }
+
         $surveyUrl->update($validated);
+
+        // Log URL update if there were changes
+        if (!empty($changes)) {
+            $this->activityLogger->logSurveyUrlUpdated($qsSurvey, $participation, $surveyUrl, $changes);
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Survey URL updated successfully.',
+            ]);
+        }
 
         return redirect()->back()->with('success', 'Survey URL updated successfully.');
     }
@@ -390,6 +515,10 @@ class QsSurveyController extends Controller
             abort(404);
         }
 
+        // Log before deletion
+        $url = $surveyUrl->url;
+        $this->activityLogger->logSurveyUrlDeleted($qsSurvey, $participation, $url);
+        
         $surveyUrl->delete();
 
         return redirect()->back()->with('success', 'Survey URL deleted successfully.');
@@ -418,6 +547,9 @@ class QsSurveyController extends Controller
             $participant = $existingParticipation->participant;
             $participantName = $participant ? ($participant->given_name . ' ' . $participant->family_name) : 'Unknown';
             
+            // Log IP check (already used)
+            $this->activityLogger->logIpCheckPerformed($qsSurvey, $validated['ip_address'], true, $participantName);
+            
             return response()->json([
                 'used' => true,
                 'message' => "This IP address ({$validated['ip_address']}) has already been used for this survey by: {$participantName}",
@@ -425,6 +557,9 @@ class QsSurveyController extends Controller
                 'participation_id' => $existingParticipation->id,
             ]);
         }
+
+        // Log IP check (available)
+        $this->activityLogger->logIpCheckPerformed($qsSurvey, $validated['ip_address'], false);
 
         return response()->json([
             'used' => false,
@@ -488,12 +623,19 @@ class QsSurveyController extends Controller
             'current_page' => 1,
         ]);
 
-        // Update IP address
-        $participation->update(['ip_address' => $ipAddress]);
+        // Capture system audit data
+        $systemData = $this->captureSystemAuditData($request);
+        $systemData['ip_address'] = $ipAddress; // Use provided IP
+        
+        // Update participation with system audit data
+        $participation->update($systemData);
 
         // Start the participation if pending
         if ($participation->isPending()) {
             $participation->start();
+            
+            // Log survey started
+            $this->activityLogger->logSurveyStarted($activeSurvey, $academic, $ipAddress);
         }
 
         return response()->json([
@@ -517,19 +659,30 @@ class QsSurveyController extends Controller
             return redirect()->back()->with('error', 'No active QS Academic Survey available.');
         }
 
+        // Capture system audit data
+        $systemData = $this->captureSystemAuditData(request());
+        
         // Get or create participation
         $participation = QsSurveyParticipation::firstOrCreate([
             'qs_survey_id' => $activeSurvey->id,
             'participant_type' => Academic::class,
             'participant_id' => $academic->id,
-        ], [
+        ], array_merge([
             'status' => 'pending',
             'current_page' => 1,
-        ]);
+        ], $systemData));
+
+        // If participation already exists, update system data
+        if (!$participation->wasRecentlyCreated) {
+            $participation->update($systemData);
+        }
 
         // Start the participation if pending
         if ($participation->isPending()) {
             $participation->start();
+            
+            // Log survey started
+            $this->activityLogger->logSurveyStarted($activeSurvey, $academic);
         }
 
         // Redirect to the current page
@@ -604,6 +757,9 @@ class QsSurveyController extends Controller
 
         if ($participation) {
             $participation->complete();
+            
+            // Log survey completed
+            $this->activityLogger->logSurveyCompleted($activeSurvey, $participation);
         }
 
         return redirect()->route('academics.show', $academic)
@@ -1020,6 +1176,9 @@ class QsSurveyController extends Controller
         // Get existing voting data or initialize
         $votingData = $participation->voting_data ?? [];
 
+        // Collect spotlight university IDs for logging
+        $spotlightIds = [];
+        
         // Save based on voting type
         if ($validated['voting_type'] === 'broad_subject') {
             $votingData['broad_subject_voting'] = [
@@ -1042,14 +1201,40 @@ class QsSurveyController extends Controller
                     $spotlight = \App\Models\SpotlightUniversity::find($data['id']);
                     if ($spotlight) {
                         $spotlight->shown_as = $data['shown_as'];
+                        // Collect spotlight IDs for comprehensive logging
+                        return $spotlight;
                     }
-                    return $spotlight;
+                    return null;
                 })->filter();
                 
                 $this->spotlightService->logSpotlightExposuresForAcademic($spotlights, $academic);
                 
+                // Get spotlight university IDs
+                $spotlightIds = $spotlights->map(function($s) {
+                    return $s->university_id;
+                })->toArray();
+                
                 // Clear from session after logging
                 session()->forget('page4_spotlights');
+            }
+            
+            // Log comprehensive survey response snapshot
+            try {
+                $this->responseLogger->logVotingResponse(
+                    $participation,
+                    $academic,
+                    $validated,
+                    'broad_subject',
+                    $validated['page'],
+                    $spotlightIds
+                );
+            } catch (\Exception $e) {
+                Log::error('Failed to log survey response snapshot', [
+                    'error' => $e->getMessage(),
+                    'academic_id' => $academic->id,
+                    'participation_id' => $participation->id,
+                ]);
+                // Don't fail the request if logging fails
             }
         }
 
@@ -1102,6 +1287,9 @@ class QsSurveyController extends Controller
                 ];
             }
 
+            // Log email search (found in academic)
+            $this->activityLogger->logEmailSearchPerformed($qsSurvey, $email, true, 'academic');
+
             return response()->json([
                 'found' => true,
                 'source' => 'academic',
@@ -1130,6 +1318,9 @@ class QsSurveyController extends Controller
         if ($legacyRecord) {
             $similarUniversities = $legacyRecord->findSimilarUniversities();
 
+            // Log email search (found in legacy)
+            $this->activityLogger->logEmailSearchPerformed($qsSurvey, $email, true, 'legacy');
+
             return response()->json([
                 'found' => true,
                 'source' => 'legacy',
@@ -1155,6 +1346,9 @@ class QsSurveyController extends Controller
         }
 
         // Step 3: Not found
+        // Log email search (not found)
+        $this->activityLogger->logEmailSearchPerformed($qsSurvey, $email, false);
+
         return response()->json([
             'found' => false,
             'source' => 'not_found',
@@ -1180,6 +1374,26 @@ class QsSurveyController extends Controller
             'status' => 'nullable|in:active,broken,expired,used',
             'notes' => 'nullable|string|max:1000',
         ]);
+
+        // Check for duplicate URL
+        $existingUrl = \App\Models\ParticipationSurveyUrl::where('url', $validated['url'])->first();
+        if ($existingUrl) {
+            $existingParticipation = $existingUrl->participation;
+            $existingAcademic = $existingParticipation->participant;
+            
+            $errorMessage = 'This URL has already been added to:<br><br>';
+            $errorMessage .= '<strong>Academic:</strong> ' . $existingAcademic->full_name . '<br>';
+            $errorMessage .= '<strong>Email:</strong> ' . $existingAcademic->primary_email . '<br>';
+            $errorMessage .= '<strong>University:</strong> ' . ($existingAcademic->university?->name ?? 'N/A') . '<br>';
+            $errorMessage .= '<strong>Added on:</strong> ' . ($existingUrl->received_at?->format('M d, Y') ?? 'N/A');
+            
+            return response()->json([
+                'success' => false,
+                'errors' => [
+                    'url' => [$errorMessage]
+                ]
+            ], 422);
+        }
 
         try {
             if ($validated['source'] === 'academic') {
@@ -1359,6 +1573,15 @@ class QsSurveyController extends Controller
                 'sequence' => 1,
             ]);
 
+            // Log legacy data import
+            $this->activityLogger->logLegacyDataImported(
+                $qsSurvey,
+                $legacyRecord->email,
+                $academic->id,
+                $universityCreated,
+                $university?->id
+            );
+
             DB::commit();
 
             return response()->json([
@@ -1384,6 +1607,315 @@ class QsSurveyController extends Controller
             DB::rollBack();
             throw $e;
         }
+    }
+
+    // =========================================================================
+    // SURVEY RESPONSES
+    // =========================================================================
+
+    /**
+     * Display survey responses (completed participations).
+     */
+    public function responses(Request $request, QsSurvey $qsSurvey)
+    {
+        // Build query for participations
+        $query = $qsSurvey->participations()
+            ->with(['participant.university', 'conductedBy', 'responseSnapshots']);
+
+        // Status filter - default to completed if not specified
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        } else {
+            // Default to showing only completed responses
+            $query->where('status', 'completed');
+        }
+
+        // Search filter (name, email, or IP address)
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function($q) use ($search) {
+                // Search by academic name
+                $q->whereHas('participant', function($subQ) use ($search) {
+                    $subQ->where('given_name', 'like', "%{$search}%")
+                         ->orWhere('family_name', 'like', "%{$search}%");
+                })
+                // Search by academic email
+                ->orWhereHas('participant.emails', function($subQ) use ($search) {
+                    $subQ->where('email', 'like', "%{$search}%");
+                })
+                // Search by IP address
+                ->orWhere('ip_address', 'like', "%{$search}%");
+            });
+        }
+
+        // Date range filter
+        if ($request->filled('date_from')) {
+            $query->whereDate('completed_at', '>=', $request->date_from);
+        }
+        if ($request->filled('date_to')) {
+            $query->whereDate('completed_at', '<=', $request->date_to);
+        }
+
+        // Get paginated results
+        $responses = $query->orderBy('completed_at', 'desc')->paginate(20);
+
+        return view('qs-surveys.responses', compact('qsSurvey', 'responses'));
+    }
+
+    /**
+     * Display survey activity log.
+     */
+    public function activityLog(Request $request, QsSurvey $qsSurvey)
+    {
+        // Build query for activity logs
+        $query = \App\Models\SurveyActivityLog::forSurvey($qsSurvey->id)
+            ->with(['user', 'participant']);
+
+        // Filter by action category
+        if ($request->filled('action_category') && $request->action_category !== 'all') {
+            $query->byActionCategory($request->action_category);
+        }
+
+        // Filter by specific action
+        if ($request->filled('action') && $request->action !== 'all') {
+            $query->byAction($request->action);
+        }
+
+        // Filter by user
+        if ($request->filled('user_id') && $request->user_id !== 'all') {
+            $query->byUser($request->user_id);
+        }
+
+        // Filter by participant
+        if ($request->filled('participant_id')) {
+            $query->where('participant_id', $request->participant_id);
+        }
+
+        // Filter by date range
+        if ($request->filled('date_from') || $request->filled('date_to')) {
+            $query->dateRange($request->date_from, $request->date_to);
+        }
+
+        // Search in description/metadata
+        if ($request->filled('search')) {
+            $query->search($request->search);
+        }
+
+        // Get paginated results
+        $logs = $query->orderBy('created_at', 'desc')->paginate(25);
+
+        // Get filter options
+        $users = \App\Models\User::whereIn('id', function($q) use ($qsSurvey) {
+            $q->select('user_id')
+              ->from('survey_activity_logs')
+              ->where('qs_survey_id', $qsSurvey->id)
+              ->whereNotNull('user_id')
+              ->distinct();
+        })->orderBy('name')->get();
+
+        $actionCategories = [
+            'all' => 'All Actions',
+            'survey_management' => 'Survey Management',
+            'participant_management' => 'Participant Management',
+            'url_management' => 'URL Management',
+            'survey_execution' => 'Survey Execution',
+            'email_legacy' => 'Email Search & Legacy Import',
+        ];
+
+        // Get unique actions for this survey
+        $actions = \App\Models\SurveyActivityLog::forSurvey($qsSurvey->id)
+            ->select('action')
+            ->distinct()
+            ->orderBy('action')
+            ->pluck('action', 'action')
+            ->toArray();
+
+        return view('qs-surveys.activity-log', compact(
+            'qsSurvey',
+            'logs',
+            'users',
+            'actionCategories',
+            'actions'
+        ));
+    }
+
+    /**
+     * Get detailed response data for a specific participation (AJAX).
+     */
+    public function getResponseDetails(QsSurvey $qsSurvey, QsSurveyParticipation $participation)
+    {
+        // Verify participation belongs to this survey
+        if ($participation->qs_survey_id !== $qsSurvey->id) {
+            return response()->json(['error' => 'Invalid participation'], 404);
+        }
+
+        // Load all relationships
+        $participation->load([
+            'participant.university',
+            'participant.emails',
+            'conductedBy',
+            'responseSnapshots.universityVotes.university',
+            'responseSnapshots.displayedUniversities.university',
+            'responseSnapshots.socialResponses',
+            'responseSnapshots.submittedBy'
+        ]);
+
+        $academic = $participation->participant;
+
+        // Format overview data
+        $overview = [
+            'academic_name' => $academic->full_name,
+            'academic_email' => $academic->primary_email,
+            'university' => $academic->university?->name,
+            'country' => $academic->country,
+            'completed_at' => $participation->completed_at?->format('M d, Y h:i A'),
+            'started_at' => $participation->started_at?->format('M d, Y h:i A'),
+            'total_duration' => $this->formatDuration($participation->total_duration_seconds),
+            'ip_address' => $participation->ip_address,
+            'device_type' => ucfirst($participation->device_type ?? 'unknown'),
+            'user_agent' => $participation->user_agent,
+            'conducted_by' => $participation->conductedBy?->name ?? 'System',
+            'session_id' => $participation->session_id,
+        ];
+
+        // Format voting data
+        $votes = [
+            'broad_subject' => [],
+            'specific_subject' => [],
+            'business_school' => [],
+        ];
+
+        foreach ($participation->responseSnapshots as $snapshot) {
+            foreach ($snapshot->universityVotes as $vote) {
+                $voteData = [
+                    'university' => $vote->university_name,
+                    'country' => $vote->university_country,
+                    'type' => $vote->vote_type,
+                    'is_spotlight' => $vote->is_spotlight,
+                    'position' => $vote->display_position,
+                ];
+
+                $votes[$vote->vote_category][] = $voteData;
+            }
+        }
+
+        // Format academic profile snapshot
+        $snapshot = $participation->responseSnapshots()->votingPages()->first();
+        $academicProfile = $snapshot?->academic_snapshot ?? [];
+
+        // Format system audit data
+        $systemAudit = [];
+        foreach ($participation->responseSnapshots as $snapshot) {
+            $systemAudit[] = [
+                'page' => $snapshot->page_number,
+                'type' => $snapshot->snapshot_type,
+                'submitted_by' => $snapshot->submittedBy?->name ?? 'System',
+                'submitted_by_type' => ucfirst(str_replace('_', ' ', $snapshot->submitted_by_type ?? 'unknown')),
+                'ip_address' => $snapshot->ip_address,
+                'device_type' => ucfirst($snapshot->device_type ?? 'unknown'),
+                'session_id' => $snapshot->session_id,
+                'created_at' => $snapshot->created_at?->format('M d, Y h:i A'),
+            ];
+        }
+
+        // Format timing data
+        $timing = [
+            'survey_start' => $participation->started_at?->format('M d, Y h:i A'),
+            'survey_completion' => $participation->completed_at?->format('M d, Y h:i A'),
+            'total_duration' => $this->formatDuration($participation->total_duration_seconds),
+            'pages' => [],
+        ];
+
+        foreach ($participation->responseSnapshots as $snapshot) {
+            $timing['pages'][] = [
+                'page_number' => $snapshot->page_number,
+                'snapshot_type' => ucfirst(str_replace('_', ' ', $snapshot->snapshot_type)),
+                'started_at' => $snapshot->page_started_at?->format('h:i A'),
+                'submitted_at' => $snapshot->page_submitted_at?->format('h:i A'),
+                'duration' => $this->formatDuration($snapshot->page_duration_seconds),
+            ];
+        }
+
+        return response()->json([
+            'overview' => $overview,
+            'votes' => $votes,
+            'academic_profile' => $academicProfile,
+            'system_audit' => $systemAudit,
+            'timing' => $timing,
+        ]);
+    }
+
+    /**
+     * Format duration in seconds to HH:MM:SS or human-readable format.
+     */
+    protected function formatDuration(?int $seconds): string
+    {
+        if ($seconds === null) {
+            return 'N/A';
+        }
+
+        $hours = floor($seconds / 3600);
+        $minutes = floor(($seconds % 3600) / 60);
+        $secs = $seconds % 60;
+
+        if ($hours > 0) {
+            return sprintf('%02d:%02d:%02d', $hours, $minutes, $secs);
+        }
+        
+        return sprintf('%02d:%02d', $minutes, $secs);
+    }
+
+    /**
+     * Capture system audit data from the request.
+     *
+     * @param Request $request
+     * @return array
+     */
+    protected function captureSystemAuditData(Request $request): array
+    {
+        return [
+            'conducted_by_user_id' => auth()->id(),
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+            'device_type' => $this->detectDeviceType($request->userAgent()),
+            'session_id' => $request->session()->getId(),
+            'browser_language' => $request->getPreferredLanguage(),
+            'timezone' => config('app.timezone'),
+        ];
+    }
+
+    /**
+     * Detect device type from user agent string.
+     *
+     * @param string|null $userAgent
+     * @return string
+     */
+    protected function detectDeviceType(?string $userAgent): string
+    {
+        if (!$userAgent) {
+            return 'unknown';
+        }
+        
+        $userAgent = strtolower($userAgent);
+        
+        // Check for mobile devices
+        $mobileKeywords = ['mobile', 'android', 'iphone', 'ipod', 'blackberry', 'windows phone'];
+        foreach ($mobileKeywords as $keyword) {
+            if (str_contains($userAgent, $keyword)) {
+                return 'mobile';
+            }
+        }
+        
+        // Check for tablets
+        $tabletKeywords = ['ipad', 'tablet', 'kindle', 'playbook', 'nexus 7', 'nexus 10'];
+        foreach ($tabletKeywords as $keyword) {
+            if (str_contains($userAgent, $keyword)) {
+                return 'tablet';
+            }
+        }
+        
+        // Default to desktop
+        return 'desktop';
     }
 }
 

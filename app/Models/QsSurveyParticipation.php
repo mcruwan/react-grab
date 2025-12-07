@@ -31,6 +31,13 @@ class QsSurveyParticipation extends Model
         'ip_address',
         'started_at',
         'completed_at',
+        'conducted_by_user_id',
+        'user_agent',
+        'device_type',
+        'session_id',
+        'browser_language',
+        'timezone',
+        'total_duration_seconds',
     ];
 
     /**
@@ -44,6 +51,7 @@ class QsSurveyParticipation extends Model
         'started_at' => 'datetime',
         'completed_at' => 'datetime',
         'voting_data' => 'array',
+        'total_duration_seconds' => 'integer',
     ];
 
     /**
@@ -82,6 +90,23 @@ class QsSurveyParticipation extends Model
     {
         return $this->hasMany(ParticipationSurveyUrl::class, 'qs_survey_participation_id')
                     ->orderBy('sequence', 'desc');
+    }
+
+    /**
+     * Get all survey response snapshots for this participation.
+     */
+    public function responseSnapshots(): HasMany
+    {
+        return $this->hasMany(SurveyResponseSnapshot::class, 'qs_survey_participation_id')
+                    ->orderBy('created_at', 'desc');
+    }
+
+    /**
+     * Get the user who conducted/assisted with this survey.
+     */
+    public function conductedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'conducted_by_user_id');
     }
 
     /**
@@ -170,10 +195,19 @@ class QsSurveyParticipation extends Model
      */
     public function complete(): void
     {
+        $completedAt = now();
+        $duration = null;
+        
+        // Calculate total duration if we have a start time
+        if ($this->started_at) {
+            $duration = $this->started_at->diffInSeconds($completedAt);
+        }
+        
         $this->update([
             'status' => 'completed',
-            'completed_at' => now(),
+            'completed_at' => $completedAt,
             'current_page' => self::ACADEMIC_TOTAL_PAGES,
+            'total_duration_seconds' => $duration,
         ]);
     }
 

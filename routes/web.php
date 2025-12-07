@@ -95,6 +95,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/', [QsSurveyController::class, 'store'])->name('store');
         Route::get('/{qsSurvey}', [QsSurveyController::class, 'show'])->name('show');
         Route::get('/{qsSurvey}/overview', [QsSurveyController::class, 'overview'])->name('overview');
+        Route::get('/{qsSurvey}/responses', [QsSurveyController::class, 'responses'])->name('responses');
+        Route::get('/{qsSurvey}/responses/{participation}/details', [QsSurveyController::class, 'getResponseDetails'])->name('responses.details');
+        Route::get('/{qsSurvey}/activity-log', [QsSurveyController::class, 'activityLog'])->name('activity-log');
         Route::get('/{qsSurvey}/check-ip-page', [QsSurveyController::class, 'checkIpPage'])->name('check-ip-page');
         Route::get('/{qsSurvey}/add-link-page', [QsSurveyController::class, 'addLinkPage'])->name('add-link');
         Route::get('/{qsSurvey}/edit', [QsSurveyController::class, 'edit'])->name('edit');

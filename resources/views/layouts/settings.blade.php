@@ -59,10 +59,6 @@
                                     <div class="text-[10px] text-gray-600 dark:text-gray-400 font-medium">Academics</div>
                                     <div class="text-xs font-bold text-gray-900 dark:text-white">{{ \App\Models\Academic::count() }}</div>
                                 </div>
-                                <div class="px-2 py-1 bg-gray-50 dark:bg-gray-700 rounded-md border border-gray-200 dark:border-gray-600">
-                                    <div class="text-[10px] text-gray-600 dark:text-gray-400 font-medium">Active</div>
-                                    <div class="text-xs font-bold text-gray-900 dark:text-white">{{ \App\Models\Academic::where('status', 'active')->count() + \App\Models\University::where('status', 'active')->count() }}</div>
-                                </div>
                             </div>
                         @endauth
                     </div>
