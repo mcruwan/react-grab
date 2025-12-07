@@ -1,52 +1,19 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="w-full px-4 sm:px-6 lg:px-8 py-8">
+<div class="flex h-full overflow-hidden min-h-0">
+    <!-- Left Sidebar Navigation -->
+    @include('qs-surveys.partials.navigation')
+
+    <!-- Main Content Area -->
+    <div class="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-900">
+        <div class="p-8">
     <!-- Header -->
     <div class="mb-6">
-        <nav class="flex mb-4" aria-label="Breadcrumb">
-            <ol class="inline-flex items-center space-x-1 md:space-x-3">
-                <li class="inline-flex items-center">
-                    <a href="{{ route('qs-surveys.index') }}" class="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
-                        QS Surveys
-                    </a>
-                </li>
-                <li>
-                    <div class="flex items-center">
-                        <svg class="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"></path>
-                        </svg>
-                        <a href="{{ route('qs-surveys.show', $qsSurvey) }}" class="ml-1 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
-                            {{ $qsSurvey->name }}
-                        </a>
-                    </div>
-                </li>
-                <li aria-current="page">
-                    <div class="flex items-center">
-                        <svg class="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd"></path>
-                        </svg>
-                        <span class="ml-1 text-gray-700 dark:text-gray-300 font-medium">Add Participants</span>
-                    </div>
-                </li>
-            </ol>
-        </nav>
-
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-                <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Add Participants</h1>
-                <p class="mt-1 text-gray-500 dark:text-gray-400">
-                    Select academics to add to <span class="font-medium">{{ $qsSurvey->name }}</span> ({{ $qsSurvey->year }})
-                </p>
-            </div>
-            <a href="{{ route('qs-surveys.show', $qsSurvey) }}" 
-               class="inline-flex items-center px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
-                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-                </svg>
-                Back to Survey
-            </a>
-        </div>
+        <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Add Participants</h1>
+        <p class="mt-1 text-gray-500 dark:text-gray-400">
+            Select academics to add to <span class="font-medium">{{ $qsSurvey->name }}</span> ({{ $qsSurvey->year }})
+        </p>
     </div>
 
     <form action="{{ route('qs-surveys.participants.store', $qsSurvey) }}" method="POST" x-data="participantSelector()">
@@ -543,4 +510,7 @@ function participantSelector() {
     };
 }
 </script>
+        </div>
+    </div>
+</div>
 @endsection

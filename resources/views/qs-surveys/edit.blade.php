@@ -3,8 +3,14 @@
 @section('title', 'Edit QS Survey')
 
 @section('content')
-<div class="w-full px-4 sm:px-6 lg:px-8 py-8">
-    <div class="max-w-2xl mx-auto">
+<div class="flex h-full overflow-hidden min-h-0">
+    <!-- Left Sidebar Navigation -->
+    @include('qs-surveys.partials.navigation')
+
+    <!-- Main Content Area -->
+    <div class="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-900">
+        <div class="p-8">
+            <div class="max-w-2xl">
         <!-- Header -->
         <div class="mb-8">
             <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Edit QS Survey</h1>
@@ -91,6 +97,8 @@
                 </div>
             </div>
         </form>
+            </div>
+        </div>
     </div>
 </div>
 @endsection

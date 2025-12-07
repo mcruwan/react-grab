@@ -8,6 +8,8 @@ use App\Models\QsSurveyParticipation;
 use App\Models\University;
 use App\Services\SpotlightService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class QsSurveyController extends Controller
 {
@@ -80,7 +82,45 @@ class QsSurveyController extends Controller
     {
         $qsSurvey->load(['participations.participant.university', 'participations.surveyUrls']);
         
-        return view('qs-surveys.show', compact('qsSurvey'));
+        // Get academic IDs that have participations in previous years
+        $academicIdsWithPreviousYears = QsSurveyParticipation::where('participant_type', Academic::class)
+            ->whereHas('survey', function($q) use ($qsSurvey) {
+                $q->where('year', '<', $qsSurvey->year);
+            })
+            ->pluck('participant_id')
+            ->unique();
+        
+        return view('qs-surveys.show', compact('qsSurvey', 'academicIdsWithPreviousYears'));
+    }
+
+    /**
+     * Display survey overview with stats and description.
+     */
+    public function overview(QsSurvey $qsSurvey)
+    {
+        $qsSurvey->load(['participations.surveyUrls']);
+        
+        return view('qs-surveys.overview', compact('qsSurvey'));
+    }
+
+    /**
+     * Show the Check IP page.
+     */
+    public function checkIpPage(QsSurvey $qsSurvey)
+    {
+        $qsSurvey->load(['participations.surveyUrls']);
+        
+        return view('qs-surveys.check-ip', compact('qsSurvey'));
+    }
+
+    /**
+     * Show the Add Survey Link page.
+     */
+    public function addLinkPage(QsSurvey $qsSurvey)
+    {
+        $qsSurvey->load(['participations.surveyUrls']);
+        
+        return view('qs-surveys.add-link', compact('qsSurvey'));
     }
 
     /**
@@ -88,6 +128,8 @@ class QsSurveyController extends Controller
      */
     public function edit(QsSurvey $qsSurvey)
     {
+        $qsSurvey->load(['participations.surveyUrls']);
+        
         return view('qs-surveys.edit', compact('qsSurvey'));
     }
 
@@ -180,6 +222,8 @@ class QsSurveyController extends Controller
             ];
         })->values();
 
+        $qsSurvey->load(['participations.surveyUrls']);
+        
         return view('qs-surveys.participants.add', compact('qsSurvey', 'availableAcademics', 'universities', 'academicsForJs'));
     }
 
@@ -1016,6 +1060,330 @@ class QsSurveyController extends Controller
             'message' => 'Voting data saved successfully',
             'data' => $votingData,
         ]);
+    }
+
+    // =========================================================================
+    // ADD SURVEY LINK BY EMAIL SEARCH
+    // =========================================================================
+
+    /**
+     * Search for an academic by email address.
+     * Checks academic_emails first, then legacy_survey_data.
+     */
+    public function searchByEmail(Request $request, QsSurvey $qsSurvey)
+    {
+        $validated = $request->validate([
+            'email' => 'required|email|max:255',
+        ]);
+
+        $email = strtolower(trim($validated['email']));
+
+        // Step 1: Search in academic_emails table
+        $academicEmail = \App\Models\AcademicEmail::where('email', $email)
+            ->with(['academic.university'])
+            ->first();
+
+        if ($academicEmail && $academicEmail->academic) {
+            $academic = $academicEmail->academic;
+            
+            // Check if this academic already has participation in this survey
+            $existingParticipation = QsSurveyParticipation::where([
+                'qs_survey_id' => $qsSurvey->id,
+                'participant_type' => Academic::class,
+                'participant_id' => $academic->id,
+            ])->first();
+
+            $participationData = null;
+            if ($existingParticipation) {
+                $participationData = [
+                    'id' => $existingParticipation->id,
+                    'status' => $existingParticipation->status,
+                    'url_count' => $existingParticipation->surveyUrls()->count(),
+                ];
+            }
+
+            return response()->json([
+                'found' => true,
+                'source' => 'academic',
+                'academic' => [
+                    'id' => $academic->id,
+                    'given_name' => $academic->given_name,
+                    'family_name' => $academic->family_name,
+                    'full_name' => $academic->full_name,
+                    'email' => $email,
+                    'university_name' => $academic->university?->name,
+                    'university_id' => $academic->university_id,
+                    'department' => $academic->department,
+                    'country' => $academic->country,
+                    'job_title' => $academic->job_title,
+                    'status' => $academic->status,
+                ],
+                'existing_participation' => $participationData,
+            ]);
+        }
+
+        // Step 2: Search in legacy_survey_data table
+        $legacyRecord = \App\Models\LegacySurveyData::where('email', $email)
+            ->where('import_status', 'pending')
+            ->first();
+
+        if ($legacyRecord) {
+            $similarUniversities = $legacyRecord->findSimilarUniversities();
+
+            return response()->json([
+                'found' => true,
+                'source' => 'legacy',
+                'legacy' => [
+                    'id' => $legacyRecord->id,
+                    'given_name' => $legacyRecord->given_name,
+                    'family_name' => $legacyRecord->family_name,
+                    'full_name' => $legacyRecord->full_name,
+                    'email' => $legacyRecord->email,
+                    'university_name' => $legacyRecord->university_name,
+                    'department' => $legacyRecord->department,
+                    'country' => $legacyRecord->country,
+                    'job_title' => $legacyRecord->job_title,
+                ],
+                'similar_universities' => $similarUniversities->map(function ($uni) {
+                    return [
+                        'id' => $uni->id,
+                        'name' => $uni->name,
+                        'country' => $uni->country,
+                    ];
+                })->values()->toArray(),
+            ]);
+        }
+
+        // Step 3: Not found
+        return response()->json([
+            'found' => false,
+            'source' => 'not_found',
+            'message' => 'No academic or legacy record found with this email',
+        ]);
+    }
+
+    /**
+     * Add survey link from email search.
+     * Handles both existing academics and legacy data import.
+     */
+    public function addSurveyLinkFromSearch(Request $request, QsSurvey $qsSurvey)
+    {
+        $validated = $request->validate([
+            'source' => 'required|in:academic,legacy',
+            'academic_id' => 'required_if:source,academic|nullable|exists:academics,id',
+            'legacy_id' => 'required_if:source,legacy|nullable|exists:legacy_survey_data,id',
+            'university_action' => 'required_if:source,legacy|nullable|in:select,create',
+            'university_id' => 'required_if:university_action,select|nullable|exists:universities,id',
+            'university_name' => 'nullable|string|max:255',
+            'url' => 'required|url|max:2048',
+            'received_at' => 'nullable|date',
+            'status' => 'nullable|in:active,broken,expired,used',
+            'notes' => 'nullable|string|max:1000',
+        ]);
+
+        try {
+            if ($validated['source'] === 'academic') {
+                return $this->addUrlToExistingAcademic($qsSurvey, $validated);
+            } else {
+                return $this->importLegacyAndAddUrl($qsSurvey, $validated);
+            }
+        } catch (\Exception $e) {
+            Log::error('Error adding survey link', [
+                'error' => $e->getMessage(),
+                'survey_id' => $qsSurvey->id,
+                'source' => $validated['source'],
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'An error occurred: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Add URL to an existing academic.
+     */
+    protected function addUrlToExistingAcademic(QsSurvey $qsSurvey, array $data)
+    {
+        $academic = Academic::with('university')->findOrFail($data['academic_id']);
+
+        // Find or create participation
+        $participation = QsSurveyParticipation::firstOrCreate([
+            'qs_survey_id' => $qsSurvey->id,
+            'participant_type' => Academic::class,
+            'participant_id' => $academic->id,
+        ], [
+            'status' => 'pending',
+            'current_page' => 1,
+        ]);
+
+        // Get next sequence number
+        $maxSequence = $participation->surveyUrls()->max('sequence') ?? 0;
+
+        // Create survey URL
+        $surveyUrl = $participation->surveyUrls()->create([
+            'url' => $data['url'],
+            'received_at' => $data['received_at'] ?? now()->toDateString(),
+            'status' => $data['status'] ?? 'active',
+            'notes' => $data['notes'] ?? null,
+            'sequence' => $maxSequence + 1,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'source' => 'academic',
+            'message' => 'Survey link added successfully',
+            'academic' => [
+                'id' => $academic->id,
+                'full_name' => $academic->full_name,
+                'email' => $academic->primary_email,
+                'university_name' => $academic->university?->name,
+                'department' => $academic->department,
+                'country' => $academic->country,
+                'job_title' => $academic->job_title,
+            ],
+            'participation_id' => $participation->id,
+            'url_id' => $surveyUrl->id,
+            'legacy_imported' => false,
+            'university_created' => false,
+        ]);
+    }
+
+    /**
+     * Import legacy data and add URL.
+     */
+    protected function importLegacyAndAddUrl(QsSurvey $qsSurvey, array $data)
+    {
+        $legacyRecord = \App\Models\LegacySurveyData::findOrFail($data['legacy_id']);
+
+        // Check if already imported
+        if ($legacyRecord->import_status !== 'pending') {
+            return response()->json([
+                'success' => false,
+                'message' => 'This legacy record has already been imported',
+            ], 422);
+        }
+
+        DB::beginTransaction();
+
+        try {
+            // Handle university
+            $university = null;
+            $universityCreated = false;
+            
+            if ($data['university_action'] === 'select' && !empty($data['university_id'])) {
+                $university = University::find($data['university_id']);
+            } else {
+                // Create new university
+                $universityData = $legacyRecord->mapToUniversityData();
+                if (!empty($data['university_name'])) {
+                    $universityData['name'] = $data['university_name'];
+                }
+                $university = University::create($universityData);
+                $universityCreated = true;
+            }
+
+            // Create academic
+            $academicData = $legacyRecord->mapToAcademicData();
+            if ($university) {
+                $academicData['university_id'] = $university->id;
+            }
+            $academic = Academic::create($academicData);
+
+            // Create email record
+            $academicEmail = null;
+            if ($legacyRecord->email) {
+                $academicEmail = \App\Models\AcademicEmail::create([
+                    'academic_id' => $academic->id,
+                    'email' => $legacyRecord->email,
+                    'status' => 'active',
+                ]);
+            }
+
+            // Get or create QS Academic Survey for 2026 (legacy survey year)
+            $lastYearSurvey = QsSurvey::where('type', 'academic')
+                ->where('year', 2026)
+                ->first();
+
+            if (!$lastYearSurvey) {
+                $lastYearSurvey = QsSurvey::create([
+                    'name' => 'QS AR 2026',
+                    'type' => 'academic',
+                    'year' => 2026,
+                    'status' => 'closed',
+                    'description' => 'Legacy survey data from 2026 (automatically created during data import)',
+                ]);
+                
+                Log::info("Created QS Survey for legacy data", ['survey_id' => $lastYearSurvey->id]);
+            }
+
+            // Create QS Survey Participation record for 2026 survey (showing they participated last year)
+            QsSurveyParticipation::create([
+                'qs_survey_id' => $lastYearSurvey->id,
+                'participant_type' => Academic::class,
+                'participant_id' => $academic->id,
+                'academic_email_id' => $academicEmail?->id,
+                'status' => 'completed',
+                'current_page' => 10,
+                'notes' => 'Legacy data imported from 2026 survey via Add Survey Link feature',
+                'started_at' => now()->subYear(),
+                'completed_at' => now()->subYear(),
+            ]);
+
+            // Update legacy record
+            $legacyRecord->update([
+                'import_status' => 'imported',
+                'imported_to_academic_id' => $academic->id,
+                'imported_at' => now(),
+                'import_notes' => 'Imported via Add Survey Link feature with 2026 survey participation',
+            ]);
+
+            // Create participation for CURRENT survey (the one they're adding the link to)
+            $participation = QsSurveyParticipation::create([
+                'qs_survey_id' => $qsSurvey->id,
+                'participant_type' => Academic::class,
+                'participant_id' => $academic->id,
+                'academic_email_id' => $academicEmail?->id,
+                'status' => 'pending',
+                'current_page' => 1,
+                'notes' => 'Added via email search and legacy import',
+            ]);
+
+            // Create survey URL for current survey
+            $surveyUrl = $participation->surveyUrls()->create([
+                'url' => $data['url'],
+                'received_at' => $data['received_at'] ?? now()->toDateString(),
+                'status' => $data['status'] ?? 'active',
+                'notes' => $data['notes'] ?? null,
+                'sequence' => 1,
+            ]);
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'source' => 'legacy',
+                'message' => 'Academic imported and survey link added successfully. Also added to 2026 survey for historical records.',
+                'academic' => [
+                    'id' => $academic->id,
+                    'full_name' => $academic->full_name,
+                    'email' => $academicEmail?->email ?? $legacyRecord->email,
+                    'university_name' => $university?->name,
+                    'department' => $academic->department,
+                    'country' => $academic->country,
+                    'job_title' => $academic->job_title,
+                ],
+                'participation_id' => $participation->id,
+                'url_id' => $surveyUrl->id,
+                'legacy_imported' => true,
+                'university_created' => $universityCreated,
+            ]);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            throw $e;
+        }
     }
 }
 

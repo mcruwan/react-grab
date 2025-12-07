@@ -94,6 +94,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/create', [QsSurveyController::class, 'create'])->name('create');
         Route::post('/', [QsSurveyController::class, 'store'])->name('store');
         Route::get('/{qsSurvey}', [QsSurveyController::class, 'show'])->name('show');
+        Route::get('/{qsSurvey}/overview', [QsSurveyController::class, 'overview'])->name('overview');
+        Route::get('/{qsSurvey}/check-ip-page', [QsSurveyController::class, 'checkIpPage'])->name('check-ip-page');
+        Route::get('/{qsSurvey}/add-link-page', [QsSurveyController::class, 'addLinkPage'])->name('add-link');
         Route::get('/{qsSurvey}/edit', [QsSurveyController::class, 'edit'])->name('edit');
         Route::put('/{qsSurvey}', [QsSurveyController::class, 'update'])->name('update');
         Route::delete('/{qsSurvey}', [QsSurveyController::class, 'destroy'])->name('destroy');
@@ -120,6 +123,10 @@ Route::middleware('auth')->group(function () {
         
         // IP Address Check API
         Route::post('/{qsSurvey}/check-ip', [QsSurveyController::class, 'checkIpAddress'])->name('check-ip');
+        
+        // Add Survey Link by Email Search
+        Route::post('/{qsSurvey}/search-by-email', [QsSurveyController::class, 'searchByEmail'])->name('search-by-email');
+        Route::post('/{qsSurvey}/add-survey-link', [QsSurveyController::class, 'addSurveyLinkFromSearch'])->name('add-survey-link');
     });
     
     // Settings Management (Super Admin Only)

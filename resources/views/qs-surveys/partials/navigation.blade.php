@@ -1,0 +1,103 @@
+{{-- QS Survey Navigation Sidebar --}}
+<div class="w-64 h-full bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 overflow-y-auto">
+    <div class="p-6">
+        <div class="mb-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-3 text-center shadow-sm">
+            <h2 class="text-base font-bold text-gray-900 dark:text-white mb-1">
+                {{ $qsSurvey->name }}
+            </h2>
+            <div class="flex items-center justify-center gap-2">
+                <span class="text-xs text-gray-500 dark:text-gray-400">{{ ucfirst($qsSurvey->type) }}</span>
+                <span class="text-xs text-gray-400 dark:text-gray-500">•</span>
+                <span class="text-xs text-gray-500 dark:text-gray-400">{{ $qsSurvey->year }}</span>
+            </div>
+        </div>
+        
+        <nav class="space-y-2">
+            {{-- Overview Section --}}
+            <a href="{{ route('qs-surveys.overview', $qsSurvey) }}"
+                class="block px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-700 dark:hover:text-blue-400 transition-colors {{ request()->routeIs('qs-surveys.overview') ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 font-medium' : '' }}">
+                <div class="flex items-center space-x-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                    </svg>
+                    <span>Overview</span>
+                </div>
+            </a>
+
+            {{-- Participations Section --}}
+            <a href="{{ route('qs-surveys.show', $qsSurvey) }}"
+                class="block px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-700 dark:hover:text-blue-400 transition-colors {{ request()->routeIs('qs-surveys.show') ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 font-medium' : '' }}">
+                <div class="flex items-center space-x-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                    </svg>
+                    <span>Participations</span>
+                </div>
+            </a>
+
+            {{-- Add Participants Section --}}
+            <a href="{{ route('qs-surveys.participants.add', $qsSurvey) }}"
+                class="block px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-700 dark:hover:text-blue-400 transition-colors {{ request()->routeIs('qs-surveys.participants.add') ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 font-medium' : '' }}">
+                <div class="flex items-center space-x-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                    </svg>
+                    <span>Add Participants</span>
+                </div>
+            </a>
+
+            {{-- Add Survey Link Section --}}
+            <a href="{{ route('qs-surveys.add-link', $qsSurvey) }}"
+                class="block px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-700 dark:hover:text-blue-400 transition-colors {{ request()->routeIs('qs-surveys.add-link') ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 font-medium' : '' }}">
+                <div class="flex items-center space-x-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+                    </svg>
+                    <span>Add Survey Link</span>
+                </div>
+            </a>
+
+            {{-- Check IP Section --}}
+            <a href="{{ route('qs-surveys.check-ip-page', $qsSurvey) }}"
+                class="block px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-700 dark:hover:text-blue-400 transition-colors {{ request()->routeIs('qs-surveys.check-ip-page') ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 font-medium' : '' }}">
+                <div class="flex items-center space-x-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>
+                    </svg>
+                    <span>Check IP</span>
+                </div>
+            </a>
+
+            {{-- Edit Survey Section --}}
+            <a href="{{ route('qs-surveys.edit', $qsSurvey) }}"
+                class="block px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-700 dark:hover:text-blue-400 transition-colors {{ request()->routeIs('qs-surveys.edit') ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 font-medium' : '' }}">
+                <div class="flex items-center space-x-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                    </svg>
+                    <span>Edit Survey</span>
+                </div>
+            </a>
+        </nav>
+
+        {{-- Statistics --}}
+        <div class="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
+            <div class="space-y-2">
+                <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-2.5 flex items-center justify-between">
+                    <span class="text-xs text-gray-500 dark:text-gray-400">Participants</span>
+                    <span class="text-lg font-bold text-gray-900 dark:text-white">{{ $qsSurvey->participations->count() }}</span>
+                </div>
+                <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-2.5 flex items-center justify-between">
+                    <span class="text-xs text-gray-500 dark:text-gray-400">Survey Links</span>
+                    <span class="text-lg font-bold text-gray-900 dark:text-white">{{ $qsSurvey->participations->sum(fn($p) => $p->surveyUrls->count()) }}</span>
+                </div>
+                <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-2.5 flex items-center justify-between">
+                    <span class="text-xs text-gray-500 dark:text-gray-400">Completed</span>
+                    <span class="text-lg font-bold text-green-600 dark:text-green-400">{{ $qsSurvey->participations->where('status', 'completed')->count() }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+

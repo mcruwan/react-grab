@@ -3,84 +3,17 @@
 @section('title', $qsSurvey->name)
 
 @section('content')
-<div class="w-full px-4 sm:px-6 lg:px-8 py-8" x-data="surveyParticipants()">
-    <!-- Header -->
-    <div class="mb-8 flex justify-between items-start">
-        <div>
-            <h1 class="text-3xl font-bold text-gray-900 dark:text-white">{{ $qsSurvey->name }}</h1>
-            <div class="mt-2 flex items-center gap-3">
-                <span class="px-2 py-1 text-xs font-medium rounded-full 
-                    {{ $qsSurvey->type === 'academic' ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300' : 'bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-300' }}">
-                    {{ ucfirst($qsSurvey->type) }}
-                </span>
-                <span class="px-2 py-1 text-xs font-medium rounded-full 
-                    {{ $qsSurvey->status === 'active' ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300' : '' }}
-                    {{ $qsSurvey->status === 'draft' ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300' : '' }}
-                    {{ $qsSurvey->status === 'closed' ? 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300' : '' }}">
-                    {{ ucfirst($qsSurvey->status) }}
-                </span>
-                <span class="text-sm text-gray-500 dark:text-gray-400">{{ $qsSurvey->year }}</span>
-            </div>
-        </div>
-        <div class="flex gap-3">
-            <!-- Check IP Button -->
-            <button type="button"
-                    @click="openCheckIpModal()"
-                    class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center">
-                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>
-                </svg>
-                Check IP
-            </button>
-            <a href="{{ route('qs-surveys.participants.add', $qsSurvey) }}" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center">
-                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
-                </svg>
-                Add Participants
-            </a>
-            <a href="{{ route('qs-surveys.edit', $qsSurvey) }}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
-                Edit
-            </a>
-            <a href="{{ route('qs-surveys.index') }}" class="bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-600 px-4 py-2 rounded-lg text-sm font-medium transition-colors">
-                Back
-            </a>
-        </div>
-    </div>
+<style>
+    [x-cloak] { display: none !important; }
+</style>
+<div class="flex h-full overflow-hidden min-h-0" x-data="surveyParticipants()">
+    <!-- Left Sidebar Navigation -->
+    @include('qs-surveys.partials.navigation')
 
-    <div class="space-y-6">
-        <!-- Statistics Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-            <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-4">
-                <dt class="text-xs text-gray-500 dark:text-gray-400 mb-1">Total Participants</dt>
-                <dd class="text-2xl font-bold text-gray-900 dark:text-white">{{ $qsSurvey->participations->count() }}</dd>
-            </div>
-            <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-4">
-                <dt class="text-xs text-gray-500 dark:text-gray-400 mb-1">Completed</dt>
-                <dd class="text-2xl font-bold text-green-600 dark:text-green-400">{{ $qsSurvey->participations->where('status', 'completed')->count() }}</dd>
-            </div>
-            <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-4">
-                <dt class="text-xs text-gray-500 dark:text-gray-400 mb-1">In Progress</dt>
-                <dd class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{ $qsSurvey->participations->where('status', 'in_progress')->count() }}</dd>
-            </div>
-            <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-4">
-                <dt class="text-xs text-gray-500 dark:text-gray-400 mb-1">Completion Rate</dt>
-                <dd class="text-2xl font-bold text-gray-900 dark:text-white">{{ $qsSurvey->completion_rate }}%</dd>
-            </div>
-            <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-4">
-                <dt class="text-xs text-gray-500 dark:text-gray-400 mb-1">With Survey URL</dt>
-                <dd class="text-2xl font-bold text-purple-600 dark:text-purple-400">{{ $qsSurvey->participations->filter(fn($p) => $p->surveyUrls->count() > 0)->count() }}</dd>
-            </div>
-        </div>
-
-        <!-- Description -->
-        @if($qsSurvey->description)
-            <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-6">
-                <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-3">Description</h2>
-                <p class="text-gray-600 dark:text-gray-400">{{ $qsSurvey->description }}</p>
-            </div>
-        @endif
-
-        <!-- Participations -->
+    <!-- Main Content Area -->
+    <div class="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-900">
+        <div class="p-8">
+            <!-- Participations -->
         <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
             <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -95,6 +28,16 @@
                             </svg>
                             <input type="text" x-model="search" placeholder="Search participant..." class="pl-9 pr-4 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-full sm:w-64">
                         </div>
+                        
+                        <!-- Year Filter -->
+                        <select 
+                            x-model="yearFilter" 
+                            class="w-full sm:w-auto px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none transition-colors"
+                        >
+                            <option value="all">All Years</option>
+                            <option value="current_only">{{ $qsSurvey->year }} Only</option>
+                            <option value="previous_years">Previous Years</option>
+                        </select>
                         
                         <!-- Status Filter -->
                         <select 
@@ -126,7 +69,6 @@
                     <thead class="bg-gray-50 dark:bg-gray-900">
                         <tr>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Participant</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Subject & Rank</th>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Country</th>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
@@ -154,21 +96,30 @@
                         @foreach($qsSurvey->participations as $participation)
                             @php
                                 $academic = $participation->participant;
-                                $subjectCategories = $academic?->broad_subject_categories ?? [];
-                                $primarySubject = count($subjectCategories) > 0 ? config("academic_options.broad_subject_categories.{$subjectCategories[0]}", $subjectCategories[0]) : null;
-                                $rankLabel = $academic?->academic_rank ? config("academic_options.academic_ranks.{$academic->academic_rank}", $academic->academic_rank) : null;
                                 $countryLabel = $academic?->country ? config("academic_options.countries.{$academic->country}", $academic->country) : null;
+                                
+                                // Check if participant has participations in previous years
+                                $hasPreviousYears = $academic && $academicIdsWithPreviousYears->contains($academic->id);
                             @endphp
                             <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50" 
-                                x-show="matchesFilters('{{ $academic?->full_name ?? 'Unknown' }}', '{{ $academic?->university?->name ?? '' }}', '{{ $participation->status }}', {{ $participation->surveyUrls->count() > 0 ? 'true' : 'false' }})"
+                                x-show="matchesFilters('{{ $academic?->full_name ?? 'Unknown' }}', '{{ $academic?->university?->name ?? '' }}', '{{ $participation->status }}', {{ $participation->surveyUrls->count() > 0 ? 'true' : 'false' }}, {{ $hasPreviousYears ? 'true' : 'false' }})"
                                 data-participant="{{ $academic?->full_name ?? 'Unknown' }}"
                                 data-university="{{ $academic?->university?->name ?? '' }}"
                                 data-status="{{ $participation->status }}"
-                                data-has-url="{{ $participation->surveyUrls->count() > 0 ? '1' : '0' }}">
+                                data-has-url="{{ $participation->surveyUrls->count() > 0 ? '1' : '0' }}"
+                                data-has-previous-years="{{ $hasPreviousYears ? '1' : '0' }}">
                                 <td class="px-4 py-3">
                                     <a href="{{ $academic ? route('academics.show', $academic) : '#' }}" class="group">
-                                        <div class="font-medium text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400">
-                                            {{ $academic?->title ? config("academic_options.titles.{$academic->title}", $academic->title) . ' ' : '' }}{{ $academic?->full_name ?? 'Unknown' }}
+                                        <div class="font-medium text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 flex items-center gap-2">
+                                            <span>{{ $academic?->title ? config("academic_options.titles.{$academic->title}", $academic->title) . ' ' : '' }}{{ $academic?->full_name ?? 'Unknown' }}</span>
+                                            @if($hasPreviousYears)
+                                                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300" title="Participated in previous years">
+                                                    <svg class="w-3 h-3 mr-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                                    </svg>
+                                                    Previous
+                                                </span>
+                                            @endif
                                         </div>
                                         <div class="text-xs text-gray-500 dark:text-gray-400">
                                             {{ $academic?->university?->name ?? '' }}
@@ -179,18 +130,6 @@
                                             </div>
                                         @endif
                                     </a>
-                                </td>
-                                <td class="px-4 py-3">
-                                    @if($primarySubject)
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-300 mb-1">
-                                            {{ Str::limit($primarySubject, 18) }}
-                                        </span>
-                                    @endif
-                                    @if($rankLabel)
-                                        <div class="text-xs text-gray-600 dark:text-gray-400">{{ $rankLabel }}</div>
-                                    @else
-                                        <span class="text-xs text-gray-400">—</span>
-                                    @endif
                                 </td>
                                 <td class="px-4 py-3 whitespace-nowrap">
                                     @if($academic?->university?->country)
@@ -815,172 +754,6 @@
         </div>
     </div>
 
-    <!-- Check IP Modal (Standalone IP Check) -->
-    <div x-show="showCheckIpModal" 
-         x-cloak
-         class="fixed inset-0 z-50 overflow-y-auto"
-         x-transition:enter="transition ease-out duration-300"
-         x-transition:enter-start="opacity-0"
-         x-transition:enter-end="opacity-100"
-         x-transition:leave="transition ease-in duration-200"
-         x-transition:leave-start="opacity-100"
-         x-transition:leave-end="opacity-0">
-        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
-            <!-- Backdrop -->
-            <div class="fixed inset-0 bg-gray-500 dark:bg-gray-900 bg-opacity-75 dark:bg-opacity-75 transition-opacity" @click="closeCheckIpModal()"></div>
-
-            <!-- Modal Content -->
-            <div class="relative bg-white dark:bg-gray-800 rounded-xl shadow-xl transform transition-all sm:max-w-md sm:w-full mx-4"
-                 x-transition:enter="transition ease-out duration-300"
-                 x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                 x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
-                 x-transition:leave="transition ease-in duration-200"
-                 x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
-                 x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                 @click.stop>
-                
-                <!-- Modal Header -->
-                <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-                    <div class="flex items-center justify-between">
-                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white flex items-center">
-                            <svg class="w-5 h-5 mr-2 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                            </svg>
-                            Check IP Address
-                        </h3>
-                        <button type="button" @click="closeCheckIpModal()" class="text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                            </svg>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Modal Body -->
-                <div class="px-6 py-5 space-y-4">
-                    <p class="text-sm text-gray-600 dark:text-gray-400">
-                        Check if an IP address has already been used for this survey.
-                    </p>
-
-                    <!-- IP Address Input -->
-                    <div>
-                        <label for="check_ip_address" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                            IP Address
-                        </label>
-                        <div class="flex gap-2">
-                            <div class="relative flex-1">
-                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                    <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
-                                    </svg>
-                                </div>
-                                <input type="text" 
-                                       id="check_ip_address" 
-                                       x-model="checkIpAddress"
-                                       @input="checkIpError = ''; checkIpResult = null;"
-                                       @keyup.enter="performIpCheck()"
-                                       placeholder="e.g., 192.168.1.100"
-                                       class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
-                            </div>
-                            <!-- Detect IP Button -->
-                            <button type="button" 
-                                    @click="detectCheckIp()"
-                                    :disabled="checkIpDetecting"
-                                    class="px-3 py-2.5 text-sm font-medium text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-900/50 border border-blue-200 dark:border-blue-800 rounded-lg transition-colors whitespace-nowrap flex items-center disabled:opacity-50 disabled:cursor-not-allowed"
-                                    title="Detect current IP address">
-                                <template x-if="checkIpDetecting">
-                                    <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                    </svg>
-                                </template>
-                                <template x-if="!checkIpDetecting">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>
-                                    </svg>
-                                </template>
-                            </button>
-                        </div>
-                        <!-- Error -->
-                        <p x-show="checkIpError" x-text="checkIpError" class="mt-1 text-xs text-red-500"></p>
-                    </div>
-
-                    <!-- Result Display -->
-                    <div x-show="checkIpResult !== null" x-cloak>
-                        <!-- IP is Used -->
-                        <template x-if="checkIpResult && checkIpResult.used">
-                            <div class="bg-yellow-50 dark:bg-yellow-900/30 border border-yellow-200 dark:border-yellow-700 rounded-lg p-4">
-                                <div class="flex">
-                                    <svg class="w-5 h-5 text-yellow-400 flex-shrink-0 mr-3" fill="currentColor" viewBox="0 0 20 20">
-                                        <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
-                                    </svg>
-                                    <div>
-                                        <h4 class="text-sm font-medium text-yellow-800 dark:text-yellow-200">IP Already Used</h4>
-                                        <p class="mt-1 text-sm text-yellow-700 dark:text-yellow-300">
-                                            This IP has been used by: <span class="font-semibold" x-text="checkIpResult?.participant_name || 'Unknown'"></span>
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-                        </template>
-
-                        <!-- IP is Available -->
-                        <template x-if="checkIpResult && !checkIpResult.used">
-                            <div class="bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-700 rounded-lg p-4">
-                                <div class="flex">
-                                    <svg class="w-5 h-5 text-green-400 flex-shrink-0 mr-3" fill="currentColor" viewBox="0 0 20 20">
-                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
-                                    </svg>
-                                    <div>
-                                        <h4 class="text-sm font-medium text-green-800 dark:text-green-200">IP Available</h4>
-                                        <p class="mt-1 text-sm text-green-700 dark:text-green-300">
-                                            This IP address has not been used for this survey yet.
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-                        </template>
-                    </div>
-
-                    <!-- Loading State -->
-                    <div x-show="checkIpChecking" class="flex items-center justify-center py-2">
-                        <svg class="animate-spin h-5 w-5 text-purple-500 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        <span class="text-sm text-gray-600 dark:text-gray-400">Checking IP address...</span>
-                    </div>
-                </div>
-
-                <!-- Modal Footer -->
-                <div class="px-6 py-4 bg-gray-50 dark:bg-gray-900/50 border-t border-gray-200 dark:border-gray-700 rounded-b-xl flex justify-between">
-                    <button type="button" 
-                            @click="closeCheckIpModal()"
-                            class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors">
-                        Close
-                    </button>
-                    <button type="button" 
-                            @click="performIpCheck()"
-                            :disabled="!checkIpAddress || checkIpChecking"
-                            class="px-4 py-2 text-sm font-medium text-white bg-purple-600 hover:bg-purple-700 rounded-lg transition-colors inline-flex items-center disabled:opacity-50 disabled:cursor-not-allowed">
-                        <template x-if="checkIpChecking">
-                            <svg class="animate-spin h-4 w-4 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                            </svg>
-                        </template>
-                        <template x-if="!checkIpChecking">
-                            <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                            </svg>
-                        </template>
-                        Check IP
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <!-- Toast Notification for Copy -->
     <div x-show="showCopyToast" 
          x-cloak
@@ -1002,6 +775,7 @@
 function surveyParticipants() {
     return {
         search: '',
+        yearFilter: 'all',
         statusFilter: 'all',
         urlFilter: 'all',
         showCopyToast: false,
@@ -1028,21 +802,21 @@ function surveyParticipants() {
         ipSubmitting: false,
         ipDetecting: false,
         
-        // Check IP Modal state (standalone check)
-        showCheckIpModal: false,
-        checkIpAddress: '',
-        checkIpError: '',
-        checkIpResult: null,
-        checkIpChecking: false,
-        checkIpDetecting: false,
-        
-        matchesFilters(name, university, status, hasUrl) {
+        matchesFilters(name, university, status, hasUrl, hasPreviousYears) {
             // Search filter
             if (this.search) {
                 const searchLower = this.search.toLowerCase();
                 const nameMatch = name.toLowerCase().includes(searchLower);
                 const universityMatch = university.toLowerCase().includes(searchLower);
                 if (!nameMatch && !universityMatch) return false;
+            }
+            
+            // Year filter
+            if (this.yearFilter === 'current_only' && hasPreviousYears) {
+                return false;
+            }
+            if (this.yearFilter === 'previous_years' && !hasPreviousYears) {
+                return false;
             }
             
             // Status filter
@@ -1254,97 +1028,11 @@ function surveyParticipants() {
             } catch (err) {
                 console.error('Failed to copy:', err);
             }
-        },
-        
-        // Check IP Modal functions
-        openCheckIpModal() {
-            this.checkIpAddress = '';
-            this.checkIpError = '';
-            this.checkIpResult = null;
-            this.checkIpChecking = false;
-            this.checkIpDetecting = false;
-            this.showCheckIpModal = true;
-        },
-        
-        closeCheckIpModal() {
-            this.showCheckIpModal = false;
-            this.checkIpAddress = '';
-            this.checkIpError = '';
-            this.checkIpResult = null;
-        },
-        
-        async detectCheckIp() {
-            this.checkIpDetecting = true;
-            this.checkIpError = '';
-            this.checkIpResult = null;
-            
-            try {
-                const response = await fetch('https://api.ipify.org?format=json');
-                const data = await response.json();
-                
-                if (data.ip) {
-                    this.checkIpAddress = data.ip;
-                } else {
-                    this.checkIpError = 'Could not detect IP address';
-                }
-            } catch (error) {
-                console.error('Error detecting IP:', error);
-                try {
-                    const altResponse = await fetch('https://api.ip.sb/ip');
-                    const ip = await altResponse.text();
-                    if (ip && ip.trim()) {
-                        this.checkIpAddress = ip.trim();
-                    } else {
-                        this.checkIpError = 'Could not detect IP address';
-                    }
-                } catch (altError) {
-                    this.checkIpError = 'Could not detect IP address';
-                }
-            } finally {
-                this.checkIpDetecting = false;
-            }
-        },
-        
-        async performIpCheck() {
-            if (!this.checkIpAddress) {
-                this.checkIpError = 'Please enter an IP address';
-                return;
-            }
-            
-            // Basic IP validation
-            const ipv4Pattern = /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
-            if (!ipv4Pattern.test(this.checkIpAddress)) {
-                this.checkIpError = 'Please enter a valid IP address';
-                return;
-            }
-            
-            this.checkIpChecking = true;
-            this.checkIpError = '';
-            this.checkIpResult = null;
-            
-            try {
-                const response = await fetch('{{ route("qs-surveys.check-ip", $qsSurvey) }}', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                        'Accept': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        ip_address: this.checkIpAddress,
-                    }),
-                });
-                
-                const data = await response.json();
-                this.checkIpResult = data;
-            } catch (error) {
-                console.error('Error checking IP:', error);
-                this.checkIpError = 'An error occurred. Please try again.';
-            } finally {
-                this.checkIpChecking = false;
-            }
         }
     };
 }
 </script>
+        </div>
+    </div>
+</div>
 @endsection

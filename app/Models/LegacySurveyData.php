@@ -127,12 +127,21 @@ class LegacySurveyData extends Model
 
         // Normalize regional knowledge to valid enum values
         $regionalKnowledge = $this->normalizeRegionalKnowledge($this->regional_knowledge);
+        
+        // Normalize social engagement to valid enum values
+        $socialEngagement = $this->normalizeSocialEngagement($this->social_engagement);
+        
+        // Normalize title to valid enum values
+        $title = $this->normalizeTitle($this->title);
+        
+        // Normalize gender to valid enum values
+        $gender = $this->normalizeGender($this->gender);
 
         return [
             'given_name' => $this->given_name,
             'family_name' => $this->family_name,
-            'title' => $this->title,
-            'gender' => $this->gender,
+            'title' => $title,
+            'gender' => $gender,
             'country' => $this->country,
             'department' => $this->department,
             'job_title' => $this->job_title,
@@ -147,7 +156,7 @@ class LegacySurveyData extends Model
             'teaching' => $this->teaching ?? false,
             'administration' => $this->administration ?? false,
             'other' => $this->other ?? false,
-            'social_engagement' => $this->social_engagement,
+            'social_engagement' => $socialEngagement,
             'influenced_decision' => $this->influenced_decision,
             'source_recruitment_method' => $this->signup_facility_other,
             'website_url' => $this->url,
@@ -217,6 +226,146 @@ class LegacySurveyData extends Model
         ];
 
         return $mappings[$value] ?? null;
+    }
+
+    /**
+     * Normalize social engagement from legacy format to current enum values.
+     *
+     * @param string|null $value
+     * @return string|null
+     */
+    private function normalizeSocialEngagement(?string $value): ?string
+    {
+        if (!$value) {
+            return null;
+        }
+
+        $value = strtolower(trim($value));
+
+        // Valid enum values from academics table
+        $validValues = [
+            'strongly_agree',
+            'agree',
+            'neutral',
+            'disagree',
+            'strongly_disagree',
+        ];
+
+        // If it's already a valid value, return it
+        if (in_array($value, $validValues)) {
+            return $value;
+        }
+
+        // Map common legacy values to current enum
+        // Legacy data might have variations like "Agree or Strongly Agree", "Strongly Agree", etc.
+        if (strpos($value, 'strongly agree') !== false || strpos($value, 'strogly agree') !== false) {
+            return 'strongly_agree';
+        }
+        
+        if (strpos($value, 'strongly disagree') !== false || strpos($value, 'strogly disagree') !== false) {
+            return 'strongly_disagree';
+        }
+        
+        if (strpos($value, 'agree') !== false) {
+            return 'agree';
+        }
+        
+        if (strpos($value, 'disagree') !== false) {
+            return 'disagree';
+        }
+        
+        if (strpos($value, 'neutral') !== false || strpos($value, 'neither') !== false) {
+            return 'neutral';
+        }
+
+        // Default to neutral if we can't determine
+        return 'neutral';
+    }
+
+    /**
+     * Normalize title from legacy format to current enum values.
+     *
+     * @param string|null $value
+     * @return string|null
+     */
+    private function normalizeTitle(?string $value): ?string
+    {
+        if (!$value) {
+            return null;
+        }
+
+        $value = strtolower(trim($value));
+
+        // Valid enum values from academics table
+        $validValues = ['mr', 'ms', 'mrs', 'dr', 'prof'];
+
+        // If it's already a valid value, return it
+        if (in_array($value, $validValues)) {
+            return $value;
+        }
+
+        // Map common variations
+        if (strpos($value, 'prof') !== false || strpos($value, 'professor') !== false) {
+            return 'prof';
+        }
+        
+        if (strpos($value, 'dr') !== false || strpos($value, 'doctor') !== false) {
+            return 'dr';
+        }
+        
+        if (strpos($value, 'mrs') !== false) {
+            return 'mrs';
+        }
+        
+        if (strpos($value, 'ms') !== false || strpos($value, 'miss') !== false) {
+            return 'ms';
+        }
+        
+        if (strpos($value, 'mr') !== false || strpos($value, 'mister') !== false) {
+            return 'mr';
+        }
+
+        // Default to null if we can't determine
+        return null;
+    }
+
+    /**
+     * Normalize gender from legacy format to current enum values.
+     *
+     * @param string|null $value
+     * @return string|null
+     */
+    private function normalizeGender(?string $value): ?string
+    {
+        if (!$value) {
+            return null;
+        }
+
+        $value = strtolower(trim($value));
+
+        // Valid enum values from academics table
+        $validValues = ['male', 'female', 'other', 'prefer_not_to_say'];
+
+        // If it's already a valid value, return it
+        if (in_array($value, $validValues)) {
+            return $value;
+        }
+
+        // Map common variations
+        if ($value === 'm' || strpos($value, 'male') !== false) {
+            // Check if it's "female" first
+            if (strpos($value, 'female') !== false || $value === 'f') {
+                return 'female';
+            }
+            return 'male';
+        }
+
+        if ($value === 'f' || strpos($value, 'female') !== false) {
+            return 'female';
+        }
+
+        // Default to null if we can't determine
+        return null;
     }
 
     /**
