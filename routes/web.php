@@ -135,6 +135,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/api/models', [SettingsController::class, 'fetchModels'])->name('api.models');
         Route::delete('/api/key', [SettingsController::class, 'deleteApiKey'])->name('api.delete-key');
         
+        // Sentry Settings
+        Route::get('/sentry', [SettingsController::class, 'sentrySettings'])->name('sentry');
+        Route::post('/sentry', [SettingsController::class, 'saveSentrySettings'])->name('sentry.save');
+        Route::post('/sentry/test', [SettingsController::class, 'testSentryConnection'])->name('sentry.test');
+        Route::get('/sentry/test-frontend', [SettingsController::class, 'showSentryFrontendTest'])->name('sentry.test-frontend');
+        
         // User Management
         Route::resource('users', UserController::class)->except(['show']);
         

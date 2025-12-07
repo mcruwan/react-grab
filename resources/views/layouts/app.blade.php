@@ -31,6 +31,9 @@
             }
         })();
     </script>
+    
+    <!-- Sentry Frontend Error Tracking -->
+    @include('partials.sentry-frontend')
 </head>
 <body class="bg-gray-50 dark:bg-gray-900 font-sans antialiased {{ (request()->routeIs('universities.show') || request()->routeIs('universities.edit') || request()->routeIs('universities.edit.rankings') || request()->routeIs('universities.rankings.create') || request()->routeIs('universities.rankings.edit')) ? 'h-screen overflow-hidden' : 'h-full' }}">
     <div class="{{ (request()->routeIs('universities.show') || request()->routeIs('universities.edit') || request()->routeIs('universities.edit.rankings') || request()->routeIs('universities.rankings.create') || request()->routeIs('universities.rankings.edit')) ? 'h-screen' : 'min-h-screen' }} flex flex-col">

@@ -787,6 +787,248 @@ class SettingsController extends Controller
     }
 
     // =========================================================================
+    // SENTRY SETTINGS
+    // =========================================================================
+
+    /**
+     * Show Sentry settings page.
+     */
+    public function sentrySettings()
+    {
+        // Backend settings
+        $sentryEnabled = AppSetting::getValue('sentry_enabled', false);
+        $sentryDsn = AppSetting::getValue('sentry_dsn');
+        $sentryEnvironment = AppSetting::getValue('sentry_environment', 'production');
+        $sentryTracesSampleRate = AppSetting::getValue('sentry_traces_sample_rate', '0.1');
+        $sentryLogLevel = AppSetting::getValue('sentry_log_level', 'error');
+        $isConfigured = !empty($sentryDsn);
+
+        // Frontend settings
+        $sentryFrontendEnabled = AppSetting::getValue('sentry_frontend_enabled', false);
+        $sentryFrontendLoaderUrl = AppSetting::getValue('sentry_frontend_loader_url');
+        $sentryFrontendTracesSampleRate = AppSetting::getValue('sentry_frontend_traces_sample_rate', '1.0');
+        $sentryFrontendReplaysSessionSampleRate = AppSetting::getValue('sentry_frontend_replays_session_sample_rate', '0.1');
+        $sentryFrontendReplaysOnErrorSampleRate = AppSetting::getValue('sentry_frontend_replays_on_error_sample_rate', '1.0');
+        $isFrontendConfigured = !empty($sentryFrontendLoaderUrl);
+
+        return view('settings.sentry-settings', compact(
+            'sentryEnabled',
+            'sentryDsn',
+            'sentryEnvironment',
+            'sentryTracesSampleRate',
+            'sentryLogLevel',
+            'isConfigured',
+            'sentryFrontendEnabled',
+            'sentryFrontendLoaderUrl',
+            'sentryFrontendTracesSampleRate',
+            'sentryFrontendReplaysSessionSampleRate',
+            'sentryFrontendReplaysOnErrorSampleRate',
+            'isFrontendConfigured'
+        ));
+    }
+
+    /**
+     * Save Sentry settings.
+     */
+    public function saveSentrySettings(Request $request)
+    {
+        $validated = $request->validate([
+            'sentry_enabled' => 'nullable|in:0,1',
+            'sentry_dsn' => 'nullable|string|max:500',
+            'sentry_environment' => 'nullable|string|max:100',
+            'sentry_traces_sample_rate' => 'nullable|numeric|min:0|max:1',
+            'sentry_log_level' => 'nullable|string|in:debug,info,notice,warning,error,critical,alert,emergency',
+            'sentry_frontend_enabled' => 'nullable|in:0,1',
+            'sentry_frontend_loader_url' => 'nullable|string|max:500',
+            'sentry_frontend_traces_sample_rate' => 'nullable|numeric|min:0|max:1',
+            'sentry_frontend_replays_session_sample_rate' => 'nullable|numeric|min:0|max:1',
+            'sentry_frontend_replays_on_error_sample_rate' => 'nullable|numeric|min:0|max:1',
+        ]);
+
+        // Save backend enabled/disabled toggle
+        $isEnabled = $request->input('sentry_enabled') === '1';
+        AppSetting::setValue('sentry_enabled', $isEnabled, [
+            'type' => 'boolean',
+            'group' => 'sentry',
+            'label' => 'Sentry Backend Enabled',
+            'description' => 'Enable or disable Sentry backend error reporting',
+        ]);
+
+        // Save backend DSN (encrypted)
+        $dsn = $request->input('sentry_dsn');
+        if (!empty($dsn) && !str_starts_with($dsn, '••••')) {
+            AppSetting::setValue('sentry_dsn', $dsn, [
+                'type' => 'encrypted',
+                'group' => 'sentry',
+                'label' => 'Sentry Backend DSN',
+                'description' => 'Sentry Data Source Name for backend error reporting',
+            ]);
+        }
+
+        // Save environment
+        if ($request->filled('sentry_environment')) {
+            AppSetting::setValue('sentry_environment', $validated['sentry_environment'], [
+                'type' => 'string',
+                'group' => 'sentry',
+                'label' => 'Sentry Environment',
+                'description' => 'Environment name for Sentry (production, staging, etc.)',
+            ]);
+        }
+
+        // Save backend traces sample rate
+        if ($request->filled('sentry_traces_sample_rate')) {
+            AppSetting::setValue('sentry_traces_sample_rate', $validated['sentry_traces_sample_rate'], [
+                'type' => 'string',
+                'group' => 'sentry',
+                'label' => 'Backend Traces Sample Rate',
+                'description' => 'Backend performance monitoring sample rate (0.0 to 1.0)',
+            ]);
+        }
+
+        // Save log level
+        if ($request->filled('sentry_log_level')) {
+            AppSetting::setValue('sentry_log_level', $validated['sentry_log_level'], [
+                'type' => 'string',
+                'group' => 'sentry',
+                'label' => 'Log Level',
+                'description' => 'Minimum log level to send to Sentry',
+            ]);
+        }
+
+        // Save frontend enabled/disabled toggle
+        $isFrontendEnabled = $request->input('sentry_frontend_enabled') === '1';
+        AppSetting::setValue('sentry_frontend_enabled', $isFrontendEnabled, [
+            'type' => 'boolean',
+            'group' => 'sentry',
+            'label' => 'Sentry Frontend Enabled',
+            'description' => 'Enable or disable Sentry frontend error reporting',
+        ]);
+
+        // Save frontend loader URL
+        $loaderUrl = $request->input('sentry_frontend_loader_url');
+        if (!empty($loaderUrl)) {
+            AppSetting::setValue('sentry_frontend_loader_url', $loaderUrl, [
+                'type' => 'string',
+                'group' => 'sentry',
+                'label' => 'Sentry Frontend Loader URL',
+                'description' => 'JavaScript loader script URL from Sentry',
+            ]);
+        }
+
+        // Save frontend traces sample rate
+        if ($request->filled('sentry_frontend_traces_sample_rate')) {
+            AppSetting::setValue('sentry_frontend_traces_sample_rate', $validated['sentry_frontend_traces_sample_rate'], [
+                'type' => 'string',
+                'group' => 'sentry',
+                'label' => 'Frontend Traces Sample Rate',
+                'description' => 'Frontend performance monitoring sample rate (0.0 to 1.0)',
+            ]);
+        }
+
+        // Save frontend replays session sample rate
+        if ($request->filled('sentry_frontend_replays_session_sample_rate')) {
+            AppSetting::setValue('sentry_frontend_replays_session_sample_rate', $validated['sentry_frontend_replays_session_sample_rate'], [
+                'type' => 'string',
+                'group' => 'sentry',
+                'label' => 'Frontend Session Replay Sample Rate',
+                'description' => 'Percentage of sessions to record (0.0 to 1.0)',
+            ]);
+        }
+
+        // Save frontend replays on error sample rate
+        if ($request->filled('sentry_frontend_replays_on_error_sample_rate')) {
+            AppSetting::setValue('sentry_frontend_replays_on_error_sample_rate', $validated['sentry_frontend_replays_on_error_sample_rate'], [
+                'type' => 'string',
+                'group' => 'sentry',
+                'label' => 'Frontend Error Replay Sample Rate',
+                'description' => 'Percentage of error sessions to record (0.0 to 1.0)',
+            ]);
+        }
+
+        return redirect()
+            ->route('settings.sentry')
+            ->with('success', 'Sentry settings saved successfully. Backend changes take effect on next request, frontend changes take effect immediately.');
+    }
+
+    /**
+     * Test Sentry connection by sending a test exception.
+     */
+    public function testSentryConnection()
+    {
+        $sentryEnabled = AppSetting::getValue('sentry_enabled', false);
+        $sentryDsn = AppSetting::getValue('sentry_dsn');
+
+        if (empty($sentryDsn)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Sentry DSN is not configured. Please add your DSN first.',
+            ]);
+        }
+
+        try {
+            // Reinitialize Sentry with current settings from database
+            $sentryEnvironment = AppSetting::getValue('sentry_environment', config('app.env'));
+            $tracesSampleRate = (float) AppSetting::getValue('sentry_traces_sample_rate', 0.0);
+            
+            \Sentry\init([
+                'dsn' => $sentryDsn,
+                'environment' => $sentryEnvironment,
+                'traces_sample_rate' => $tracesSampleRate,
+            ]);
+
+            // Send a test message to Sentry
+            \Sentry\captureMessage('Test message from SS Data application - Sentry integration is working!', \Sentry\Severity::info());
+            
+            // Also capture a test exception
+            try {
+                throw new \Exception('Test exception from SS Data - This is a test to verify Sentry error reporting is working correctly.');
+            } catch (\Exception $e) {
+                \Sentry\captureException($e);
+            }
+
+            // Important: Flush the events to ensure they're sent immediately
+            $client = \Sentry\SentrySdk::getCurrentHub()->getClient();
+            if ($client) {
+                $client->flush(2); // Wait up to 2 seconds for events to be sent
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Test events sent to Sentry successfully! Check your Sentry dashboard in a few seconds.',
+            ]);
+        } catch (\Exception $e) {
+            \Log::error('Sentry test failed: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to send test to Sentry: ' . $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * Show frontend Sentry test page.
+     */
+    public function showSentryFrontendTest()
+    {
+        $sentryFrontendEnabled = AppSetting::getValue('sentry_frontend_enabled', false);
+        $sentryFrontendLoaderUrl = AppSetting::getValue('sentry_frontend_loader_url');
+        $sentryFrontendTracesSampleRate = (float) AppSetting::getValue('sentry_frontend_traces_sample_rate', 1.0);
+        $sentryFrontendReplaysSessionSampleRate = (float) AppSetting::getValue('sentry_frontend_replays_session_sample_rate', 0.1);
+        $sentryFrontendReplaysOnErrorSampleRate = (float) AppSetting::getValue('sentry_frontend_replays_on_error_sample_rate', 1.0);
+
+        if (empty($sentryFrontendLoaderUrl)) {
+            return view('settings.sentry-frontend-test-error');
+        }
+
+        return view('settings.sentry-frontend-test', compact(
+            'sentryFrontendLoaderUrl',
+            'sentryFrontendTracesSampleRate',
+            'sentryFrontendReplaysSessionSampleRate',
+            'sentryFrontendReplaysOnErrorSampleRate'
+        ));
+    }
+
+    // =========================================================================
     // NAMES DATABASE MANAGEMENT
     // =========================================================================
 

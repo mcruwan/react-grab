@@ -31,6 +31,9 @@
             }
         })();
     </script>
+    
+    <!-- Sentry Frontend Error Tracking -->
+    @include('partials.sentry-frontend')
 </head>
 <body class="bg-gray-50 dark:bg-gray-900 font-sans antialiased h-screen overflow-hidden">
     <div class="h-screen flex flex-col">

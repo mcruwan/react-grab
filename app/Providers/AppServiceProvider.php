@@ -29,8 +29,40 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
+        // Initialize Sentry if enabled
+        $this->initializeSentry();
+
         // Register model observers
         Academic::observe(AcademicObserver::class);
         University::observe(UniversityObserver::class);
+    }
+
+    /**
+     * Initialize Sentry error reporting if enabled.
+     */
+    protected function initializeSentry(): void
+    {
+        try {
+            $sentryEnabled = \App\Models\AppSetting::getValue('sentry_enabled', false);
+            
+            if ($sentryEnabled) {
+                $sentryDsn = \App\Models\AppSetting::getValue('sentry_dsn');
+                $sentryEnvironment = \App\Models\AppSetting::getValue('sentry_environment', config('app.env'));
+                $tracesSampleRate = (float) \App\Models\AppSetting::getValue('sentry_traces_sample_rate', 0.0);
+                
+                // Update config at runtime if DSN is configured
+                if (!empty($sentryDsn)) {
+                    config([
+                        'sentry.dsn' => $sentryDsn,
+                        'sentry.environment' => $sentryEnvironment,
+                        'sentry.traces_sample_rate' => $tracesSampleRate,
+                        'sentry.enable_logs' => true,
+                    ]);
+                }
+            }
+        } catch (\Exception $e) {
+            // Silently fail if database is not available (e.g., during migrations)
+            // Errors will be logged normally to the file
+        }
     }
 }
