@@ -67,7 +67,7 @@
             <div class="flex items-center justify-between mb-4">
                 <div>
                     <h1 class="text-2xl font-bold text-gray-900 dark:text-white">QS Academic Survey</h1>
-                    <p class="text-sm text-gray-600 dark:text-gray-400">{{ $academic->full_name }} &bull; {{ $academic->university?->name ?? 'No University' }}</p>
+                    <p class="text-sm text-gray-600 dark:text-gray-400">{{ $academic->full_name }} &bull; {{ $academic->university?->name ?? 'No University' }}@if($academic->university?->country) &bull; {{ academic_options('countries')[$academic->university->country] ?? $academic->university->country }}@endif</p>
                 </div>
                 <a href="{{ route('academics.show', $academic) }}" class="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">

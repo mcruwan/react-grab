@@ -279,10 +279,7 @@
                                         <span>Select a university...</span>
                                     </template>
                                     <template x-if="universityId && getSelectedUniversity()">
-                                        <span class="flex items-center">
-                                            <span x-text="getSelectedUniversity().name"></span>
-                                            <span x-show="getSelectedUniversity().qs_world_ranking" class="ml-2 text-xs text-violet-600 dark:text-violet-400 font-medium" x-text="'QS #' + getSelectedUniversity().qs_world_ranking"></span>
-                                        </span>
+                                        <span x-text="getSelectedUniversity().name"></span>
                                     </template>
                                 </span>
                                 <svg class="w-5 h-5 text-gray-400 transition-transform duration-200" 
@@ -326,11 +323,8 @@
                                                 :class="{ 'bg-violet-50 dark:bg-violet-900/20': universityId == uni.id }">
                                             <div class="flex-1 min-w-0">
                                                 <div class="font-medium text-gray-900 dark:text-white truncate" x-text="uni.name"></div>
-                                                <div class="text-xs text-gray-500 dark:text-gray-400 flex items-center space-x-2">
+                                                <div class="text-xs text-gray-500 dark:text-gray-400">
                                                     <span x-text="uni.country || 'Unknown'"></span>
-                                                    <template x-if="uni.qs_world_ranking">
-                                                        <span class="text-violet-600 dark:text-violet-400 font-medium" x-text="'QS #' + uni.qs_world_ranking"></span>
-                                                    </template>
                                                 </div>
                                             </div>
                                             <svg x-show="universityId == uni.id" class="w-5 h-5 text-violet-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
@@ -502,14 +496,19 @@
                         <div class="mb-3">
                             <button type="button"
                                     @click="seniority = seniority === 'qs_optimized' ? '' : 'qs_optimized'"
-                                    :class="seniority === 'qs_optimized' ? 'bg-gradient-to-r from-emerald-50 to-green-50 dark:from-emerald-900/30 dark:to-green-900/30 border-emerald-500 text-emerald-700 dark:text-emerald-300 ring-2 ring-emerald-200 dark:ring-emerald-800' : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 hover:border-emerald-300'"
-                                    class="w-full px-4 py-3 text-sm font-medium rounded-lg border transition-all"
+                                    :class="seniority === 'qs_optimized' ? 'bg-gradient-to-r from-emerald-50 to-green-50 dark:from-emerald-900/30 dark:to-green-900/30 border-2 border-emerald-500 text-emerald-700 dark:text-emerald-300 shadow-md shadow-emerald-200 dark:shadow-emerald-900/50' : 'bg-white dark:bg-gray-700 border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 hover:border-emerald-300'"
+                                    class="w-full px-4 py-3 text-sm font-medium rounded-lg transition-all relative"
                                     :disabled="loading">
                                 <div class="flex items-center justify-between">
                                     <div class="flex items-center">
-                                        <svg class="w-5 h-5 mr-2 text-emerald-500" fill="currentColor" viewBox="0 0 20 20">
-                                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
-                                        </svg>
+                                        <div class="w-5 h-5 mr-2 flex items-center justify-center">
+                                            <svg x-show="seniority === 'qs_optimized'" class="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="currentColor" viewBox="0 0 20 20">
+                                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                            </svg>
+                                            <svg x-show="seniority !== 'qs_optimized'" class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <circle cx="12" cy="12" r="9" stroke-width="2"/>
+                                            </svg>
+                                        </div>
                                         <span class="font-semibold">QS Survey Optimized</span>
                                         <span class="ml-2 px-2 py-0.5 text-xs bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 rounded-full">Recommended</span>
                                     </div>
@@ -523,31 +522,40 @@
                         <div class="grid grid-cols-3 gap-3">
                             <button type="button" 
                                     @click="seniority = seniority === 'junior' ? '' : 'junior'"
-                                    :class="seniority === 'junior' ? 'bg-violet-100 dark:bg-violet-900/30 border-violet-500 text-violet-700 dark:text-violet-300' : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'"
-                                    class="px-3 py-2 text-sm font-medium rounded-lg border transition-colors"
+                                    :class="seniority === 'junior' ? 'bg-violet-100 dark:bg-violet-900/30 border-2 border-violet-500 text-violet-700 dark:text-violet-300 shadow-sm' : 'bg-white dark:bg-gray-700 border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'"
+                                    class="px-3 py-2 text-sm font-medium rounded-lg transition-all relative"
                                     :disabled="loading">
+                                <svg x-show="seniority === 'junior'" class="absolute top-2 right-2 w-4 h-4 text-violet-600 dark:text-violet-400" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                </svg>
                                 Junior
                                 <span class="block text-xs opacity-70">3-8 years</span>
                             </button>
                             <button type="button"
                                     @click="seniority = seniority === 'mid' ? '' : 'mid'"
-                                    :class="seniority === 'mid' ? 'bg-violet-100 dark:bg-violet-900/30 border-violet-500 text-violet-700 dark:text-violet-300' : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'"
-                                    class="px-3 py-2 text-sm font-medium rounded-lg border transition-colors"
+                                    :class="seniority === 'mid' ? 'bg-violet-100 dark:bg-violet-900/30 border-2 border-violet-500 text-violet-700 dark:text-violet-300 shadow-sm' : 'bg-white dark:bg-gray-700 border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'"
+                                    class="px-3 py-2 text-sm font-medium rounded-lg transition-all relative"
                                     :disabled="loading">
+                                <svg x-show="seniority === 'mid'" class="absolute top-2 right-2 w-4 h-4 text-violet-600 dark:text-violet-400" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                </svg>
                                 Mid-Career
                                 <span class="block text-xs opacity-70">8-18 years</span>
                             </button>
                             <button type="button"
                                     @click="seniority = seniority === 'senior' ? '' : 'senior'"
-                                    :class="seniority === 'senior' ? 'bg-violet-100 dark:bg-violet-900/30 border-violet-500 text-violet-700 dark:text-violet-300' : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'"
-                                    class="px-3 py-2 text-sm font-medium rounded-lg border transition-colors"
+                                    :class="seniority === 'senior' ? 'bg-violet-100 dark:bg-violet-900/30 border-2 border-violet-500 text-violet-700 dark:text-violet-300 shadow-sm' : 'bg-white dark:bg-gray-700 border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600'"
+                                    class="px-3 py-2 text-sm font-medium rounded-lg transition-all relative"
                                     :disabled="loading">
+                                <svg x-show="seniority === 'senior'" class="absolute top-2 right-2 w-4 h-4 text-violet-600 dark:text-violet-400" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                </svg>
                                 Senior
                                 <span class="block text-xs opacity-70">18+ years</span>
                             </button>
                         </div>
                         <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                            Leave unselected to default to QS Optimized profile
+                            QS Optimized is selected by default for maximum impact
                         </p>
                     </div>
 
@@ -652,6 +660,8 @@ function aiGenerator() {
         nameDbStats: null,
 
         init() {
+            // Set default seniority to QS Optimized (recommended)
+            this.seniority = 'qs_optimized';
             // Load enabled models
             this.loadEnabledModels();
             // Restore last selected model from localStorage

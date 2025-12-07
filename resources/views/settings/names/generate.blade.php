@@ -207,6 +207,12 @@
                                         <span class="font-medium" x-text="generationInfo.country_name"></span>
                                         (<span x-text="generationInfo.gender"></span>)
                                     </p>
+                                    <p x-show="duplicateIndices.length > 0" class="text-sm text-yellow-600 dark:text-yellow-400 mt-1 flex items-center">
+                                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                                        </svg>
+                                        <span x-text="duplicateIndices.length"></span> duplicate names found (already in database)
+                                    </p>
                                 </div>
                                 <div class="flex items-center space-x-2">
                                     <button @click="selectAll()" class="text-sm text-blue-600 dark:text-blue-400 hover:underline">
@@ -235,21 +241,30 @@
                                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Given Name</th>
                                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Family Name</th>
                                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Full Name</th>
+                                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
                                     </tr>
                                 </thead>
                                 <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                                     <template x-for="(name, index) in generatedNames" :key="index">
-                                        <tr :class="selectedNames.includes(index) ? 'bg-purple-50 dark:bg-purple-900/20' : 'hover:bg-gray-50 dark:hover:bg-gray-700/50'">
+                                        <tr :class="[
+                                            isDuplicate(index) ? 'bg-yellow-50 dark:bg-yellow-900/10' : (selectedNames.includes(index) ? 'bg-purple-50 dark:bg-purple-900/20' : 'hover:bg-gray-50 dark:hover:bg-gray-700/50')
+                                        ]">
                                             <td class="px-4 py-3">
                                                 <input type="checkbox" 
                                                        :checked="selectedNames.includes(index)"
                                                        @change="toggleSelection(index)"
-                                                       class="w-4 h-4 text-purple-600 rounded focus:ring-purple-500">
+                                                       :disabled="isDuplicate(index)"
+                                                       class="w-4 h-4 text-purple-600 rounded focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed">
                                             </td>
                                             <td class="px-4 py-3 text-sm text-gray-500 dark:text-gray-400" x-text="index + 1"></td>
-                                            <td class="px-4 py-3 text-sm font-medium text-gray-900 dark:text-white" x-text="name.given_name"></td>
-                                            <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-300" x-text="name.family_name"></td>
-                                            <td class="px-4 py-3 text-sm text-gray-600 dark:text-gray-400" x-text="name.given_name + ' ' + name.family_name"></td>
+                                            <td class="px-4 py-3 text-sm font-medium" :class="isDuplicate(index) ? 'text-gray-400 dark:text-gray-500' : 'text-gray-900 dark:text-white'" x-text="name.given_name"></td>
+                                            <td class="px-4 py-3 text-sm" :class="isDuplicate(index) ? 'text-gray-400 dark:text-gray-500' : 'text-gray-700 dark:text-gray-300'" x-text="name.family_name"></td>
+                                            <td class="px-4 py-3 text-sm" :class="isDuplicate(index) ? 'text-gray-400 dark:text-gray-500' : 'text-gray-600 dark:text-gray-400'" x-text="name.given_name + ' ' + name.family_name"></td>
+                                            <td class="px-4 py-3 text-sm">
+                                                <span x-show="isDuplicate(index)" class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300">
+                                                    Duplicate
+                                                </span>
+                                            </td>
                                         </tr>
                                     </template>
                                 </tbody>
@@ -366,6 +381,7 @@ function nameGenerator() {
         successMessage: null,
         generatedNames: [],
         selectedNames: [],
+        duplicateIndices: [],
         generationInfo: {
             country_code: '',
             country_name: '',
@@ -441,8 +457,10 @@ function nameGenerator() {
                         country_name: data.country_name,
                         gender: data.gender
                     };
-                    // Select all by default
-                    this.selectedNames = data.names.map((_, index) => index);
+                    // Check for duplicates
+                    await this.checkForDuplicates();
+                    // Select all non-duplicates by default
+                    this.selectedNames = data.names.map((_, index) => index).filter(i => !this.duplicateIndices.includes(i));
                 } else {
                     this.error = data.error || 'Failed to generate names';
                 }
@@ -451,6 +469,32 @@ function nameGenerator() {
                 this.error = 'An error occurred while generating names';
             } finally {
                 this.generating = false;
+            }
+        },
+
+        async checkForDuplicates() {
+            try {
+                const response = await fetch('{{ route("settings.names.check-duplicates") }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        names: this.generatedNames,
+                        country_code: this.generationInfo.country_code,
+                        gender: this.generationInfo.gender
+                    }),
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    this.duplicateIndices = data.duplicates;
+                }
+            } catch (err) {
+                console.error('Duplicate check error:', err);
+                // Continue even if duplicate check fails
             }
         },
 
@@ -482,7 +526,12 @@ function nameGenerator() {
         clearResults() {
             this.generatedNames = [];
             this.selectedNames = [];
+            this.duplicateIndices = [];
             this.generationInfo = { country_code: '', country_name: '', gender: '' };
+        },
+
+        isDuplicate(index) {
+            return this.duplicateIndices.includes(index);
         },
 
         async saveSelectedNames() {

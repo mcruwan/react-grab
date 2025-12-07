@@ -3,12 +3,12 @@
 @section('title', 'Edit ' . $university->name . ' - Rankings')
 
 @section('content')
-<div class="flex h-full overflow-hidden min-h-0">
+<div class="flex min-h-screen">
     <!-- Left Sidebar Navigation -->
     @include('universities.partials.edit-navigation')
 
     <!-- Main Content Area -->
-    <div class="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-900">
+    <div class="flex-1 bg-gray-50 dark:bg-gray-900">
         <div class="p-8">
             <div class="max-w-5xl">
                 <!-- Page Header -->

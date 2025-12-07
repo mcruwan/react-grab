@@ -42,6 +42,14 @@ class UniversityController extends Controller
             $query->where('status', $request->status);
         }
 
+        // Filter by data completeness (multi-select)
+        if ($request->filled('data_completeness')) {
+            $completenessLevels = is_array($request->data_completeness) 
+                ? $request->data_completeness 
+                : [$request->data_completeness];
+            $query->byDataCompleteness($completenessLevels);
+        }
+
         // Filter by ranking provider
         if ($request->filled('ranking_provider')) {
             if ($request->ranking_provider === 'no_qs') {
@@ -355,6 +363,14 @@ class UniversityController extends Controller
             $query->where('status', $request->status);
         }
 
+        // Filter by data completeness (multi-select)
+        if ($request->filled('data_completeness')) {
+            $completenessLevels = is_array($request->data_completeness) 
+                ? $request->data_completeness 
+                : [$request->data_completeness];
+            $query->byDataCompleteness($completenessLevels);
+        }
+
         // Filter by ranking provider
         if ($request->filled('ranking_provider')) {
             if ($request->ranking_provider === 'no_qs') {
@@ -390,6 +406,7 @@ class UniversityController extends Controller
                 'country' => $university->country ? (academic_options('countries')[$university->country] ?? $university->country) : null,
                 'type' => $university->type,
                 'status' => $university->status,
+                'data_completeness' => $university->data_completeness,
                 'established_year' => $university->established_year,
                 'logo_url' => $university->logo_url,
                 'academics_count' => $university->academics_count,
@@ -1338,7 +1355,7 @@ PROMPT;
         return [
             'name' => 'required|string|max:255',
             'country' => 'required|string|max:255',
-            'city' => 'required|string|max:255',
+            'city' => 'nullable|string|max:255',
             'established_year' => 'nullable|integer|min:1000|max:' . (date('Y') + 10),
             'website_url' => 'nullable|url|max:255',
             'type' => 'nullable|in:public,private,private_non_profit',

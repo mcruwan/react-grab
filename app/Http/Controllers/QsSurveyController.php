@@ -78,7 +78,7 @@ class QsSurveyController extends Controller
      */
     public function show(QsSurvey $qsSurvey)
     {
-        $qsSurvey->load(['participations.participant', 'participations.surveyUrls']);
+        $qsSurvey->load(['participations.participant.university', 'participations.surveyUrls']);
         
         return view('qs-surveys.show', compact('qsSurvey'));
     }
@@ -133,7 +133,7 @@ class QsSurveyController extends Controller
     public function participants(QsSurvey $qsSurvey)
     {
         $participations = $qsSurvey->participations()
-            ->with('participant')
+            ->with('participant.university')
             ->orderBy('status')
             ->orderBy('created_at', 'desc')
             ->paginate(20);
@@ -766,12 +766,18 @@ class QsSurveyController extends Controller
         $countryCode = $academic->expertise_region;
         $countryName = academic_options('expertise_regions')[$countryCode] ?? $countryCode;
         
-        // Get spotlight universities for this academic (logs exposures and increments counters)
+        // Get spotlight universities for this academic (does NOT log exposures yet)
         $activeSurvey = QsSurvey::academic()->active()->first();
-        $spotlightData = ['domestic' => collect(), 'international' => collect(), 'spotlight_ids' => []];
+        $spotlightData = ['domestic' => collect(), 'international' => collect(), 'spotlight_ids' => [], 'spotlights' => collect()];
         
         if ($activeSurvey) {
             $spotlightData = $this->spotlightService->getSpotlightUniversitiesForAcademic($activeSurvey, $academic);
+            
+            // Store spotlight models in session for logging on form submission
+            // This prevents spotlights from disappearing on page refresh
+            session(['page4_spotlights' => $spotlightData['spotlights']->map(function($s) {
+                return ['id' => $s->id, 'shown_as' => $s->shown_as ?? 'international'];
+            })->toArray()]);
         }
         
         $spotlightIds = $spotlightData['spotlight_ids'];
@@ -779,6 +785,10 @@ class QsSurveyController extends Controller
         // Get domestic universities (same country as academic)
         // Exclude spotlight universities to prevent duplicates
         // Randomize order for unbiased voting
+        // Limit to ensure total (spotlight + regular) = exactly 10
+        $domesticSpotlightCount = $spotlightData['domestic']->count();
+        $domesticLimit = max(0, 10 - $domesticSpotlightCount);
+        
         $domesticQuery = University::where(function ($query) use ($countryCode, $countryName) {
                 $query->where('country', $countryCode)
                       ->orWhere('country', $countryName);
@@ -790,11 +800,16 @@ class QsSurveyController extends Controller
         }
         
         $regularDomestic = $domesticQuery->inRandomOrder()
+            ->take($domesticLimit)
             ->get(['id', 'name', 'country', 'city']);
         
         // Get international universities (different country)
         // Exclude spotlight universities to prevent duplicates
         // Randomize order for unbiased voting
+        // Limit to ensure total (spotlight + regular) = exactly 30
+        $internationalSpotlightCount = $spotlightData['international']->count();
+        $internationalLimit = max(0, 30 - $internationalSpotlightCount);
+        
         $internationalQuery = University::where(function ($query) use ($countryCode, $countryName) {
                 $query->where('country', '!=', $countryCode)
                       ->where('country', '!=', $countryName);
@@ -806,10 +821,12 @@ class QsSurveyController extends Controller
         }
         
         $regularInternational = $internationalQuery->inRandomOrder()
+            ->take($internationalLimit)
             ->get(['id', 'name', 'country', 'city']);
         
         // Merge spotlight universities with regular universities and re-shuffle
         // This ensures spotlight universities appear in random positions (no visual distinction)
+        // Total will be exactly 10 domestic and 30 international
         $domesticUniversities = $spotlightData['domestic']
             ->merge($regularDomestic)
             ->shuffle();
@@ -973,6 +990,23 @@ class QsSurveyController extends Controller
                 'domestic' => $validated['displayed_domestic'] ?? [],
                 'international' => $validated['displayed_international'] ?? [],
             ];
+            
+            // Log spotlight exposures now that academic has progressed past the page
+            $spotlightData = session('page4_spotlights', []);
+            if (!empty($spotlightData)) {
+                $spotlights = collect($spotlightData)->map(function ($data) {
+                    $spotlight = \App\Models\SpotlightUniversity::find($data['id']);
+                    if ($spotlight) {
+                        $spotlight->shown_as = $data['shown_as'];
+                    }
+                    return $spotlight;
+                })->filter();
+                
+                $this->spotlightService->logSpotlightExposuresForAcademic($spotlights, $academic);
+                
+                // Clear from session after logging
+                session()->forget('page4_spotlights');
+            }
         }
 
         $participation->update(['voting_data' => $votingData]);

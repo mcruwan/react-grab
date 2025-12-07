@@ -1,5 +1,5 @@
 {{-- University Navigation Sidebar --}}
-<div class="w-64 h-full bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex-shrink-0 overflow-y-auto">
+<div class="w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex-shrink-0 sticky top-0 h-screen overflow-y-auto">
     <div class="p-6">
         <div class="mb-6">
             <h2 class="text-xl font-bold text-gray-900 dark:text-white">

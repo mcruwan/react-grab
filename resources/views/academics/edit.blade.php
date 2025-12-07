@@ -3,25 +3,31 @@
 @section('title', 'Edit ' . $academic->full_name)
 
 @section('content')
-<div class="w-full px-4 sm:px-6 lg:px-8 py-8">
-    <div class="max-w-4xl mx-auto">
-        <!-- Header -->
-        <div class="mb-8">
-            <h1 class="text-3xl font-bold text-gray-900 dark:text-white">
-                @if(request('ai_generated'))
-                    Review AI-Generated Profile
-                @else
-                    Edit Academic
-                @endif
-            </h1>
-            <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
-                @if(request('ai_generated'))
-                    Review and edit the AI-generated profile for {{ $academic->full_name }}
-                @else
-                    Update {{ $academic->full_name }}'s profile information
-                @endif
-            </p>
-        </div>
+<div class="flex min-h-screen">
+    <!-- Left Sidebar Navigation -->
+    @include('academics.partials.edit-navigation')
+
+    <!-- Main Content Area -->
+    <div class="flex-1 bg-gray-50 dark:bg-gray-900">
+        <div class="p-8">
+            <div class="max-w-5xl">
+                <!-- Page Header -->
+                <div class="mb-8">
+                    <h1 class="text-2xl font-bold text-gray-900 dark:text-white">
+                        @if(request('ai_generated'))
+                            Review AI-Generated Profile
+                        @else
+                            Edit Information
+                        @endif
+                    </h1>
+                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                        @if(request('ai_generated'))
+                            Review and edit the AI-generated profile for {{ $academic->full_name }}
+                        @else
+                            Update {{ $academic->full_name }}'s profile information
+                        @endif
+                    </p>
+                </div>
 
         {{-- AI Generated Banner with Discard Option --}}
         @if(request('ai_generated') || $academic->source_recruitment_method === 'ai_generated' && $academic->status === 'draft')
@@ -137,6 +143,8 @@
                 @endif
             </div>
         </form>
+            </div>
+        </div>
     </div>
 </div>
 

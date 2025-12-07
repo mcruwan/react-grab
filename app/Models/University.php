@@ -13,6 +13,19 @@ class University extends Model
     use HasFactory, SoftDeletes;
 
     /**
+     * Boot method to set up model event observers.
+     */
+    protected static function boot()
+    {
+        parent::boot();
+
+        // Automatically update data completeness when university is saved
+        static::saving(function ($university) {
+            $university->data_completeness = $university->calculateDataCompleteness();
+        });
+    }
+
+    /**
      * The attributes that are mass assignable.
      *
      * @var array<int, string>
@@ -26,6 +39,7 @@ class University extends Model
         'type',
         'status',
         'data_source',
+        'data_completeness',
         // NOTE: QS ranking fields removed - now stored in university_rankings table
         'total_students',
         'total_faculty',
@@ -162,5 +176,105 @@ class University extends Model
             ->latestFirst()
             ->get()
             ->groupBy('ranking_provider_id');
+    }
+
+    /**
+     * Calculate the data completeness level for this university.
+     * 
+     * Completeness Levels:
+     * - Minimal: Only university name
+     * - Basic: Name + country + any other field from Basic Information section
+     * - Partial: Basic Information filled + at least 3 fields from Additional Information
+     * - Complete: Basic + Statistics + Additional Information mostly filled
+     * 
+     * Note: 'notes' field is excluded as it's optional internal field
+     *
+     * @return string
+     */
+    public function calculateDataCompleteness(): string
+    {
+        // Check if country exists
+        $hasCountry = !empty($this->country);
+        
+        // Count other basic information fields (beyond name and country)
+        $basicInfoFields = [
+            'city' => !empty($this->city),
+            'established_year' => !empty($this->established_year),
+            'website_url' => !empty($this->website_url),
+            'type' => !empty($this->type),
+            'status' => !empty($this->status),
+        ];
+        $basicInfoCount = count(array_filter($basicInfoFields));
+
+        // Count statistics fields
+        $statisticsFields = [
+            'total_students' => !empty($this->total_students),
+            'total_faculty' => !empty($this->total_faculty),
+            'international_students_count' => !empty($this->international_students_count),
+            'international_faculty_count' => !empty($this->international_faculty_count),
+        ];
+        $statisticsCount = count(array_filter($statisticsFields));
+
+        // Count additional information fields (excluding notes)
+        $additionalFields = [
+            'research_output' => !empty($this->research_output),
+            'subject_strengths' => !empty($this->subject_strengths),
+            'affiliations' => !empty($this->affiliations),
+            'accreditations' => !empty($this->accreditations),
+            'description' => !empty($this->description),
+        ];
+        $additionalCount = count(array_filter($additionalFields));
+
+        // Determine completeness level
+        
+        // Complete: Has basic info + statistics + most additional info
+        if ($hasCountry && $basicInfoCount >= 3 && $statisticsCount >= 2 && $additionalCount >= 4) {
+            return 'complete';
+        }
+
+        // Partial: Has basic information + at least 3 additional information fields
+        if ($hasCountry && $basicInfoCount >= 1 && $additionalCount >= 3) {
+            return 'partial';
+        }
+
+        // Basic: Has name + country + at least 1 other basic information field
+        if ($hasCountry && $basicInfoCount >= 1) {
+            return 'basic';
+        }
+
+        // Minimal: Only name (with or without country but no other fields)
+        return 'minimal';
+    }
+
+    /**
+     * Update the data completeness for this university.
+     * Calculates and saves the completeness level.
+     *
+     * @return bool
+     */
+    public function updateDataCompleteness(): bool
+    {
+        $this->data_completeness = $this->calculateDataCompleteness();
+        return $this->save();
+    }
+
+    /**
+     * Scope to filter by data completeness level(s).
+     *
+     * @param \Illuminate\Database\Eloquent\Builder $query
+     * @param string|array $levels
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function scopeByDataCompleteness($query, $levels)
+    {
+        if (empty($levels)) {
+            return $query;
+        }
+
+        if (is_string($levels)) {
+            $levels = [$levels];
+        }
+
+        return $query->whereIn('data_completeness', $levels);
     }
 }

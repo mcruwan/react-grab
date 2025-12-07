@@ -13,7 +13,7 @@
                     Review the data before importing into the database
                 </p>
             </div>
-            <a href="{{ route('universities.import') }}" 
+            <a href="{{ route('universities.import.csv') }}" 
                class="inline-flex items-center px-4 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors">
                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
@@ -533,11 +533,11 @@
                 </ul>
             </div>
             <div class="flex gap-3 ml-6">
-                <a href="{{ route('universities.import') }}" 
+                <a href="{{ route('universities.import.csv') }}" 
                    class="inline-flex items-center px-6 py-3 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors">
                     Cancel
                 </a>
-                <form action="{{ route('universities.import.confirm') }}" method="POST" class="inline">
+                <form action="{{ route('universities.import.csv.confirm') }}" method="POST" class="inline">
                     @csrf
                     <input type="hidden" name="temp_file" value="{{ $tempFileName }}">
                     <input type="hidden" name="import_mode" value="{{ $importMode }}">

@@ -36,9 +36,9 @@ class SpotlightService
 
     /**
      * Get spotlight universities classified as domestic/international for an academic.
-     * This also logs the exposures and increments counters.
+     * Does NOT log exposures - call logSpotlightExposuresForAcademic() separately when appropriate.
      *
-     * @return array{domestic: Collection, international: Collection, spotlight_ids: array}
+     * @return array{domestic: Collection, international: Collection, spotlight_ids: array, spotlights: Collection}
      */
     public function getSpotlightUniversitiesForAcademic(QsSurvey $survey, Academic $academic): array
     {
@@ -47,24 +47,15 @@ class SpotlightService
         $domestic = collect();
         $international = collect();
         $spotlightIds = [];
+        $spotlightModels = collect();
 
         foreach ($eligible as $spotlight) {
             $university = $spotlight->university;
             $shownAs = $this->isDomesticForAcademic($university, $academic) ? 'domestic' : 'international';
             
-            // Log exposure and increment counter within transaction
-            DB::transaction(function () use ($spotlight, $academic, $shownAs) {
-                // Create exposure log
-                SpotlightExposureLog::create([
-                    'spotlight_university_id' => $spotlight->id,
-                    'participant_type' => Academic::class,
-                    'participant_id' => $academic->id,
-                    'shown_as' => $shownAs,
-                ]);
-                
-                // Increment exposure count (this also auto-completes if quota reached)
-                $spotlight->incrementExposure();
-            });
+            // Store spotlight info for later logging
+            $spotlight->shown_as = $shownAs; // Temporarily store for logging later
+            $spotlightModels->push($spotlight);
 
             // Add to appropriate collection
             if ($shownAs === 'domestic') {
@@ -80,7 +71,42 @@ class SpotlightService
             'domestic' => $domestic,
             'international' => $international,
             'spotlight_ids' => $spotlightIds,
+            'spotlights' => $spotlightModels,
         ];
+    }
+
+    /**
+     * Log exposures for spotlight universities when academic progresses to next page.
+     * Call this from the form submission handler, not on page load.
+     */
+    public function logSpotlightExposuresForAcademic(Collection $spotlights, Academic $academic): void
+    {
+        foreach ($spotlights as $spotlight) {
+            $shownAs = $spotlight->shown_as ?? 'international';
+            
+            // Only log if not already logged
+            $alreadyLogged = SpotlightExposureLog::where('spotlight_university_id', $spotlight->id)
+                ->where('participant_type', Academic::class)
+                ->where('participant_id', $academic->id)
+                ->exists();
+            
+            if ($alreadyLogged) {
+                continue;
+            }
+            
+            DB::transaction(function () use ($spotlight, $academic, $shownAs) {
+                // Create exposure log
+                SpotlightExposureLog::create([
+                    'spotlight_university_id' => $spotlight->id,
+                    'participant_type' => Academic::class,
+                    'participant_id' => $academic->id,
+                    'shown_as' => $shownAs,
+                ]);
+                
+                // Increment exposure count (this also auto-completes if quota reached)
+                $spotlight->incrementExposure();
+            });
+        }
     }
 
     /**

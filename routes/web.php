@@ -39,12 +39,24 @@ Route::middleware('auth')->group(function () {
     Route::post('universities-merge', [UniversityController::class, 'merge'])->name('universities.merge');
     
     // University Import
+    // University Import Routes
     Route::get('universities-import', [UniversityImportController::class, 'showImport'])->name('universities.import');
-    Route::match(['get', 'post'], 'universities-import/preview', [UniversityImportController::class, 'preview'])->name('universities.import.preview');
-    Route::post('universities-import/confirm', [UniversityImportController::class, 'import'])->name('universities.import.confirm');
-    Route::get('universities-import/template', [UniversityImportController::class, 'downloadTemplate'])->name('universities.import.template');
+    Route::get('universities-import/csv', [UniversityImportController::class, 'showCsvImport'])->name('universities.import.csv');
+    Route::get('universities-import/text', [UniversityImportController::class, 'showTextImport'])->name('universities.import.text');
+    Route::get('universities-import/ai', [UniversityImportController::class, 'showAiImport'])->name('universities.import.ai');
+    
+    // CSV Import Routes
+    Route::match(['get', 'post'], 'universities-import/csv/preview', [UniversityImportController::class, 'preview'])->name('universities.import.csv.preview');
+    Route::post('universities-import/csv/confirm', [UniversityImportController::class, 'import'])->name('universities.import.csv.confirm');
+    Route::get('universities-import/csv/template', [UniversityImportController::class, 'downloadTemplate'])->name('universities.import.csv.template');
+    
+    // Text Import Routes
     Route::post('universities-import/text/preview', [UniversityImportController::class, 'previewText'])->name('universities.import.text.preview');
     Route::post('universities-import/text/confirm', [UniversityImportController::class, 'importTextConfirm'])->name('universities.import.text.confirm');
+    
+    // AI Search Import Routes
+    Route::post('universities-import/ai/preview', [UniversityImportController::class, 'aiSearchPreview'])->name('universities.import.ai.preview');
+    Route::post('universities-import/ai/confirm', [UniversityImportController::class, 'aiSearchConfirm'])->name('universities.import.ai.confirm');
     
     // University Rankings Management
     Route::prefix('universities/{university}/rankings')->name('universities.rankings.')->group(function () {
@@ -59,8 +71,18 @@ Route::middleware('auth')->group(function () {
     // Academics Management
     Route::resource('academics', AcademicController::class);
     Route::get('academics/{academic}/quick-view', [AcademicController::class, 'quickView'])->name('academics.quick-view');
-    Route::post('academics/{id}/restore', [AcademicController::class, 'restore'])->name('academics.restore');
+    Route::get('academics/{academic}/edit/metadata', [AcademicController::class, 'editMetadata'])->name('academics.edit.metadata');
+    Route::get('academics/{academic}/participation', [AcademicController::class, 'showParticipation'])->name('academics.participation');
+    
+    // Email Management
+    Route::get('academics/{academic}/emails', [AcademicController::class, 'showEmails'])->name('academics.emails');
+    Route::post('academics/{academic}/emails', [AcademicController::class, 'storeEmail'])->name('academics.emails.store');
+    Route::put('academics/{academic}/emails/{email}', [AcademicController::class, 'updateEmail'])->name('academics.emails.update');
+    Route::delete('academics/{academic}/emails/{email}', [AcademicController::class, 'deleteEmail'])->name('academics.emails.delete');
+    Route::post('academics/{academic}/emails/{email}/set-primary', [AcademicController::class, 'setPrimaryEmail'])->name('academics.emails.set-primary');
     Route::post('academics/{academic}/emails/{email}/verify', [AcademicController::class, 'verifyEmail'])->name('academics.emails.verify');
+    
+    Route::post('academics/{id}/restore', [AcademicController::class, 'restore'])->name('academics.restore');
     Route::get('academics-duplicates', [AcademicController::class, 'findDuplicates'])->name('academics.duplicates');
     Route::post('academics/generate-ai', [AcademicController::class, 'generateWithAi'])->name('academics.generate-ai');
     Route::delete('academics/{academic}/discard-ai', [AcademicController::class, 'discardAiGenerated'])->name('academics.discard-ai');
@@ -143,6 +165,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/bulk-delete', [SettingsController::class, 'bulkDeleteNames'])->name('bulk-delete');
             Route::get('/generate', [SettingsController::class, 'showGenerateNames'])->name('generate');
             Route::post('/generate', [SettingsController::class, 'generateNames'])->name('generate.store');
+            Route::post('/check-duplicates', [SettingsController::class, 'checkDuplicates'])->name('check-duplicates');
             Route::post('/save-selected', [SettingsController::class, 'saveSelectedNames'])->name('save-selected');
             Route::get('/import', [SettingsController::class, 'showImportNames'])->name('import');
             Route::post('/import', [SettingsController::class, 'importNames'])->name('import.store');
@@ -177,6 +200,18 @@ Route::middleware('auth')->group(function () {
             Route::get('/{provider}/edit', [\App\Http\Controllers\RankingProviderController::class, 'edit'])->name('edit');
             Route::put('/{provider}', [\App\Http\Controllers\RankingProviderController::class, 'update'])->name('update');
             Route::delete('/{provider}', [\App\Http\Controllers\RankingProviderController::class, 'destroy'])->name('destroy');
+        });
+
+        // Legacy Data routes
+        Route::prefix('legacy-data')->name('legacy-data.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\LegacyDataController::class, 'index'])->name('index');
+            Route::get('/upload', [\App\Http\Controllers\LegacyDataController::class, 'upload'])->name('upload');
+            Route::post('/upload', [\App\Http\Controllers\LegacyDataController::class, 'processUpload'])->name('process-upload');
+            Route::post('/preview', [\App\Http\Controllers\LegacyDataController::class, 'preview'])->name('preview');
+            Route::post('/import', [\App\Http\Controllers\LegacyDataController::class, 'import'])->name('import');
+            Route::delete('/{id}', [\App\Http\Controllers\LegacyDataController::class, 'destroy'])->name('destroy');
+            Route::post('/bulk-destroy', [\App\Http\Controllers\LegacyDataController::class, 'bulkDestroy'])->name('bulk-destroy');
+            Route::get('/template', [\App\Http\Controllers\LegacyDataController::class, 'downloadTemplate'])->name('template');
         });
     });
     

@@ -6,17 +6,27 @@ use App\Models\University;
 use App\Models\RankingProvider;
 use App\Models\UniversityRanking;
 use App\Models\Country;
+use App\Models\AppSetting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class UniversityImportController extends Controller
 {
     /**
-     * Show the import page.
+     * Show the import page (redirects to CSV import).
      */
     public function showImport()
+    {
+        return redirect()->route('universities.import.csv');
+    }
+
+    /**
+     * Show CSV import page.
+     */
+    public function showCsvImport()
     {
         // Check if user is Manager (view-only access)
         if (auth()->user()->isManager()) {
@@ -24,7 +34,35 @@ class UniversityImportController extends Controller
                 ->with('error', 'You do not have permission to import universities. View-only access.');
         }
 
-        return view('universities.import');
+        return view('universities.imports.csv');
+    }
+
+    /**
+     * Show text import page.
+     */
+    public function showTextImport()
+    {
+        // Check if user is Manager (view-only access)
+        if (auth()->user()->isManager()) {
+            return redirect()->route('universities.index')
+                ->with('error', 'You do not have permission to import universities. View-only access.');
+        }
+
+        return view('universities.imports.text');
+    }
+
+    /**
+     * Show AI search import page.
+     */
+    public function showAiImport()
+    {
+        // Check if user is Manager (view-only access)
+        if (auth()->user()->isManager()) {
+            return redirect()->route('universities.index')
+                ->with('error', 'You do not have permission to import universities. View-only access.');
+        }
+
+        return view('universities.imports.ai');
     }
 
     /**
@@ -174,8 +212,8 @@ class UniversityImportController extends Controller
             $path = storage_path('app/temp/' . $tempFileName);
             
             if (!file_exists($path) || !str_contains($tempFileName, 'import_' . auth()->id())) {
-                return redirect()->route('universities.import')
-                    ->with('error', 'Preview session expired. Please upload the file again.');
+            return redirect()->route('universities.import.csv')
+                ->with('error', 'Preview session expired. Please upload the file again.');
             }
         } else {
             // Initial upload
@@ -362,7 +400,7 @@ class UniversityImportController extends Controller
             $perPage,
             $currentPage,
             [
-                'path' => route('universities.import.preview'),
+                'path' => route('universities.import.csv.preview'),
                 'query' => [
                     'temp_file' => $tempFileName,
                     'import_mode' => $importMode
@@ -407,7 +445,7 @@ class UniversityImportController extends Controller
 
         // Check if temp file exists and belongs to current user
         if (!file_exists($path) || !str_contains($tempFile, 'import_' . auth()->id())) {
-            return redirect()->route('universities.import')
+            return redirect()->route('universities.import.csv')
                 ->with('error', 'Temporary file not found or session expired. Please upload the file again.');
         }
 
@@ -790,6 +828,7 @@ class UniversityImportController extends Controller
             'duplicateCount' => $duplicateCount,
             'errorCount' => $errorCount,
             'universityNamesRaw' => $universityNamesText,
+            'importType' => 'text',
         ]);
     }
 
@@ -823,7 +862,7 @@ class UniversityImportController extends Controller
         );
 
         if (empty($names)) {
-            return redirect()->route('universities.import')->with('error', 'No university names provided.');
+            return redirect()->route('universities.import.text')->with('error', 'No university names provided.');
         }
 
         $created = 0;
@@ -881,7 +920,7 @@ class UniversityImportController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             return redirect()
-                ->route('universities.import')
+                ->route('universities.import.text')
                 ->with('error', 'Import failed: ' . $e->getMessage());
         }
 
@@ -940,6 +979,382 @@ class UniversityImportController extends Controller
             // Create new
             UniversityRanking::create($rankingData);
         }
+    }
+
+    /**
+     * AI Search Preview - Use AI to find universities in a country.
+     */
+    public function aiSearchPreview(Request $request)
+    {
+        set_time_limit(180); // 3 minutes for AI search
+
+        // Check if user is Manager (view-only access)
+        if (auth()->user()->isManager()) {
+            return redirect()->route('universities.index')
+                ->with('error', 'You do not have permission to import universities. View-only access.');
+        }
+
+        $validated = $request->validate([
+            'country' => 'required|string|exists:countries,code',
+            'model_id' => 'required|string',
+            'import_mode' => 'required|in:skip,update',
+            'university_type' => 'nullable|string|in:all,public,private',
+            'limit' => 'nullable|integer|min:10|max:200',
+        ]);
+
+        $country = $validated['country'];
+        $modelId = $validated['model_id'];
+        $importMode = $validated['import_mode'];
+        $universityType = $validated['university_type'] ?? 'all';
+        $limit = $validated['limit'] ?? 50;
+
+        // Get country name
+        $countryModel = Country::where('code', $country)->first();
+        $countryName = $countryModel ? $countryModel->name : $country;
+
+        // Get API key
+        $apiKey = AppSetting::getOpenRouterApiKey();
+        if (empty($apiKey)) {
+            return back()->withInput()->with('error', 'OpenRouter API key is not configured. Please configure it in Settings > API Settings.');
+        }
+
+        // Build type-specific instructions
+        $typeInstruction = '';
+        if ($universityType === 'public') {
+            $typeInstruction = "\n- Focus ONLY on PUBLIC universities (government-funded, state universities, public institutions)";
+        } elseif ($universityType === 'private') {
+            $typeInstruction = "\n- Focus ONLY on PRIVATE universities (privately-funded, non-government institutions)";
+        } else {
+            $typeInstruction = "\n- Include both public and private universities";
+        }
+
+        // Construct the prompt
+        $prompt = <<<PROMPT
+Search the internet for officially recognized universities in {$countryName}.{$typeInstruction}
+
+TARGET: Find approximately {$limit} universities (you may return slightly more or fewer based on what exists)
+
+CRITICAL REQUIREMENTS:
+1. SEARCH ONLINE - You MUST use web search to find REAL universities
+2. NO HALLUCINATION - Only list universities that actually exist and can be verified online
+3. NO DUPLICATES - Each university should appear only ONCE in the list
+4. NO VARIATIONS - Do not create multiple entries for the same university with different campuses/branches
+5. VERIFIED ONLY - Only include officially recognized/accredited universities
+6. MAIN INSTITUTIONS - Only list the main university name, not individual campuses or branches
+
+QUALITY OVER QUANTITY:
+- It's better to return fewer verified real universities than to hallucinate fake ones
+- If you're unsure about a university's existence, DO NOT include it
+- Each entry must be a distinct, real university that you can find online
+- Stop when you reach approximately {$limit} universities or run out of verified results
+
+FORMAT:
+Return ONLY a JSON array of university names:
+["University Name 1", "University Name 2", "University Name 3"]
+
+Do NOT include explanatory text, just the JSON array.
+PROMPT;
+
+        try {
+            // Calculate max_tokens based on requested limit
+            // Roughly: 50 universities = 2000 tokens, 100 = 4000, 200 = 8000
+            $maxTokens = min(8000, max(2000, $limit * 40));
+
+            $response = Http::withHeaders([
+                'Authorization' => 'Bearer ' . $apiKey,
+                'HTTP-Referer' => config('app.url'),
+                'X-Title' => 'SS Data - University AI Search',
+                'Content-Type' => 'application/json',
+            ])->timeout(150)->post('https://openrouter.ai/api/v1/chat/completions', [
+                'model' => $modelId,
+                'messages' => [
+                    [
+                        'role' => 'system',
+                        'content' => 'You are a research assistant with web search capabilities. Your task is to search the internet for REAL universities only. CRITICAL: You must NEVER hallucinate, make up, or invent university names. Only return universities you can actually find and verify online. If you cannot verify a university exists, do NOT include it. Quality and accuracy are more important than quantity. Return ONLY a valid JSON array of verified university names.',
+                    ],
+                    [
+                        'role' => 'user',
+                        'content' => $prompt,
+                    ],
+                ],
+                'max_tokens' => $maxTokens,
+                'temperature' => 0.1, // Very low temperature for factual accuracy and less creativity
+            ]);
+
+            if (!$response->successful()) {
+                $error = $response->json();
+                return back()->withInput()->with('error', 'AI search failed: ' . ($error['error']['message'] ?? 'Unknown error'));
+            }
+
+            $data = $response->json();
+            $content = $data['choices'][0]['message']['content'] ?? '';
+
+            // Parse the JSON response
+            $universities = $this->parseAiUniversityList($content);
+
+            if (empty($universities)) {
+                return back()->withInput()->with('error', 'AI did not return any universities. The response may have been in an unexpected format.');
+            }
+
+            // Remove duplicates (case-insensitive)
+            $universities = array_values(array_unique(array_map('trim', $universities), SORT_STRING));
+            
+            // Detect if AI is hallucinating (too many similar names)
+            $similarityThreshold = $this->detectHallucination($universities);
+            if ($similarityThreshold > 0.5) {
+                return back()->withInput()->with('error', 'AI returned suspicious results with many similar/duplicate entries. This suggests the AI may be hallucinating. Please try again with a different AI model or use the university type filter to get more focused results.');
+            }
+
+            // Check each university against database
+            $previewData = [];
+            $newCount = 0;
+            $duplicateCount = 0;
+            $errorCount = 0;
+
+            foreach ($universities as $name) {
+                $status = 'new';
+                $error = null;
+
+                // Validate name length
+                if (strlen($name) > 255) {
+                    $status = 'error';
+                    $error = 'Name too long (max 255 characters)';
+                    $errorCount++;
+                } elseif (strlen($name) < 2) {
+                    $status = 'error';
+                    $error = 'Name too short (min 2 characters)';
+                    $errorCount++;
+                } else {
+                    // Check if university exists
+                    $existing = University::where('name', $name)
+                        ->where('country', $country)
+                        ->first();
+
+                    if ($existing) {
+                        $status = 'duplicate';
+                        $duplicateCount++;
+                    } else {
+                        $newCount++;
+                    }
+                }
+
+                $previewData[] = [
+                    'name' => $name,
+                    'status' => $status,
+                    'error' => $error,
+                ];
+            }
+
+            return view('universities.import-text-preview', [
+                'previewData' => $previewData,
+                'country' => $country,
+                'countryName' => $countryName,
+                'importMode' => $importMode,
+                'newCount' => $newCount,
+                'duplicateCount' => $duplicateCount,
+                'errorCount' => $errorCount,
+                'universityNamesRaw' => implode("\n", $universities),
+                'importType' => 'ai',
+            ]);
+
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            return back()->withInput()->with('error', 'AI search request timed out. The AI model took too long to respond. Try searching with a university type filter (public or private only) to get faster results.');
+        } catch (\Exception $e) {
+            return back()->withInput()->with('error', 'AI search failed: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Detect if AI is hallucinating by checking for suspicious patterns.
+     */
+    protected function detectHallucination(array $universities): float
+    {
+        if (count($universities) < 10) {
+            return 0; // Too few to detect patterns
+        }
+
+        // Check for repetitive patterns (same base name with suffixes)
+        $baseNames = [];
+        foreach ($universities as $name) {
+            // Extract base name (first 3-5 words)
+            $words = explode(' ', $name);
+            $baseName = implode(' ', array_slice($words, 0, min(4, count($words))));
+            
+            if (!isset($baseNames[$baseName])) {
+                $baseNames[$baseName] = 0;
+            }
+            $baseNames[$baseName]++;
+        }
+
+        // Calculate ratio of duplicated base names
+        $duplicatedCount = 0;
+        foreach ($baseNames as $count) {
+            if ($count > 2) { // If same base appears more than twice, it's suspicious
+                $duplicatedCount += $count;
+            }
+        }
+
+        return $duplicatedCount / count($universities);
+    }
+
+    /**
+     * Parse AI response to extract university names.
+     */
+    protected function parseAiUniversityList(string $content): array
+    {
+        // Try to extract JSON array from the response
+        // Handle cases where AI might include markdown code blocks
+        $content = trim($content);
+        
+        // Remove markdown code blocks if present
+        $content = preg_replace('/```json\s*/i', '', $content);
+        $content = preg_replace('/```\s*/', '', $content);
+        $content = trim($content);
+
+        // Try to find JSON array in the content
+        if (preg_match('/\[.*\]/s', $content, $matches)) {
+            $jsonString = $matches[0];
+            try {
+                $decoded = json_decode($jsonString, true);
+                if (is_array($decoded)) {
+                    // Filter out empty strings and ensure all are strings
+                    return array_values(array_filter(array_map('trim', $decoded), function($item) {
+                        return is_string($item) && !empty($item);
+                    }));
+                }
+            } catch (\Exception $e) {
+                // JSON parsing failed, continue to fallback
+            }
+        }
+
+        // Fallback: try to parse as lines
+        $lines = explode("\n", $content);
+        $universities = [];
+        foreach ($lines as $line) {
+            $line = trim($line);
+            // Remove common prefixes like "- ", "* ", numbers, etc.
+            $line = preg_replace('/^[\-\*\d\.\)\]\s]+/', '', $line);
+            $line = trim($line);
+            if (!empty($line) && strlen($line) > 2) {
+                $universities[] = $line;
+            }
+        }
+
+        return $universities;
+    }
+
+    /**
+     * Confirm and import universities from AI search.
+     */
+    public function aiSearchConfirm(Request $request)
+    {
+        // Check if user is Manager (view-only access)
+        if (auth()->user()->isManager()) {
+            return redirect()->route('universities.index')
+                ->with('error', 'You do not have permission to import universities. View-only access.');
+        }
+
+        $validated = $request->validate([
+            'country' => 'required|string|exists:countries,code',
+            'university_names' => 'required|string',
+            'import_mode' => 'required|in:skip,update',
+        ]);
+
+        $country = $validated['country'];
+        $importMode = $validated['import_mode'];
+        $universityNamesText = $validated['university_names'];
+
+        // Split by new lines and clean up
+        $names = array_filter(
+            array_map('trim', preg_split('/\r\n|\r|\n/', $universityNamesText)),
+            function($name) {
+                return !empty($name);
+            }
+        );
+
+        if (empty($names)) {
+            return redirect()->route('universities.import.ai')->with('error', 'No university names provided.');
+        }
+
+        $created = 0;
+        $updated = 0;
+        $skipped = 0;
+        $errors = 0;
+        $errorMessages = [];
+
+        DB::beginTransaction();
+        try {
+            foreach ($names as $name) {
+                try {
+                    // Skip invalid names
+                    if (strlen($name) > 255 || strlen($name) < 2) {
+                        $errors++;
+                        continue;
+                    }
+
+                    // Check if university exists
+                    $university = University::where('name', $name)
+                        ->where('country', $country)
+                        ->first();
+
+                    if ($university && $importMode === 'skip') {
+                        $skipped++;
+                        continue;
+                    }
+
+                    if ($university && $importMode === 'update') {
+                        // University exists, update if needed
+                        $university->update([
+                            'country' => $country,
+                            'status' => 'active',
+                        ]);
+                        $updated++;
+                    } else {
+                        // Create new university
+                        University::create([
+                            'name' => $name,
+                            'country' => $country,
+                            'status' => 'active',
+                            'data_source' => 'ai-search',
+                        ]);
+                        $created++;
+                    }
+                } catch (\Exception $e) {
+                    $errors++;
+                    if (count($errorMessages) < 10) {
+                        $errorMessages[] = "'{$name}': " . $e->getMessage();
+                    }
+                }
+            }
+
+            DB::commit();
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return redirect()
+                ->route('universities.import.ai')
+                ->with('error', 'Import failed: ' . $e->getMessage());
+        }
+
+        // Clear cache
+        Cache::forget('university_countries');
+        Cache::forget('universities_active_count');
+
+        // Build result message
+        $message = "AI Search Import completed: {$created} created, {$updated} updated, {$skipped} skipped";
+        if ($errors > 0) {
+            $message .= ", {$errors} errors";
+        }
+        $message .= ".";
+        
+        if (!empty($errorMessages)) {
+            $message .= '<br><strong>Errors:</strong> ' . implode('; ', $errorMessages);
+        }
+
+        $messageType = $errors > 0 ? 'warning' : 'success';
+
+        return redirect()
+            ->route('universities.index')
+            ->with($messageType, $message);
     }
 }
 

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class AcademicEmail extends Model
 {
@@ -40,6 +41,14 @@ class AcademicEmail extends Model
     }
 
     /**
+     * Get all survey participations that used this email.
+     */
+    public function surveyParticipations(): HasMany
+    {
+        return $this->hasMany(QsSurveyParticipation::class);
+    }
+
+    /**
      * Scope a query to only include active emails.
      */
     public function scopeActive($query)
@@ -61,5 +70,42 @@ class AcademicEmail extends Model
     public function getIsVerifiedAttribute(): bool
     {
         return $this->verified_at !== null;
+    }
+
+    /**
+     * Check if this is the primary email for the academic.
+     */
+    public function isPrimary(): bool
+    {
+        // An email is primary if it's active and verified, or just the first active email
+        $primaryEmail = $this->academic->emails()
+            ->where('status', 'active')
+            ->whereNotNull('verified_at')
+            ->first();
+        
+        if ($primaryEmail && $primaryEmail->id === $this->id) {
+            return true;
+        }
+
+        // If no verified email, check if it's the first active email
+        if (!$primaryEmail) {
+            $firstActive = $this->academic->emails()
+                ->where('status', 'active')
+                ->first();
+            
+            return $firstActive && $firstActive->id === $this->id;
+        }
+
+        return false;
+    }
+
+    /**
+     * Scope a query to only include primary emails.
+     */
+    public function scopePrimary($query)
+    {
+        return $query->where('status', 'active')
+            ->whereNotNull('verified_at')
+            ->orderBy('created_at', 'asc');
     }
 }

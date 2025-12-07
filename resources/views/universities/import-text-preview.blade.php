@@ -13,7 +13,7 @@
                     Review the universities before importing into the database
                 </p>
             </div>
-            <a href="{{ route('universities.import') }}" 
+            <a href="{{ ($importType ?? 'text') === 'ai' ? route('universities.import.ai') : route('universities.import.text') }}" 
                class="inline-flex items-center px-4 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors">
                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
@@ -213,7 +213,7 @@
 
     <!-- Action Buttons -->
     <div class="mt-6 flex items-center justify-between bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-6">
-        <a href="{{ route('universities.import') }}" 
+        <a href="{{ ($importType ?? 'text') === 'ai' ? route('universities.import.ai') : route('universities.import.text') }}" 
            class="inline-flex items-center px-4 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors">
             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
@@ -222,7 +222,7 @@
         </a>
 
         @if($errorCount === 0)
-        <form action="{{ route('universities.import.text.confirm') }}" method="POST">
+        <form action="{{ ($importType ?? 'text') === 'ai' ? route('universities.import.ai.confirm') : route('universities.import.text.confirm') }}" method="POST">
             @csrf
             <input type="hidden" name="country" value="{{ $country }}">
             <input type="hidden" name="import_mode" value="{{ $importMode }}">

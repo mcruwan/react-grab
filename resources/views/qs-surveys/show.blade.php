@@ -127,6 +127,7 @@
                         <tr>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Participant</th>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Subject & Rank</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Country</th>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                                 <div class="flex items-center gap-1">
@@ -187,6 +188,13 @@
                                     @endif
                                     @if($rankLabel)
                                         <div class="text-xs text-gray-600 dark:text-gray-400">{{ $rankLabel }}</div>
+                                    @else
+                                        <span class="text-xs text-gray-400">—</span>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-3 whitespace-nowrap">
+                                    @if($academic?->university?->country)
+                                        <span class="text-sm text-gray-700 dark:text-gray-300">{{ $countryLabel ?? $academic->university->country }}</span>
                                     @else
                                         <span class="text-xs text-gray-400">—</span>
                                     @endif

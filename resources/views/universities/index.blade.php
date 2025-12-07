@@ -21,6 +21,7 @@ function universityListData() {
                 'country' => $u->country ? (academic_options('countries')[$u->country] ?? $u->country) : null,
                 'type' => $u->type,
                 'status' => $u->status,
+                'data_completeness' => $u->data_completeness,
                 'established_year' => $u->established_year,
                 'logo_url' => $u->logo_url,
                 'academics_count' => $u->academics_count,
@@ -61,6 +62,11 @@ function universityListData() {
                 @if(request('type')) type: '{{ request('type') }}', @endif
                 @if(request('status')) status: '{{ request('status') }}', @endif
                 @if(request('ranking_provider')) ranking_provider: '{{ request('ranking_provider') }}', @endif
+                @if(request('data_completeness'))
+                    @foreach(request('data_completeness') as $level)
+                        'data_completeness[]': '{{ $level }}',
+                    @endforeach
+                @endif
                 @if(request('sort')) sort: '{{ request('sort') }}', @endif
                 @if(request('direction')) direction: '{{ request('direction') }}', @endif
             });
@@ -226,6 +232,73 @@ function universityListData() {
                     </select>
                 </div>
 
+                <div x-data="{ 
+                    open: false,
+                    selected: {{ json_encode(request('data_completeness', [])) }},
+                    options: [
+                        { value: 'complete', label: 'Complete' },
+                        { value: 'partial', label: 'Partial' },
+                        { value: 'basic', label: 'Basic' },
+                        { value: 'minimal', label: 'Minimal' }
+                    ],
+                    toggle(value) {
+                        if (this.selected.includes(value)) {
+                            this.selected = this.selected.filter(v => v !== value);
+                        } else {
+                            this.selected.push(value);
+                        }
+                    },
+                    get displayText() {
+                        if (this.selected.length === 0) return 'All Levels';
+                        if (this.selected.length === 4) return 'All Selected';
+                        return this.selected.map(v => {
+                            const opt = this.options.find(o => o.value === v);
+                            return opt ? opt.label : v;
+                        }).join(', ');
+                    }
+                }" @click.away="open = false" class="relative">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Data Completeness</label>
+                    
+                    <!-- Dropdown Button -->
+                    <button type="button" @click="open = !open" 
+                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-left flex items-center justify-between">
+                        <span x-text="displayText" class="truncate"></span>
+                        <svg class="w-5 h-5 ml-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </button>
+
+                    <!-- Dropdown Menu -->
+                    <div x-show="open" 
+                         x-transition:enter="transition ease-out duration-100"
+                         x-transition:enter-start="transform opacity-0 scale-95"
+                         x-transition:enter-end="transform opacity-100 scale-100"
+                         x-transition:leave="transition ease-in duration-75"
+                         x-transition:leave-start="transform opacity-100 scale-100"
+                         x-transition:leave-end="transform opacity-0 scale-95"
+                         class="absolute z-10 mt-1 w-full bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg shadow-lg"
+                         style="display: none;">
+                        <div class="py-1">
+                            <template x-for="option in options" :key="option.value">
+                                <label class="flex items-center px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 cursor-pointer">
+                                    <input type="checkbox" 
+                                           :value="option.value"
+                                           name="data_completeness[]"
+                                           @change="toggle(option.value)"
+                                           :checked="selected.includes(option.value)"
+                                           class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400">
+                                    <span class="ml-2 text-sm text-gray-700 dark:text-gray-300" x-text="option.label"></span>
+                                </label>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- Hidden inputs to submit selected values -->
+                    <template x-for="value in selected" :key="value">
+                        <input type="hidden" name="data_completeness[]" :value="value">
+                    </template>
+                </div>
+
                 <div>
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Ranking Provider</label>
                     <select name="ranking_provider" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
@@ -330,6 +403,18 @@ function universityListData() {
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Type</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Rankings</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Academics</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                            <a href="?sort=data_completeness&direction={{ request('sort') === 'data_completeness' && request('direction') === 'asc' ? 'desc' : 'asc' }}&{{ http_build_query(request()->except(['sort', 'direction'])) }}" class="flex items-center gap-1 hover:text-gray-700 dark:hover:text-gray-200">
+                                Data Completeness
+                                @if(request('sort') === 'data_completeness')
+                                    @if(request('direction') === 'asc')
+                                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M5 10l5-5 5 5H5z"/></svg>
+                                    @else
+                                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M15 10l-5 5-5-5h10z"/></svg>
+                                    @endif
+                                @endif
+                            </a>
+                        </th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
                         <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
                     </tr>
@@ -379,6 +464,20 @@ function universityListData() {
                                 </div>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white" x-text="university.academics_count"></td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <template x-if="university.data_completeness === 'complete'">
+                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300" title="Complete data with statistics and additional information">Complete</span>
+                                </template>
+                                <template x-if="university.data_completeness === 'partial'">
+                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300" title="Basic data with some additional fields">Partial</span>
+                                </template>
+                                <template x-if="university.data_completeness === 'basic'">
+                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-300" title="Basic identifying information">Basic</span>
+                                </template>
+                                <template x-if="university.data_completeness === 'minimal' || !university.data_completeness">
+                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300" title="Only required fields">Minimal</span>
+                                </template>
+                            </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full" 
                                       :class="university.status === 'active' ? 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-300' : 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300'"
@@ -430,7 +529,7 @@ function universityListData() {
                     </template>
                     <template x-if="universities.length === 0">
                         <tr>
-                            <td colspan="7" class="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
+                            <td colspan="8" class="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
                                 <div class="text-gray-400 dark:text-gray-500 mb-2">
                                     <svg class="mx-auto h-12 w-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>

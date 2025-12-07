@@ -239,6 +239,47 @@ class AcademicController extends Controller
     }
 
     /**
+     * Show the metadata edit tab for the academic.
+     */
+    public function editMetadata(Academic $academic)
+    {
+        // Check if user is Manager (view-only access)
+        if (auth()->user()->isManager()) {
+            return redirect()->route('academics.show', $academic)
+                ->with('error', 'You do not have permission to edit academics. View-only access.');
+        }
+
+        $academic->load(['activityLogs' => function($query) {
+            $query->with('user')->latest()->take(20);
+        }]);
+        
+        return view('academics.edit-metadata', compact('academic'));
+    }
+
+    /**
+     * Show the participation section for the academic.
+     */
+    public function showParticipation(Academic $academic)
+    {
+        // Load participations with related survey and URLs
+        $academic->load(['qsSurveyParticipations' => function($query) {
+            $query->with(['survey', 'surveyUrls'])
+                  ->orderBy('created_at', 'desc');
+        }]);
+
+        // Calculate statistics
+        $participations = $academic->qsSurveyParticipations;
+        $stats = [
+            'total' => $participations->count(),
+            'pending' => $participations->where('status', 'pending')->count(),
+            'in_progress' => $participations->where('status', 'in_progress')->count(),
+            'completed' => $participations->where('status', 'completed')->count(),
+        ];
+
+        return view('academics.participation', compact('academic', 'stats'));
+    }
+
+    /**
      * Update the specified academic.
      */
     public function update(Request $request, Academic $academic)
@@ -630,5 +671,152 @@ class AcademicController extends Controller
         $academic->forceDelete(); // Permanently delete, don't soft delete
 
         return redirect()->route('academics.index')->with('success', 'AI-generated profile discarded.');
+    }
+
+    /**
+     * Display email management page with history and participations.
+     */
+    public function showEmails(Academic $academic)
+    {
+        // Eager load emails with their survey participations
+        $academic->load(['emails' => function($query) {
+            $query->orderBy('created_at', 'desc')->withCount('surveyParticipations');
+        }]);
+        
+        // Manually load surveyParticipations for each email to avoid N+1 queries
+        foreach ($academic->emails as $email) {
+            $email->load('surveyParticipations');
+        }
+        
+        // Load survey participations with survey and email data
+        $academic->load(['qsSurveyParticipations' => function($query) {
+            $query->with(['survey', 'academicEmail'])->orderBy('created_at', 'desc');
+        }]);
+
+        // Calculate statistics
+        $stats = [
+            'total_emails' => $academic->emails->count(),
+            'active_emails' => $academic->emails->where('status', 'active')->count(),
+            'verified_emails' => $academic->emails->whereNotNull('verified_at')->count(),
+            'total_participations' => $academic->qsSurveyParticipations->count(),
+        ];
+
+        // Determine primary email ID
+        $primaryEmailId = null;
+        $verifiedEmail = $academic->emails->where('status', 'active')->whereNotNull('verified_at')->first();
+        if ($verifiedEmail) {
+            $primaryEmailId = $verifiedEmail->id;
+        } else {
+            $activeEmail = $academic->emails->where('status', 'active')->first();
+            if ($activeEmail) {
+                $primaryEmailId = $activeEmail->id;
+            }
+        }
+
+        return view('academics.emails', compact('academic', 'stats', 'primaryEmailId'));
+    }
+
+    /**
+     * Store a new email address.
+     */
+    public function storeEmail(Request $request, Academic $academic)
+    {
+        // Check if user is Manager (view-only access)
+        if (auth()->user()->isManager()) {
+            return back()->with('error', 'You do not have permission to add emails. View-only access.');
+        }
+
+        $validated = $request->validate([
+            'email' => 'required|email|unique:academic_emails,email',
+            'status' => 'nullable|in:active,inactive',
+        ]);
+
+        $email = $academic->emails()->create([
+            'email' => $validated['email'],
+            'status' => $validated['status'] ?? 'active',
+        ]);
+
+        return back()->with('success', 'Email address added successfully.');
+    }
+
+    /**
+     * Update an existing email address.
+     */
+    public function updateEmail(Request $request, Academic $academic, AcademicEmail $email)
+    {
+        // Check if user is Manager (view-only access)
+        if (auth()->user()->isManager()) {
+            return back()->with('error', 'You do not have permission to edit emails. View-only access.');
+        }
+
+        // Ensure email belongs to academic
+        if ($email->academic_id !== $academic->id) {
+            abort(403, 'Unauthorized');
+        }
+
+        $validated = $request->validate([
+            'email' => 'required|email|unique:academic_emails,email,' . $email->id,
+            'status' => 'required|in:active,inactive',
+        ]);
+
+        $email->update($validated);
+
+        return back()->with('success', 'Email address updated successfully.');
+    }
+
+    /**
+     * Delete/deactivate an email address.
+     */
+    public function deleteEmail(Academic $academic, AcademicEmail $email)
+    {
+        // Check if user is Manager (view-only access)
+        if (auth()->user()->isManager()) {
+            return back()->with('error', 'You do not have permission to delete emails. View-only access.');
+        }
+
+        // Ensure email belongs to academic
+        if ($email->academic_id !== $academic->id) {
+            abort(403, 'Unauthorized');
+        }
+
+        // Don't allow deleting if it's the only email
+        if ($academic->emails()->count() <= 1) {
+            return back()->with('error', 'Cannot delete the only email address. Add another email first.');
+        }
+
+        // Check if email has participations
+        if ($email->surveyParticipations()->exists()) {
+            // Just deactivate instead of deleting
+            $email->update(['status' => 'inactive']);
+            return back()->with('warning', 'Email has been deactivated (not deleted) because it has associated survey participations.');
+        }
+
+        $email->delete();
+
+        return back()->with('success', 'Email address deleted successfully.');
+    }
+
+    /**
+     * Set an email as primary (active).
+     */
+    public function setPrimaryEmail(Academic $academic, AcademicEmail $email)
+    {
+        // Check if user is Manager (view-only access)
+        if (auth()->user()->isManager()) {
+            return back()->with('error', 'You do not have permission to modify emails. View-only access.');
+        }
+
+        // Ensure email belongs to academic
+        if ($email->academic_id !== $academic->id) {
+            abort(403, 'Unauthorized');
+        }
+
+        // Update the email to active and verified
+        $email->update([
+            'status' => 'active',
+            'verified_at' => $email->verified_at ?? now(),
+        ]);
+
+        return back()->with('success', 'Email set as primary successfully.');
     }
 }

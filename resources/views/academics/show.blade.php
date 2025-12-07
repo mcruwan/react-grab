@@ -3,56 +3,59 @@
 @section('title', $academic->full_name)
 
 @section('content')
-<div class="w-full px-4 sm:px-6 lg:px-8 py-8">
-    <!-- Header -->
-    <div class="mb-8">
-        <div class="flex justify-between items-start">
-            <div class="flex items-start">
-                @if($academic->profile_photo)
-                    <img src="{{ asset('storage/' . $academic->profile_photo) }}" alt="{{ $academic->full_name }}" class="h-20 w-20 rounded-full object-cover mr-4">
-                @else
-                    <div class="h-20 w-20 rounded-full bg-blue-100 dark:bg-blue-900/20 flex items-center justify-center mr-4">
-                        <span class="text-blue-600 dark:text-blue-400 font-bold text-2xl">{{ substr($academic->given_name, 0, 1) }}{{ substr($academic->family_name, 0, 1) }}</span>
-                    </div>
-                @endif
-                <div>
-                    <h1 class="text-3xl font-bold text-gray-900 dark:text-white">{{ $academic->full_name }}</h1>
-                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $academic->job_title ?? 'Academic' }} 
-                        @if($academic->university)
-                            at {{ $academic->university->name }}
-                        @endif
-                    </p>
-                    <div class="mt-2">
-                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
-                            {{ $academic->status === 'active' ? 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-300' : '' }}
-                            {{ $academic->status === 'inactive' ? 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300' : '' }}
-                            {{ $academic->status === 'do_not_contact' ? 'bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-300' : '' }}">
-                            {{ str_replace('_', ' ', ucwords($academic->status, '_')) }}
-                        </span>
+<div class="flex min-h-screen">
+    <!-- Left Sidebar Navigation -->
+    @include('academics.partials.edit-navigation')
+
+    <!-- Main Content Area -->
+    <div class="flex-1 bg-gray-50 dark:bg-gray-900">
+        <div class="p-8">
+            <div class="max-w-7xl">
+                <!-- Header -->
+                <div class="mb-8">
+                    <div class="flex justify-between items-start">
+                        <div class="flex items-start">
+                            @if($academic->profile_photo)
+                                <img src="{{ asset('storage/' . $academic->profile_photo) }}" alt="{{ $academic->full_name }}" class="h-16 w-16 rounded-full object-cover mr-4">
+                            @else
+                                <div class="h-16 w-16 rounded-full bg-blue-100 dark:bg-blue-900/20 flex items-center justify-center mr-4">
+                                    <span class="text-blue-600 dark:text-blue-400 font-bold text-xl">{{ substr($academic->given_name, 0, 1) }}{{ substr($academic->family_name, 0, 1) }}</span>
+                                </div>
+                            @endif
+                            <div>
+                                <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Overview</h1>
+                                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $academic->job_title ?? 'Academic' }} 
+                                    @if($academic->university)
+                                        at {{ $academic->university->name }}
+                                    @endif
+                                </p>
+                                <div class="mt-2">
+                                    <span class="px-3 py-1 {{ $academic->status === 'active' ? 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-300' : '' }}
+                                        {{ $academic->status === 'inactive' ? 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300' : '' }}
+                                        {{ $academic->status === 'do_not_contact' ? 'bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-300' : '' }} text-xs font-semibold rounded-full">
+                                        {{ str_replace('_', ' ', ucwords($academic->status, '_')) }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex gap-3">
+                            @if(!auth()->user()->isManager())
+                                <a href="{{ route('academics.edit', $academic) }}" class="bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm">
+                                    Edit
+                                </a>
+                            @endif
+                            @if(auth()->user()->isSuperAdmin())
+                                <form action="{{ route('academics.destroy', $academic) }}" method="POST" class="inline" onsubmit="return confirm('Are you sure you want to delete this academic?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="bg-red-600 hover:bg-red-700 dark:bg-red-500 dark:hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm">
+                                        Delete
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
                     </div>
                 </div>
-            </div>
-            <div class="flex gap-3">
-                @if(!auth()->user()->isManager())
-                    <a href="{{ route('academics.edit', $academic) }}" class="bg-blue-600 dark:bg-blue-500 hover:bg-blue-700 dark:hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
-                        Edit
-                    </a>
-                @endif
-                @if(auth()->user()->isSuperAdmin())
-                    <form action="{{ route('academics.destroy', $academic) }}" method="POST" class="inline" onsubmit="return confirm('Are you sure you want to delete this academic?');">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="bg-red-600 dark:bg-red-500 hover:bg-red-700 dark:hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
-                            Delete
-                        </button>
-                    </form>
-                @endif
-                <a href="{{ route('academics.index') }}" class="bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-600 px-4 py-2 rounded-lg text-sm font-medium transition-colors">
-                    Back
-                </a>
-            </div>
-        </div>
-    </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Main Content -->
@@ -105,7 +108,7 @@
                     </div>
                     <div>
                         <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Job Classification</dt>
-                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->job_classification ? academic_options('job_classifications')[$academic->job_classification] : 'N/A' }}</dd>
+                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->job_classification ? (academic_options('job_classifications')[$academic->job_classification] ?? $academic->job_classification) : 'N/A' }}</dd>
                     </div>
                     <div>
                         <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Academic Rank (Internal)</dt>
@@ -129,7 +132,7 @@
                     <div>
                         <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Regional Knowledge</dt>
                         <dd class="mt-1 text-sm text-gray-900 dark:text-white">
-                            {{ $academic->regional_knowledge_main ? academic_options('regional_knowledge_main')[$academic->regional_knowledge_main] : 'N/A' }}
+                            {{ $academic->regional_knowledge_main ? (academic_options('regional_knowledge_main')[$academic->regional_knowledge_main] ?? $academic->regional_knowledge_main) : 'N/A' }}
                             @if($academic->regional_knowledge_sub)
                                 @php
                                     $subRegions = academic_options('regional_knowledge_sub')[$academic->regional_knowledge_main] ?? [];
@@ -272,19 +275,19 @@
                 <dl class="space-y-3">
                     <div>
                         <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Title</dt>
-                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->title ? academic_options('titles')[$academic->title] : 'N/A' }}</dd>
+                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->title ? (academic_options('titles')[$academic->title] ?? $academic->title) : 'N/A' }}</dd>
                     </div>
                     <div>
                         <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Gender</dt>
-                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->gender ? academic_options('genders')[$academic->gender] : 'N/A' }}</dd>
+                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->gender ? (academic_options('genders')[$academic->gender] ?? $academic->gender) : 'N/A' }}</dd>
                     </div>
                     <div>
                         <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Country (Nationality/Residence)</dt>
-                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->country ? academic_options('countries')[$academic->country] : 'N/A' }}</dd>
+                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->country ? (academic_options('countries')[$academic->country] ?? $academic->country) : 'N/A' }}</dd>
                     </div>
                     <div>
                         <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Expertise Region</dt>
-                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->expertise_region ? academic_options('expertise_regions')[$academic->expertise_region] : 'N/A' }}</dd>
+                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->expertise_region ? (academic_options('expertise_regions')[$academic->expertise_region] ?? $academic->expertise_region) : 'N/A' }}</dd>
                     </div>
                     @if($academic->state_province)
                         <div>
@@ -362,7 +365,7 @@
                     @if($academic->social_engagement)
                         <div>
                             <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Social Engagement</dt>
-                            <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ academic_options('social_engagement')[$academic->social_engagement] }}</dd>
+                            <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ academic_options('social_engagement')[$academic->social_engagement] ?? $academic->social_engagement }}</dd>
                         </div>
                     @endif
                     @if($academic->influenced_decision)
@@ -395,6 +398,8 @@
                     </div>
                 </dl>
             </div>
+        </div>
+    </div>
         </div>
     </div>
 </div>

@@ -1046,6 +1046,39 @@ class SettingsController extends Controller
     }
 
     /**
+     * Check for duplicates in generated names.
+     */
+    public function checkDuplicates(Request $request)
+    {
+        $validated = $request->validate([
+            'names' => 'required|array',
+            'names.*.given_name' => 'required|string|max:100',
+            'names.*.family_name' => 'required|string|max:100',
+            'country_code' => 'required|string|size:2|exists:countries,code',
+            'gender' => 'required|in:male,female,unisex',
+        ]);
+
+        $duplicateIndices = [];
+
+        foreach ($validated['names'] as $index => $nameData) {
+            $exists = PersonName::where('given_name', $nameData['given_name'])
+                ->where('family_name', $nameData['family_name'])
+                ->where('country_code', $validated['country_code'])
+                ->where('gender', $validated['gender'])
+                ->exists();
+
+            if ($exists) {
+                $duplicateIndices[] = $index;
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'duplicates' => $duplicateIndices,
+        ]);
+    }
+
+    /**
      * Save selected names from the review.
      */
     public function saveSelectedNames(Request $request)

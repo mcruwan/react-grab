@@ -21,6 +21,7 @@ class QsSurveyParticipation extends Model
         'qs_survey_id',
         'participant_type',
         'participant_id',
+        'academic_email_id',
         'unique_survey_url',
         'url_received_at',
         'notes',
@@ -64,6 +65,14 @@ class QsSurveyParticipation extends Model
     public function participant(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    /**
+     * Get the academic email used for this participation.
+     */
+    public function academicEmail(): BelongsTo
+    {
+        return $this->belongsTo(AcademicEmail::class);
     }
 
     /**
