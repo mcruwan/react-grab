@@ -582,10 +582,10 @@
                             </div>
                             <div class="ml-4 text-right" x-show="universityId && nameDbStats">
                                 <div class="text-xs text-gray-500 dark:text-gray-400">Available names:</div>
-                                <div class="text-sm font-medium" :class="nameDbStats.has_enough ? 'text-green-600 dark:text-green-400' : 'text-yellow-600 dark:text-yellow-400'" x-text="nameDbStats.total"></div>
+                                <div class="text-sm font-medium" :class="nameDbStats?.has_enough ? 'text-green-600 dark:text-green-400' : 'text-yellow-600 dark:text-yellow-400'" x-text="nameDbStats?.total || 0"></div>
                             </div>
                         </div>
-                        <div x-show="useNameDatabase && universityId && nameDbStats && !nameDbStats.has_enough" 
+                        <div x-show="useNameDatabase && universityId && nameDbStats && !nameDbStats?.has_enough" 
                              class="mt-2 p-2 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
                             <p class="text-xs text-yellow-700 dark:text-yellow-300 flex items-center">
                                 <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">

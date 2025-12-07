@@ -793,8 +793,16 @@ class SettingsController extends Controller
     /**
      * Show Sentry settings page.
      */
-    public function sentrySettings()
+    public function sentrySettings(Request $request)
     {
+        // If this is an AJAX request to reveal the DSN, return it
+        if ($request->ajax() && $request->has('reveal_dsn')) {
+            $sentryDsn = AppSetting::getValue('sentry_dsn');
+            return response()->json([
+                'dsn' => $sentryDsn
+            ]);
+        }
+
         // Backend settings
         $sentryEnabled = AppSetting::getValue('sentry_enabled', false);
         $sentryDsn = AppSetting::getValue('sentry_dsn');

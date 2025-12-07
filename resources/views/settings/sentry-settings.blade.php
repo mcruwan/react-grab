@@ -95,42 +95,42 @@
                             <label for="sentry_dsn" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                                 Sentry DSN (Data Source Name)
                             </label>
-                            <div class="relative" x-data="{ 
-                                showKey: false, 
-                                dsnValue: '', 
-                                hasExistingKey: {{ $isConfigured ? 'true' : 'false' }},
-                                showMasked: {{ $isConfigured ? 'true' : 'false' }},
-                                handleFocus() {
-                                    if (this.showMasked) {
-                                        this.showMasked = false;
-                                        this.dsnValue = '';
-                                    }
-                                },
-                                handleInput(e) {
-                                    this.showMasked = false;
-                                    this.dsnValue = e.target.value;
-                                }
-                            }">
-                                <input 
-                                    :type="showKey ? 'text' : 'password'"
-                                    id="sentry_dsn"
-                                    name="sentry_dsn"
-                                    :value="showMasked ? '••••••••••••••••••••••••••••••••' : dsnValue"
-                                    @focus="handleFocus()"
-                                    @input="handleInput($event)"
-                                    placeholder="https://...@o0.ingest.sentry.io/0"
-                                    class="block w-full px-3 py-2 pr-10 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-                                    autocomplete="off"
-                                >
-                                <button type="button" @click="showKey = !showKey" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
-                                    <svg x-show="!showKey" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                                    </svg>
-                                    <svg x-show="showKey" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+                            <div class="flex gap-2" x-data="dsnFieldComponent()">
+                                <div class="relative flex-1">
+                                    <input 
+                                        :type="showKey ? 'text' : 'password'"
+                                        id="sentry_dsn"
+                                        name="sentry_dsn"
+                                        :value="showMasked ? '••••••••••••••••••••••••••••••••' : dsnValue"
+                                        @focus="handleFocus()"
+                                        @input="handleInput($event)"
+                                        placeholder="https://...@o0.ingest.sentry.io/0"
+                                        class="block w-full px-3 py-2 pr-10 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                                        autocomplete="off"
+                                    >
+                                    <button type="button" @click="toggleShow()" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors" :disabled="loadingReal">
+                                        <svg x-show="loadingReal" class="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                                        </svg>
+                                        <svg x-show="!loadingReal && !showKey" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                        </svg>
+                                        <svg x-show="!loadingReal && showKey" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                                @if($isConfigured)
+                                <button type="button" @click="copyToClipboard($el)" 
+                                    class="inline-flex items-center px-3 py-2 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    title="Copy DSN to clipboard">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
                                     </svg>
                                 </button>
+                                @endif
                             </div>
                             @if($isConfigured)
                                 <p class="mt-2 text-sm text-green-600 dark:text-green-400">
@@ -286,14 +286,25 @@
                                 <label for="sentry_frontend_loader_url" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                                     Loader Script URL
                                 </label>
-                                <input 
-                                    type="text"
-                                    id="sentry_frontend_loader_url"
-                                    name="sentry_frontend_loader_url"
-                                    value="{{ $sentryFrontendLoaderUrl }}"
-                                    placeholder="https://js.sentry-cdn.com/[your-key].min.js"
-                                    class="block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 transition-colors"
-                                >
+                                <div class="flex gap-2">
+                                    <input 
+                                        type="text"
+                                        id="sentry_frontend_loader_url"
+                                        name="sentry_frontend_loader_url"
+                                        value="{{ $sentryFrontendLoaderUrl }}"
+                                        placeholder="https://js.sentry-cdn.com/[your-key].min.js"
+                                        class="block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 transition-colors"
+                                    >
+                                    @if($isFrontendConfigured)
+                                    <button type="button" onclick="copyFrontendLoaderUrl(this)" 
+                                        class="inline-flex items-center px-3 py-2 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors focus:outline-none focus:ring-2 focus:ring-yellow-500"
+                                        title="Copy Loader URL to clipboard">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                        </svg>
+                                    </button>
+                                    @endif
+                                </div>
                                 <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
                                     Get this from your Sentry project → Client Keys (DSN) → Loader Script
                                 </p>
@@ -468,6 +479,100 @@
 </div>
 
 <script>
+function dsnFieldComponent() {
+    return {
+        showKey: false, 
+        dsnValue: '', 
+        realDsnValue: '',
+        hasExistingKey: {{ $isConfigured ? 'true' : 'false' }},
+        showMasked: {{ $isConfigured ? 'true' : 'false' }},
+        loadingReal: false,
+        
+        async toggleShow() {
+            if (!this.showKey && this.showMasked && this.hasExistingKey) {
+                // Fetch real value from server
+                if (!this.realDsnValue) {
+                    this.loadingReal = true;
+                    try {
+                        const response = await fetch('{{ route("settings.sentry") }}?reveal_dsn=1', {
+                            headers: {
+                                'X-Requested-With': 'XMLHttpRequest'
+                            }
+                        });
+                        const data = await response.json();
+                        if (data.dsn) {
+                            this.realDsnValue = data.dsn;
+                            this.dsnValue = data.dsn;
+                            this.showMasked = false;
+                        }
+                    } catch (e) {
+                        console.error('Failed to load DSN:', e);
+                    } finally {
+                        this.loadingReal = false;
+                    }
+                } else {
+                    this.dsnValue = this.realDsnValue;
+                    this.showMasked = false;
+                }
+            }
+            this.showKey = !this.showKey;
+        },
+        
+        handleFocus() {
+            if (this.showMasked) {
+                this.showMasked = false;
+                this.dsnValue = '';
+            }
+        },
+        
+        handleInput(e) {
+            this.showMasked = false;
+            this.dsnValue = e.target.value;
+            this.realDsnValue = e.target.value;
+        },
+        
+        async copyToClipboard(btn) {
+            // Make sure we have the real value
+            if (!this.realDsnValue && this.hasExistingKey) {
+                this.loadingReal = true;
+                try {
+                    const response = await fetch('{{ route("settings.sentry") }}?reveal_dsn=1', {
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    });
+                    const data = await response.json();
+                    if (data.dsn) {
+                        this.realDsnValue = data.dsn;
+                    }
+                } catch (e) {
+                    console.error('Failed to load DSN:', e);
+                    alert('Failed to load DSN from server');
+                    this.loadingReal = false;
+                    return;
+                } finally {
+                    this.loadingReal = false;
+                }
+            }
+            
+            const textToCopy = this.realDsnValue || this.dsnValue;
+            if (textToCopy && textToCopy !== '••••••••••••••••••••••••••••••••') {
+                try {
+                    await navigator.clipboard.writeText(textToCopy);
+                    // Show temporary success message
+                    const originalHTML = btn.innerHTML;
+                    btn.innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>';
+                    setTimeout(() => {
+                        btn.innerHTML = originalHTML;
+                    }, 2000);
+                } catch (e) {
+                    alert('Failed to copy to clipboard');
+                }
+            }
+        }
+    };
+}
+
 function sentrySettings() {
     return {
         testingConnection: false,
@@ -540,6 +645,22 @@ function sentrySettings() {
             this.testingFrontendConnection = false;
         }
     };
+}
+
+async function copyFrontendLoaderUrl(btn) {
+    const input = document.getElementById('sentry_frontend_loader_url');
+    if (input && input.value) {
+        try {
+            await navigator.clipboard.writeText(input.value);
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>';
+            setTimeout(() => {
+                btn.innerHTML = originalHTML;
+            }, 2000);
+        } catch (e) {
+            alert('Failed to copy to clipboard');
+        }
+    }
 }
 </script>
 
