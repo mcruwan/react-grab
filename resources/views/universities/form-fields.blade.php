@@ -79,15 +79,15 @@
                 <div class="ml-3">
                     <p class="text-sm text-green-700 dark:text-green-300" x-text="success"></p>
                     <!-- API Cost Display -->
-                    <div x-show="usageInfo" class="mt-2 flex items-center space-x-3 text-xs text-green-600 dark:text-green-400">
+                    <div x-show="usageInfo && usageInfo.cost !== undefined" class="mt-2 flex items-center space-x-3 text-xs text-green-600 dark:text-green-400">
                         <span class="flex items-center">
                             <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                             </svg>
-                            <span x-text="formatCost(usageInfo.cost)"></span>
+                            <span x-text="usageInfo ? formatCost(usageInfo.cost) : ''"></span>
                         </span>
                         <span class="text-green-400 dark:text-green-600">•</span>
-                        <span x-text="usageInfo.total_tokens + ' tokens'"></span>
+                        <span x-text="usageInfo ? usageInfo.total_tokens + ' tokens' : ''"></span>
                     </div>
                 </div>
             </div>

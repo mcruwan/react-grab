@@ -35,9 +35,6 @@
                 <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden transition-all duration-300 hover:shadow-lg">
                     <!-- Card Header with Gradient Accent -->
                     <div class="relative">
-                        <!-- Top Gradient Bar -->
-                        <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r {{ $gradientFrom }} {{ $gradientTo }}"></div>
-                        
                         <!-- Main Header Content -->
                         <div class="pt-6 px-6 pb-4">
                             <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">

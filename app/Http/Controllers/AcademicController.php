@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Academic;
 use App\Models\AcademicEmail;
 use App\Models\University;
+use App\Models\QsSurvey;
+use App\Models\QsSurveyParticipation;
 use App\Services\AcademicGeneratorService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -77,6 +79,18 @@ class AcademicController extends Controller
             $query->where('consent_status', $request->consent_status);
         }
 
+        // Filter by QS Survey participation
+        if ($request->filled('surveys')) {
+            $surveyIds = is_array($request->surveys) 
+                ? $request->surveys 
+                : [$request->surveys];
+            
+            // Find academics who participated in the selected surveys
+            $query->whereHas('qsSurveyParticipations', function($q) use ($surveyIds) {
+                $q->whereIn('qs_survey_id', $surveyIds);
+            });
+        }
+
         // Include deleted if requested
         if ($request->boolean('include_deleted')) {
             $query->withTrashed();
@@ -118,7 +132,10 @@ class AcademicController extends Controller
             return Academic::where('research', true)->count();
         });
 
-        return view('academics.index', compact('academics', 'countries', 'activeAcademicsCount', 'verifiedAcademicsCount', 'researchAcademicsCount'));
+        // Get QS Surveys for filter dropdown
+        $qsSurveys = QsSurvey::orderBy('year', 'desc')->get();
+
+        return view('academics.index', compact('academics', 'countries', 'activeAcademicsCount', 'verifiedAcademicsCount', 'researchAcademicsCount', 'qsSurveys'));
     }
 
     /**

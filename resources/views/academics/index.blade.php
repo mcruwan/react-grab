@@ -131,99 +131,244 @@
             </div>
         </div>
         
-        <form x-show="showFilters" x-transition method="GET" action="{{ route('academics.index') }}" class="p-6">
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                <!-- Search -->
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Search</label>
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Name or email..." 
-                        class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
-                </div>
-
-                <!-- Country -->
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Country</label>
-                    <select name="country" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
-                        <option value="">All Countries</option>
-                        @foreach($countries as $country)
-                            <option value="{{ $country }}" {{ request('country') == $country ? 'selected' : '' }}>{{ $country }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <!-- Status -->
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Status</label>
-                    <select name="status" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
-                        <option value="">All Statuses</option>
-                        @foreach(academic_options('academic_status') as $key => $label)
-                            <option value="{{ $key }}" {{ request('status') == $key ? 'selected' : '' }}>{{ $label }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <!-- Regional Knowledge (Main Region) -->
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Regional Knowledge</label>
-                    <select name="regional_knowledge_main[]" multiple class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white" size="3">
-                        @foreach(academic_options('regional_knowledge_main') as $key => $label)
-                            <option value="{{ $key }}" {{ in_array($key, (array)request('regional_knowledge_main')) ? 'selected' : '' }}>{{ $label }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <!-- Subject Categories -->
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Subject Categories</label>
-                    <select name="broad_subject_categories[]" multiple class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white" size="3">
-                        @foreach(academic_options('broad_subject_categories') as $key => $label)
-                            <option value="{{ $key }}" {{ in_array($key, (array)request('broad_subject_categories')) ? 'selected' : '' }}>{{ $label }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <!-- Years in Academia Range -->
-                <div class="lg:col-span-2">
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Years in Academia</label>
-                    <div class="flex gap-2 items-center">
-                        <input type="number" name="years_min" value="{{ request('years_min') }}" placeholder="Min" min="0" 
-                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
-                        <span class="text-gray-500 dark:text-gray-400">to</span>
-                        <input type="number" name="years_max" value="{{ request('years_max') }}" placeholder="Max" max="70" 
-                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
+        <div x-show="showFilters" x-transition class="border-t border-gray-200 dark:border-gray-700">
+            @php
+                // Count active filters per group
+                $basicFiltersCount = 0;
+                if(request('country')) $basicFiltersCount++;
+                if(request('status')) $basicFiltersCount++;
+                
+                $academicProfileCount = 0;
+                if(request('regional_knowledge_main')) $academicProfileCount += count(request('regional_knowledge_main'));
+                if(request('broad_subject_categories')) $academicProfileCount += count(request('broad_subject_categories'));
+                if(request('years_min')) $academicProfileCount++;
+                if(request('years_max')) $academicProfileCount++;
+                
+                $surveyFiltersCount = request('surveys') ? count(request('surveys')) : 0;
+                
+                $specializationCount = 0;
+                if(request('research')) $specializationCount++;
+                if(request('teaching')) $specializationCount++;
+                if(request('administration')) $specializationCount++;
+            @endphp
+            
+            <!-- Active Filters Summary -->
+            <x-active-filters :filters="[
+                ['key' => 'country', 'label' => 'Country'],
+                ['key' => 'status', 'label' => 'Status', 'options' => academic_options('academic_status')],
+                ['key' => 'regional_knowledge_main', 'label' => 'Region', 'options' => academic_options('regional_knowledge_main')],
+                ['key' => 'broad_subject_categories', 'label' => 'Subject', 'options' => academic_options('broad_subject_categories')],
+                ['key' => 'surveys', 'label' => 'Survey', 'options' => $qsSurveys],
+                ['key' => 'years_min', 'label' => 'Years Min'],
+                ['key' => 'years_max', 'label' => 'Years Max'],
+                ['key' => 'research', 'label' => 'Research'],
+                ['key' => 'teaching', 'label' => 'Teaching'],
+                ['key' => 'administration', 'label' => 'Administration'],
+            ]" />
+            
+            <form method="GET" action="{{ route('academics.index') }}" class="p-6">
+                <!-- Basic Information Group -->
+                <x-filter-group 
+                    title="Basic Information" 
+                    :activeCount="$basicFiltersCount"
+                    :collapsed="false">
+                    <x-slot name="icon">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                        </svg>
+                    </x-slot>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Country</label>
+                        <select name="country" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                            <option value="">All Countries</option>
+                            @foreach($countries as $country)
+                                <option value="{{ $country }}" {{ request('country') == $country ? 'selected' : '' }}>{{ $country }}</option>
+                            @endforeach
+                        </select>
                     </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Status</label>
+                        <select name="status" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                            <option value="">All Statuses</option>
+                            @foreach(academic_options('academic_status') as $key => $label)
+                                <option value="{{ $key }}" {{ request('status') == $key ? 'selected' : '' }}>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </x-filter-group>
+                
+                <!-- Academic Profile Group -->
+                <x-filter-group 
+                    title="Academic Profile" 
+                    :activeCount="$academicProfileCount"
+                    :collapsed="true">
+                    <x-slot name="icon">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                        </svg>
+                    </x-slot>
+                    
+                    <x-multi-select-filter
+                        name="regional_knowledge_main"
+                        label="Regional Knowledge"
+                        :options="collect(academic_options('regional_knowledge_main'))->map(fn($label, $key) => ['id' => $key, 'name' => $label])->values()->toArray()"
+                        :selected="request('regional_knowledge_main', [])"
+                        allText="All Regions"
+                    />
+                    
+                    <x-multi-select-filter
+                        name="broad_subject_categories"
+                        label="Subject Categories"
+                        :options="collect(academic_options('broad_subject_categories'))->map(fn($label, $key) => ['id' => $key, 'name' => $label])->values()->toArray()"
+                        :selected="request('broad_subject_categories', [])"
+                        allText="All Subjects"
+                    />
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Years in Academia</label>
+                        <div class="flex gap-2 items-center">
+                            <input type="number" name="years_min" value="{{ request('years_min') }}" placeholder="Min" min="0" 
+                                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
+                            <span class="text-gray-500 dark:text-gray-400">to</span>
+                            <input type="number" name="years_max" value="{{ request('years_max') }}" placeholder="Max" max="70" 
+                                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
+                        </div>
+                    </div>
+                </x-filter-group>
+                
+                <!-- Survey Participation Group -->
+                <x-filter-group 
+                    title="Survey Participation" 
+                    :activeCount="$surveyFiltersCount"
+                    :collapsed="true">
+                    <x-slot name="icon">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+                        </svg>
+                    </x-slot>
+                    
+                    <x-multi-select-filter
+                        name="surveys"
+                        label="QS Survey Participation"
+                        :options="$qsSurveys->map(fn($s) => ['id' => $s->id, 'name' => $s->name . ' (' . $s->year . ')'])->toArray()"
+                        :selected="request('surveys', [])"
+                        allText="All Surveys"
+                    />
+                </x-filter-group>
+                
+                <!-- Specialization Group -->
+                <x-filter-group 
+                    title="Specialization" 
+                    :activeCount="$specializationCount"
+                    :collapsed="true">
+                    <x-slot name="icon">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </x-slot>
+                    
+                    <div class="col-span-3">
+                        <div class="flex flex-wrap gap-4">
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" name="research" value="1" {{ request('research') ? 'checked' : '' }} class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700">
+                                <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">Research</span>
+                            </label>
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" name="teaching" value="1" {{ request('teaching') ? 'checked' : '' }} class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700">
+                                <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">Teaching</span>
+                            </label>
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" name="administration" value="1" {{ request('administration') ? 'checked' : '' }} class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700">
+                                <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">Administration</span>
+                            </label>
+                        </div>
+                    </div>
+                </x-filter-group>
+                
+                <div class="flex gap-3 mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
+                    <button type="submit" class="bg-blue-600 dark:bg-blue-500 hover:bg-blue-700 dark:hover:bg-blue-600 text-white px-6 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm">
+                        Apply Filters
+                    </button>
+                    <a href="{{ route('academics.index') }}" class="bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-600 px-6 py-2 rounded-lg text-sm font-medium transition-colors">
+                        Reset All
+                    </a>
                 </div>
+            </form>
+        </div>
+    </div>
 
-                <!-- Specialization Checkboxes -->
-                <div class="lg:col-span-3">
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Specialization</label>
-                    <div class="flex flex-wrap gap-4">
-                        <label class="inline-flex items-center">
-                            <input type="checkbox" name="research" value="1" {{ request('research') ? 'checked' : '' }} class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700">
-                            <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">Research</span>
-                        </label>
-                        <label class="inline-flex items-center">
-                            <input type="checkbox" name="teaching" value="1" {{ request('teaching') ? 'checked' : '' }} class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700">
-                            <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">Teaching</span>
-                        </label>
-                        <label class="inline-flex items-center">
-                            <input type="checkbox" name="administration" value="1" {{ request('administration') ? 'checked' : '' }} class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700">
-                            <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">Administration</span>
-                        </label>
+    <!-- Search Bar -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm mb-4 p-4">
+        <div class="grid grid-cols-5 gap-4">
+            <!-- Left Column: Search (60%) -->
+            <div class="col-span-3">
+                <form method="GET" action="{{ route('academics.index') }}" class="flex items-center gap-3">
+                    <!-- Preserve all existing query parameters except search and page -->
+                    @foreach(request()->except(['search', 'page']) as $key => $value)
+                        @if(is_array($value))
+                            @foreach($value as $item)
+                                <input type="hidden" name="{{ $key }}[]" value="{{ $item }}">
+                            @endforeach
+                        @else
+                            <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                        @endif
+                    @endforeach
+                    
+                    <div class="flex-1 relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <svg class="h-5 w-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                            </svg>
+                        </div>
+                        <input type="text" 
+                               name="search"
+                               value="{{ request('search') }}"
+                               placeholder="Search academics by name or email..." 
+                               class="w-full pl-10 pr-10 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
+                    </div>
+                    
+                    @if(request('search'))
+                        <a href="{{ route('academics.index', request()->except('search')) }}" 
+                           class="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-lg text-sm font-medium transition-colors flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                            Clear
+                        </a>
+                    @else
+                        <button type="submit"
+                                class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white rounded-lg text-sm font-medium transition-colors">
+                            Search
+                        </button>
+                    @endif
+                </form>
+                @if(request('search'))
+                    <div class="mt-2 text-sm text-gray-600 dark:text-gray-400">
+                        Showing <span class="font-semibold">{{ $academics->firstItem() ?? 0 }}</span> to <span class="font-semibold">{{ $academics->lastItem() ?? 0 }}</span> of <span class="font-semibold">{{ $academics->total() }}</span> results
+                    </div>
+                @endif
+            </div>
+            
+            <!-- Right Column: Analytics Cards (40%) -->
+            <div class="col-span-2 pl-4 border-l border-gray-300 dark:border-gray-600 flex items-center">
+                <div class="flex items-center gap-2 w-full">
+                    <div class="px-2.5 py-1 bg-gray-50 dark:bg-gray-700 rounded-md border border-gray-200 dark:border-gray-600">
+                        <div class="text-[10px] text-gray-600 dark:text-gray-400 font-medium">Active</div>
+                        <div class="text-xs font-bold text-gray-900 dark:text-white">{{ $activeAcademicsCount }}</div>
+                    </div>
+                    <div class="px-2.5 py-1 bg-gray-50 dark:bg-gray-700 rounded-md border border-gray-200 dark:border-gray-600">
+                        <div class="text-[10px] text-gray-600 dark:text-gray-400 font-medium">Verified</div>
+                        <div class="text-xs font-bold text-gray-900 dark:text-white">{{ $verifiedAcademicsCount }}</div>
+                    </div>
+                    <div class="px-2.5 py-1 bg-gray-50 dark:bg-gray-700 rounded-md border border-gray-200 dark:border-gray-600">
+                        <div class="text-[10px] text-gray-600 dark:text-gray-400 font-medium">Research</div>
+                        <div class="text-xs font-bold text-gray-900 dark:text-white">{{ $researchAcademicsCount }}</div>
                     </div>
                 </div>
             </div>
-
-            <!-- Action Buttons -->
-            <div class="flex gap-3 mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
-                <button type="submit" class="bg-blue-600 dark:bg-blue-500 hover:bg-blue-700 dark:hover:bg-blue-600 text-white px-6 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm">
-                    Apply Filters
-                </button>
-                <a href="{{ route('academics.index') }}" class="bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-600 px-6 py-2 rounded-lg text-sm font-medium transition-colors">
-                    Reset
-                </a>
-            </div>
-        </form>
+        </div>
     </div>
 
     <!-- Data Table -->

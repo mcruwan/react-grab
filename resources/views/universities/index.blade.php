@@ -67,6 +67,11 @@ function universityListData() {
                         'data_completeness[]': '{{ $level }}',
                     @endforeach
                 @endif
+                @if(request('surveys'))
+                    @foreach(request('surveys') as $surveyId)
+                        'surveys[]': '{{ $surveyId }}',
+                    @endforeach
+                @endif
                 @if(request('sort')) sort: '{{ request('sort') }}', @endif
                 @if(request('direction')) direction: '{{ request('direction') }}', @endif
             });
@@ -190,148 +195,195 @@ function universityListData() {
             </div>
         </div>
         
-        <form x-show="showFilters" x-transition method="GET" action="{{ route('universities.index') }}" class="p-6">
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">QS Region</label>
-                    <select name="region" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
-                        <option value="">All Regions</option>
-                        @foreach($regions as $key => $label)
-                            <option value="{{ $key }}" {{ request('region') == $key ? 'selected' : '' }}>{{ $label }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Country</label>
-                    <select name="country" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
-                        <option value="">All Countries</option>
-                        @foreach($countries as $country)
-                            <option value="{{ $country }}" {{ request('country') == $country ? 'selected' : '' }}>{{ $country }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Type</label>
-                    <select name="type" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
-                        <option value="">All Types</option>
-                        @foreach(academic_options('university_types') as $key => $label)
-                            <option value="{{ $key }}" {{ request('type') == $key ? 'selected' : '' }}>{{ $label }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Status</label>
-                    <select name="status" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
-                        <option value="">All Statuses</option>
-                        @foreach(academic_options('university_status') as $key => $label)
-                            <option value="{{ $key }}" {{ request('status') == $key ? 'selected' : '' }}>{{ $label }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div x-data="{ 
-                    open: false,
-                    selected: {{ json_encode(request('data_completeness', [])) }},
-                    options: [
-                        { value: 'complete', label: 'Complete' },
-                        { value: 'partial', label: 'Partial' },
-                        { value: 'basic', label: 'Basic' },
-                        { value: 'minimal', label: 'Minimal' }
-                    ],
-                    toggle(value) {
-                        if (this.selected.includes(value)) {
-                            this.selected = this.selected.filter(v => v !== value);
-                        } else {
-                            this.selected.push(value);
-                        }
-                    },
-                    get displayText() {
-                        if (this.selected.length === 0) return 'All Levels';
-                        if (this.selected.length === 4) return 'All Selected';
-                        return this.selected.map(v => {
-                            const opt = this.options.find(o => o.value === v);
-                            return opt ? opt.label : v;
-                        }).join(', ');
-                    }
-                }" @click.away="open = false" class="relative">
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Data Completeness</label>
-                    
-                    <!-- Dropdown Button -->
-                    <button type="button" @click="open = !open" 
-                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-left flex items-center justify-between">
-                        <span x-text="displayText" class="truncate"></span>
-                        <svg class="w-5 h-5 ml-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+        <div x-show="showFilters" x-transition class="border-t border-gray-200 dark:border-gray-700">
+            @php
+                $activeFilterCount = 0;
+                if(request('region')) $activeFilterCount++;
+                if(request('country')) $activeFilterCount++;
+                if(request('type')) $activeFilterCount++;
+                if(request('status')) $activeFilterCount++;
+                if(request('data_completeness')) $activeFilterCount += count(request('data_completeness'));
+                if(request('surveys')) $activeFilterCount += count(request('surveys'));
+                if(request('ranking_provider')) $activeFilterCount++;
+                if(request('ranking_min')) $activeFilterCount++;
+                if(request('ranking_max')) $activeFilterCount++;
+                
+                // Count active filters per group
+                $basicFiltersCount = 0;
+                if(request('region')) $basicFiltersCount++;
+                if(request('country')) $basicFiltersCount++;
+                if(request('type')) $basicFiltersCount++;
+                if(request('status')) $basicFiltersCount++;
+                
+                $dataFiltersCount = request('data_completeness') ? count(request('data_completeness')) : 0;
+                
+                $rankingFiltersCount = 0;
+                if(request('ranking_provider')) $rankingFiltersCount++;
+                if(request('ranking_min')) $rankingFiltersCount++;
+                if(request('ranking_max')) $rankingFiltersCount++;
+                
+                $surveyFiltersCount = request('surveys') ? count(request('surveys')) : 0;
+            @endphp
+            
+            <!-- Active Filters Summary -->
+            <x-active-filters :filters="[
+                ['key' => 'region', 'label' => 'Region', 'options' => $regions],
+                ['key' => 'country', 'label' => 'Country'],
+                ['key' => 'type', 'label' => 'Type', 'options' => academic_options('university_types')],
+                ['key' => 'status', 'label' => 'Status', 'options' => academic_options('university_status')],
+                ['key' => 'data_completeness', 'label' => 'Completeness', 'options' => ['complete' => 'Complete', 'partial' => 'Partial', 'basic' => 'Basic', 'minimal' => 'Minimal']],
+                ['key' => 'surveys', 'label' => 'Survey', 'options' => $qsSurveys],
+                ['key' => 'ranking_provider', 'label' => 'Ranking', 'options' => array_merge($rankingProviders->pluck('name', 'code')->toArray(), ['no_qs' => 'No QS Ranking'])],
+                ['key' => 'ranking_min', 'label' => 'Min Rank'],
+                ['key' => 'ranking_max', 'label' => 'Max Rank'],
+            ]" />
+            
+            <form method="GET" action="{{ route('universities.index') }}" class="p-6">
+                <!-- Basic Filters Group -->
+                <x-filter-group 
+                    title="Location & Classification" 
+                    :activeCount="$basicFiltersCount"
+                    :collapsed="false">
+                    <x-slot name="icon">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
                         </svg>
-                    </button>
-
-                    <!-- Dropdown Menu -->
-                    <div x-show="open" 
-                         x-transition:enter="transition ease-out duration-100"
-                         x-transition:enter-start="transform opacity-0 scale-95"
-                         x-transition:enter-end="transform opacity-100 scale-100"
-                         x-transition:leave="transition ease-in duration-75"
-                         x-transition:leave-start="transform opacity-100 scale-100"
-                         x-transition:leave-end="transform opacity-0 scale-95"
-                         class="absolute z-10 mt-1 w-full bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg shadow-lg"
-                         style="display: none;">
-                        <div class="py-1">
-                            <template x-for="option in options" :key="option.value">
-                                <label class="flex items-center px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 cursor-pointer">
-                                    <input type="checkbox" 
-                                           :value="option.value"
-                                           name="data_completeness[]"
-                                           @change="toggle(option.value)"
-                                           :checked="selected.includes(option.value)"
-                                           class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400">
-                                    <span class="ml-2 text-sm text-gray-700 dark:text-gray-300" x-text="option.label"></span>
-                                </label>
-                            </template>
-                        </div>
+                    </x-slot>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">QS Region</label>
+                        <select name="region" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                            <option value="">All Regions</option>
+                            @foreach($regions as $key => $label)
+                                <option value="{{ $key }}" {{ request('region') == $key ? 'selected' : '' }}>{{ $label }}</option>
+                            @endforeach
+                        </select>
                     </div>
-
-                    <!-- Hidden inputs to submit selected values -->
-                    <template x-for="value in selected" :key="value">
-                        <input type="hidden" name="data_completeness[]" :value="value">
-                    </template>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Country</label>
+                        <select name="country" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                            <option value="">All Countries</option>
+                            @foreach($countries as $country)
+                                <option value="{{ $country }}" {{ request('country') == $country ? 'selected' : '' }}>{{ $country }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Type</label>
+                        <select name="type" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                            <option value="">All Types</option>
+                            @foreach(academic_options('university_types') as $key => $label)
+                                <option value="{{ $key }}" {{ request('type') == $key ? 'selected' : '' }}>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Status</label>
+                        <select name="status" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                            <option value="">All Statuses</option>
+                            @foreach(academic_options('university_status') as $key => $label)
+                                <option value="{{ $key }}" {{ request('status') == $key ? 'selected' : '' }}>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </x-filter-group>
+                
+                <!-- Data Completeness Group -->
+                <x-filter-group 
+                    title="Data & Completeness" 
+                    :activeCount="$dataFiltersCount"
+                    :collapsed="true">
+                    <x-slot name="icon">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </x-slot>
+                    
+                    <x-multi-select-filter
+                        name="data_completeness"
+                        label="Data Completeness"
+                        :options="[
+                            ['value' => 'complete', 'label' => 'Complete'],
+                            ['value' => 'partial', 'label' => 'Partial'],
+                            ['value' => 'basic', 'label' => 'Basic'],
+                            ['value' => 'minimal', 'label' => 'Minimal']
+                        ]"
+                        :selected="request('data_completeness', [])"
+                        allText="All Levels"
+                        idKey="value"
+                        displayKey="label"
+                    />
+                </x-filter-group>
+                
+                <!-- Rankings Group -->
+                <x-filter-group 
+                    title="Rankings" 
+                    :activeCount="$rankingFiltersCount"
+                    :collapsed="true">
+                    <x-slot name="icon">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                        </svg>
+                    </x-slot>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Ranking Provider</label>
+                        <select name="ranking_provider" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                            <option value="">All Rankings</option>
+                            @foreach($rankingProviders as $provider)
+                                <option value="{{ $provider->code }}" {{ request('ranking_provider') == $provider->code ? 'selected' : '' }}>{{ $provider->name }}</option>
+                            @endforeach
+                            <option value="no_qs" {{ request('ranking_provider') == 'no_qs' ? 'selected' : '' }}>No QS Ranking</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">QS Ranking Min</label>
+                        <input type="number" name="ranking_min" value="{{ request('ranking_min') }}" placeholder="Min" min="1" 
+                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">QS Ranking Max</label>
+                        <input type="number" name="ranking_max" value="{{ request('ranking_max') }}" placeholder="Max" 
+                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
+                    </div>
+                </x-filter-group>
+                
+                <!-- Survey Participation Group -->
+                <x-filter-group 
+                    title="Survey Participation" 
+                    :activeCount="$surveyFiltersCount"
+                    :collapsed="true">
+                    <x-slot name="icon">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+                        </svg>
+                    </x-slot>
+                    
+                    <x-multi-select-filter
+                        name="surveys"
+                        label="QS Survey Participation"
+                        :options="$qsSurveys->map(fn($s) => ['id' => $s->id, 'name' => $s->name . ' (' . $s->year . ')'])->toArray()"
+                        :selected="request('surveys', [])"
+                        allText="All Surveys"
+                    />
+                </x-filter-group>
+                
+                <div class="flex gap-3 mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white px-6 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm">
+                        Apply Filters
+                    </button>
+                    <a href="{{ route('universities.index') }}" class="bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-600 px-6 py-2 rounded-lg text-sm font-medium transition-colors">
+                        Reset All
+                    </a>
                 </div>
-
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Ranking Provider</label>
-                    <select name="ranking_provider" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
-                        <option value="">All Rankings</option>
-                        @foreach($rankingProviders as $provider)
-                            <option value="{{ $provider->code }}" {{ request('ranking_provider') == $provider->code ? 'selected' : '' }}>{{ $provider->name }}</option>
-                        @endforeach
-                        <option value="no_qs" {{ request('ranking_provider') == 'no_qs' ? 'selected' : '' }}>No QS Ranking</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">QS Ranking Min</label>
-                    <input type="number" name="ranking_min" value="{{ request('ranking_min') }}" placeholder="Min" min="1" 
-                        class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
-                </div>
-
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">QS Ranking Max</label>
-                    <input type="number" name="ranking_max" value="{{ request('ranking_max') }}" placeholder="Max" 
-                        class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
-                </div>
-            </div>
-
-            <div class="flex gap-3 mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
-                <button type="submit" class="bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white px-6 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm">
-                    Apply Filters
-                </button>
-                <a href="{{ route('universities.index') }}" class="bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-600 px-6 py-2 rounded-lg text-sm font-medium transition-colors">
-                    Reset
-                </a>
-            </div>
-        </form>
+            </form>
+        </div>
     </div>
 
     <!-- Instant Search Bar -->

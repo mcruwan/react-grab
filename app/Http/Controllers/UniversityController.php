@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\University;
 use App\Models\AppSetting;
+use App\Models\QsSurvey;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -66,6 +67,32 @@ class UniversityController extends Controller
             }
         }
 
+        // Filter by QS Survey participation (multi-select)
+        if ($request->filled('surveys')) {
+            $surveyIds = is_array($request->surveys) 
+                ? $request->surveys 
+                : [$request->surveys];
+            
+            // Remove duplicates and ensure integers
+            $surveyIds = array_unique(array_map('intval', array_filter($surveyIds)));
+            
+            if (!empty($surveyIds)) {
+                // Find universities that have academics who participated in the selected surveys
+                // Use whereIn with a subquery for better performance and accuracy
+                $query->whereIn('id', function($subquery) use ($surveyIds) {
+                    $subquery->select('university_id')
+                        ->from('academics')
+                        ->join('qs_survey_participations', function($join) {
+                            $join->on('academics.id', '=', 'qs_survey_participations.participant_id')
+                                 ->where('qs_survey_participations.participant_type', '=', \App\Models\Academic::class);
+                        })
+                        ->whereIn('qs_survey_participations.qs_survey_id', $surveyIds)
+                        ->whereNotNull('academics.university_id')
+                        ->distinct();
+                });
+            }
+        }
+
         // NOTE: Ranking filters temporarily disabled - rankings moved to separate table
         // TODO: Implement ranking filters using the university_rankings relationship
         if ($request->filled('ranking_min') || $request->filled('ranking_max')) {
@@ -119,7 +146,10 @@ class UniversityController extends Controller
         // Get QS regions
         $regions = get_qs_regions();
 
-        return view('universities.index', compact('universities', 'countries', 'regions', 'rankingProviders', 'activeUniversitiesCount', 'qsRankedUniversitiesCount', 'universitiesWithAcademicsCount'));
+        // Get all QS surveys for filter dropdown
+        $qsSurveys = QsSurvey::orderBy('year', 'desc')->orderBy('name')->get();
+
+        return view('universities.index', compact('universities', 'countries', 'regions', 'rankingProviders', 'qsSurveys', 'activeUniversitiesCount', 'qsRankedUniversitiesCount', 'universitiesWithAcademicsCount'));
     }
 
     /**
@@ -383,6 +413,32 @@ class UniversityController extends Controller
             } else {
                 $query->whereHas('rankings.provider', function($q) use ($request) {
                     $q->where('code', $request->ranking_provider);
+                });
+            }
+        }
+
+        // Filter by QS Survey participation (multi-select)
+        if ($request->filled('surveys')) {
+            $surveyIds = is_array($request->surveys) 
+                ? $request->surveys 
+                : [$request->surveys];
+            
+            // Remove duplicates and ensure integers
+            $surveyIds = array_unique(array_map('intval', array_filter($surveyIds)));
+            
+            if (!empty($surveyIds)) {
+                // Find universities that have academics who participated in the selected surveys
+                // Use whereIn with a subquery for better performance and accuracy
+                $query->whereIn('id', function($subquery) use ($surveyIds) {
+                    $subquery->select('university_id')
+                        ->from('academics')
+                        ->join('qs_survey_participations', function($join) {
+                            $join->on('academics.id', '=', 'qs_survey_participations.participant_id')
+                                 ->where('qs_survey_participations.participant_type', '=', \App\Models\Academic::class);
+                        })
+                        ->whereIn('qs_survey_participations.qs_survey_id', $surveyIds)
+                        ->whereNotNull('academics.university_id')
+                        ->distinct();
                 });
             }
         }

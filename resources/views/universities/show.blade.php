@@ -3,12 +3,12 @@
 @section('title', $university->name)
 
 @section('content')
-<div class="flex min-h-screen">
+<div class="flex h-full">
     <!-- Left Sidebar Navigation -->
     @include('universities.partials.edit-navigation')
 
     <!-- Main Content Area -->
-    <div class="flex-1 bg-gray-50 dark:bg-gray-900">
+    <div class="flex-1 bg-gray-50 dark:bg-gray-900 overflow-y-auto">
         <div class="p-8">
             <div class="max-w-7xl">
                 <!-- Header -->
