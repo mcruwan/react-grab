@@ -48,12 +48,16 @@ class OptionsSeeder extends Seeder
         $titles = config('academic_options.titles');
         $order = 0;
         foreach ($titles as $slug => $name) {
-            Title::create([
-                'slug' => $slug,
-                'name' => $name,
-                'sort_order' => $order++,
-                'is_active' => true,
-            ]);
+            Title::firstOrCreate(
+                [
+                    'slug' => $slug,
+                ],
+                [
+                    'name' => $name,
+                    'sort_order' => $order++,
+                    'is_active' => true,
+                ]
+            );
         }
         $this->command->info('✓ Titles seeded');
     }
@@ -63,12 +67,16 @@ class OptionsSeeder extends Seeder
         $genders = config('academic_options.genders');
         $order = 0;
         foreach ($genders as $slug => $name) {
-            Gender::create([
-                'slug' => $slug,
-                'name' => $name,
-                'sort_order' => $order++,
-                'is_active' => true,
-            ]);
+            Gender::firstOrCreate(
+                [
+                    'slug' => $slug,
+                ],
+                [
+                    'name' => $name,
+                    'sort_order' => $order++,
+                    'is_active' => true,
+                ]
+            );
         }
         $this->command->info('✓ Genders seeded');
     }
@@ -78,12 +86,16 @@ class OptionsSeeder extends Seeder
         $ranks = config('academic_options.academic_ranks');
         $order = 0;
         foreach ($ranks as $slug => $name) {
-            AcademicRank::create([
-                'slug' => $slug,
-                'name' => $name,
-                'sort_order' => $order++,
-                'is_active' => true,
-            ]);
+            AcademicRank::firstOrCreate(
+                [
+                    'slug' => $slug,
+                ],
+                [
+                    'name' => $name,
+                    'sort_order' => $order++,
+                    'is_active' => true,
+                ]
+            );
         }
         $this->command->info('✓ Academic Ranks seeded');
     }
@@ -95,25 +107,33 @@ class OptionsSeeder extends Seeder
         
         $order = 0;
         foreach ($mainRegions as $slug => $name) {
-            $parent = Region::create([
-                'parent_id' => null,
-                'slug' => $slug,
-                'name' => $name,
-                'sort_order' => $order++,
-                'is_active' => true,
-            ]);
+            $parent = Region::firstOrCreate(
+                [
+                    'slug' => $slug,
+                ],
+                [
+                    'parent_id' => null,
+                    'name' => $name,
+                    'sort_order' => $order++,
+                    'is_active' => true,
+                ]
+            );
 
             // Create sub-regions if they exist
             if (isset($subRegions[$slug]) && count($subRegions[$slug]) > 0) {
                 $subOrder = 0;
                 foreach ($subRegions[$slug] as $subSlug => $subName) {
-                    Region::create([
-                        'parent_id' => $parent->id,
-                        'slug' => $subSlug,
-                        'name' => $subName,
-                        'sort_order' => $subOrder++,
-                        'is_active' => true,
-                    ]);
+                    Region::firstOrCreate(
+                        [
+                            'slug' => $subSlug,
+                        ],
+                        [
+                            'parent_id' => $parent->id,
+                            'name' => $subName,
+                            'sort_order' => $subOrder++,
+                            'is_active' => true,
+                        ]
+                    );
                 }
             }
         }
@@ -125,12 +145,16 @@ class OptionsSeeder extends Seeder
         $countries = config('academic_options.countries');
         $order = 0;
         foreach ($countries as $code => $name) {
-            Country::create([
-                'code' => $code,
-                'name' => $name,
-                'sort_order' => $order++,
-                'is_active' => true,
-            ]);
+            Country::firstOrCreate(
+                [
+                    'code' => $code,
+                ],
+                [
+                    'name' => $name,
+                    'sort_order' => $order++,
+                    'is_active' => true,
+                ]
+            );
         }
         $this->command->info('✓ Countries seeded');
     }
@@ -142,12 +166,16 @@ class OptionsSeeder extends Seeder
         
         $catOrder = 0;
         foreach ($broadCategories as $catSlug => $catName) {
-            $category = SubjectCategory::create([
-                'slug' => $catSlug,
-                'name' => $catName,
-                'sort_order' => $catOrder++,
-                'is_active' => true,
-            ]);
+            $category = SubjectCategory::firstOrCreate(
+                [
+                    'slug' => $catSlug,
+                ],
+                [
+                    'name' => $catName,
+                    'sort_order' => $catOrder++,
+                    'is_active' => true,
+                ]
+            );
 
             // Create subjects for this category
             if (isset($subjectsByCategory[$catSlug])) {
@@ -175,12 +203,16 @@ class OptionsSeeder extends Seeder
         $jobs = config('academic_options.job_classifications');
         $order = 0;
         foreach ($jobs as $slug => $name) {
-            JobClassification::create([
-                'slug' => $slug,
-                'name' => $name,
-                'sort_order' => $order++,
-                'is_active' => true,
-            ]);
+            JobClassification::firstOrCreate(
+                [
+                    'slug' => $slug,
+                ],
+                [
+                    'name' => $name,
+                    'sort_order' => $order++,
+                    'is_active' => true,
+                ]
+            );
         }
         $this->command->info('✓ Job Classifications seeded');
     }
@@ -190,12 +222,16 @@ class OptionsSeeder extends Seeder
         $options = config('academic_options.social_engagement');
         $order = 0;
         foreach ($options as $slug => $name) {
-            SocialEngagementOption::create([
-                'slug' => $slug,
-                'name' => $name,
-                'sort_order' => $order++,
-                'is_active' => true,
-            ]);
+            SocialEngagementOption::firstOrCreate(
+                [
+                    'slug' => $slug,
+                ],
+                [
+                    'name' => $name,
+                    'sort_order' => $order++,
+                    'is_active' => true,
+                ]
+            );
         }
         $this->command->info('✓ Social Engagement Options seeded');
     }
@@ -205,12 +241,16 @@ class OptionsSeeder extends Seeder
         $statuses = config('academic_options.academic_status');
         $order = 0;
         foreach ($statuses as $slug => $name) {
-            AcademicStatus::create([
-                'slug' => $slug,
-                'name' => $name,
-                'sort_order' => $order++,
-                'is_active' => true,
-            ]);
+            AcademicStatus::firstOrCreate(
+                [
+                    'slug' => $slug,
+                ],
+                [
+                    'name' => $name,
+                    'sort_order' => $order++,
+                    'is_active' => true,
+                ]
+            );
         }
         $this->command->info('✓ Academic Statuses seeded');
     }
@@ -220,12 +260,16 @@ class OptionsSeeder extends Seeder
         $statuses = config('academic_options.consent_status');
         $order = 0;
         foreach ($statuses as $slug => $name) {
-            ConsentStatus::create([
-                'slug' => $slug,
-                'name' => $name,
-                'sort_order' => $order++,
-                'is_active' => true,
-            ]);
+            ConsentStatus::firstOrCreate(
+                [
+                    'slug' => $slug,
+                ],
+                [
+                    'name' => $name,
+                    'sort_order' => $order++,
+                    'is_active' => true,
+                ]
+            );
         }
         $this->command->info('✓ Consent Statuses seeded');
     }
@@ -235,12 +279,16 @@ class OptionsSeeder extends Seeder
         $types = config('academic_options.university_types');
         $order = 0;
         foreach ($types as $slug => $name) {
-            UniversityType::create([
-                'slug' => $slug,
-                'name' => $name,
-                'sort_order' => $order++,
-                'is_active' => true,
-            ]);
+            UniversityType::firstOrCreate(
+                [
+                    'slug' => $slug,
+                ],
+                [
+                    'name' => $name,
+                    'sort_order' => $order++,
+                    'is_active' => true,
+                ]
+            );
         }
         $this->command->info('✓ University Types seeded');
     }
@@ -250,12 +298,16 @@ class OptionsSeeder extends Seeder
         $statuses = config('academic_options.university_status');
         $order = 0;
         foreach ($statuses as $slug => $name) {
-            UniversityStatus::create([
-                'slug' => $slug,
-                'name' => $name,
-                'sort_order' => $order++,
-                'is_active' => true,
-            ]);
+            UniversityStatus::firstOrCreate(
+                [
+                    'slug' => $slug,
+                ],
+                [
+                    'name' => $name,
+                    'sort_order' => $order++,
+                    'is_active' => true,
+                ]
+            );
         }
         $this->command->info('✓ University Statuses seeded');
     }
@@ -265,12 +317,16 @@ class OptionsSeeder extends Seeder
         $levels = config('academic_options.research_output');
         $order = 0;
         foreach ($levels as $slug => $name) {
-            ResearchOutputLevel::create([
-                'slug' => $slug,
-                'name' => $name,
-                'sort_order' => $order++,
-                'is_active' => true,
-            ]);
+            ResearchOutputLevel::firstOrCreate(
+                [
+                    'slug' => $slug,
+                ],
+                [
+                    'name' => $name,
+                    'sort_order' => $order++,
+                    'is_active' => true,
+                ]
+            );
         }
         $this->command->info('✓ Research Output Levels seeded');
     }
@@ -280,12 +336,16 @@ class OptionsSeeder extends Seeder
         $statuses = config('academic_options.email_status');
         $order = 0;
         foreach ($statuses as $slug => $name) {
-            EmailStatus::create([
-                'slug' => $slug,
-                'name' => $name,
-                'sort_order' => $order++,
-                'is_active' => true,
-            ]);
+            EmailStatus::firstOrCreate(
+                [
+                    'slug' => $slug,
+                ],
+                [
+                    'name' => $name,
+                    'sort_order' => $order++,
+                    'is_active' => true,
+                ]
+            );
         }
         $this->command->info('✓ Email Statuses seeded');
     }
@@ -295,12 +355,16 @@ class OptionsSeeder extends Seeder
         $languages = config('academic_options.languages');
         $order = 0;
         foreach ($languages as $code => $name) {
-            Language::create([
-                'code' => $code,
-                'name' => $name,
-                'sort_order' => $order++,
-                'is_active' => true,
-            ]);
+            Language::firstOrCreate(
+                [
+                    'code' => $code,
+                ],
+                [
+                    'name' => $name,
+                    'sort_order' => $order++,
+                    'is_active' => true,
+                ]
+            );
         }
         $this->command->info('✓ Languages seeded');
     }
