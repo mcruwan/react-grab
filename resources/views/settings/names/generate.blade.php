@@ -69,10 +69,15 @@
                         <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-4">Step 1: Generate Names</h3>
                         
                         <div class="mb-4 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
-                            <p class="text-xs text-blue-700 dark:text-blue-300">
-                                <strong>💡 Tip:</strong> The "Given Name Style" and "Family Name Style" options control name structure. 
-                                Make sure your prompt includes the <code class="px-1 bg-blue-100 dark:bg-blue-800 rounded">{nameStyle}</code> placeholder to use these settings.
-                            </p>
+                            <div class="text-xs text-blue-700 dark:text-blue-300 space-y-1">
+                                <p><strong>💡 Tips:</strong></p>
+                                <ul class="list-disc list-inside ml-2 space-y-0.5">
+                                    <li><strong>Search Online</strong> now works with all models via prompt instructions</li>
+                                    <li>Models marked with <strong>★</strong> have native search capability for best results</li>
+                                    <li>Use name style controls to customize given/surname structure</li>
+                                    <li>Your prompt should include <code class="px-1 bg-blue-100 dark:bg-blue-800 rounded">{nameStyle}</code> placeholder</li>
+                                </ul>
+                            </div>
                         </div>
                         
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -90,10 +95,15 @@
                                                 $modelId = is_array($model) ? ($model['id'] ?? '') : $model;
                                                 $modelName = is_array($model) ? ($model['name'] ?? $modelId) : $model;
                                                 $provider = is_array($model) ? ($model['provider'] ?? explode('/', $modelId)[0] ?? '') : explode('/', $modelId)[0] ?? '';
-                                                $isSearchModel = str_contains(strtolower($modelId), 'perplexity') || str_contains(strtolower($modelId), 'sonar');
+                                                // Check if model has native search capability
+                                                $hasNativeSearch = str_contains(strtolower($modelId), 'perplexity') || 
+                                                                  str_contains(strtolower($modelId), 'sonar') ||
+                                                                  str_contains(strtolower($modelId), 'search');
+                                                // All models can use search via OpenRouter's search parameter
+                                                $isSearchModel = true; // OpenRouter supports search for all models
                                             @endphp
-                                            <option value="{{ $modelId }}" data-has-search="{{ $isSearchModel ? 'true' : 'false' }}">
-                                                {{ $modelName }} ({{ ucfirst($provider) }}){{ $isSearchModel ? ' ★' : '' }}
+                                            <option value="{{ $modelId }}" data-has-search="true" data-native-search="{{ $hasNativeSearch ? 'true' : 'false' }}">
+                                                {{ $modelName }} ({{ ucfirst($provider) }}){{ $hasNativeSearch ? ' ★' : '' }}
                                             </option>
                                         @endforeach
                                     @endif
@@ -125,14 +135,11 @@
                                     </button>
                                 </div>
                                 <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                                    <span x-show="!hasSearchCapability" class="text-yellow-600 dark:text-yellow-400">
-                                        Select a model with ★ to enable online search
-                                    </span>
-                                    <span x-show="hasSearchCapability && !formData.use_search">
+                                    <span x-show="!formData.use_search">
                                         AI will generate names from its training data
                                     </span>
-                                    <span x-show="hasSearchCapability && formData.use_search" class="text-blue-600 dark:text-blue-400">
-                                        AI will search online for real names from that country
+                                    <span x-show="formData.use_search" class="text-blue-600 dark:text-blue-400">
+                                        <strong>★ models have native search.</strong> Others will search based on prompt instructions.
                                     </span>
                                 </p>
                             </div>
@@ -487,7 +494,8 @@
                             Tips
                         </h3>
                         <ul class="text-sm text-purple-800 dark:text-purple-300 space-y-2">
-                            <li>• Models marked with <strong>★</strong> can search online</li>
+                            <li>• <strong>Search Online</strong> works with all models (★ = native search capability)</li>
+                            <li>• Use name style controls to customize given/surname structure</li>
                             <li>• Review each name for authenticity</li>
                             <li>• Deselect any unusual or inappropriate names</li>
                             <li>• Run multiple times for variety</li>

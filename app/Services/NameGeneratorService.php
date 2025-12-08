@@ -206,17 +206,10 @@ PROMPT;
         // Load prompt template from database ONLY
         $template = AppSetting::getValue('name_generator_search_prompt');
         
-        // If not in database, initialize it first
+        // If not in database, use default (should have been initialized by controller)
         if (empty($template)) {
-            Log::info('Initializing search prompt in database (first-time setup)');
             $template = $this->getDefaultSearchPrompt();
-            AppSetting::setValue('name_generator_search_prompt', $template);
         }
-
-        Log::debug('Using search prompt from DATABASE', [
-            'prompt_length' => strlen($template),
-            'has_count_placeholder' => str_contains($template, '{count}'),
-        ]);
 
         // Handle 'auto' count - replace with instruction to find as many as possible
         if ($count === 'auto') {
@@ -253,17 +246,10 @@ PROMPT;
         // Load prompt template from database ONLY
         $template = AppSetting::getValue('name_generator_prompt');
         
-        // If not in database, initialize it first
+        // If not in database, use default (should have been initialized by controller)
         if (empty($template)) {
-            Log::info('Initializing generate prompt in database (first-time setup)');
             $template = $this->getDefaultGeneratePrompt();
-            AppSetting::setValue('name_generator_prompt', $template);
         }
-
-        Log::debug('Using generate prompt from DATABASE', [
-            'prompt_length' => strlen($template),
-            'has_count_placeholder' => str_contains($template, '{count}'),
-        ]);
 
         // Handle 'auto' count - for generate mode, use a range
         if ($count === 'auto') {

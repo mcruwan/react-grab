@@ -1320,6 +1320,9 @@ class SettingsController extends Controller
      */
     public function generateNames(Request $request, NameGeneratorService $nameGenerator)
     {
+        // Increase execution time for AI generation (can take 60-120 seconds)
+        set_time_limit(180); // 3 minutes
+        
         $validated = $request->validate([
             'country_code' => 'required|string|size:2|exists:countries,code',
             'gender' => 'required|in:male,female,unisex',
