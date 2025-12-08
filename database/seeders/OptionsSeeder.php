@@ -153,13 +153,17 @@ class OptionsSeeder extends Seeder
             if (isset($subjectsByCategory[$catSlug])) {
                 $subOrder = 0;
                 foreach ($subjectsByCategory[$catSlug] as $subSlug => $subName) {
-                    Subject::create([
-                        'subject_category_id' => $category->id,
-                        'slug' => $subSlug,
-                        'name' => $subName,
-                        'sort_order' => $subOrder++,
-                        'is_active' => true,
-                    ]);
+                    Subject::firstOrCreate(
+                        [
+                            'slug' => $subSlug,
+                        ],
+                        [
+                            'subject_category_id' => $category->id,
+                            'name' => $subName,
+                            'sort_order' => $subOrder++,
+                            'is_active' => true,
+                        ]
+                    );
                 }
             }
         }
