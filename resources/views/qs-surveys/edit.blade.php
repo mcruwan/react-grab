@@ -78,25 +78,121 @@
                 </div>
             </div>
 
-            <div class="mt-6 flex justify-between">
-                <form action="{{ route('qs-surveys.destroy', $qsSurvey) }}" method="POST" class="inline" onsubmit="return confirm('Are you sure you want to delete this survey?');">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
-                        Delete Survey
-                    </button>
-                </form>
-                
-                <div class="flex gap-3">
-                    <a href="{{ route('qs-surveys.index') }}" class="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors">
-                        Cancel
-                    </a>
-                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-                        Update Survey
-                    </button>
-                </div>
+            <div class="mt-6 flex gap-3 justify-end">
+                <a href="{{ route('qs-surveys.index') }}" class="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors">
+                    Cancel
+                </a>
+                <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                    Update Survey
+                </button>
             </div>
         </form>
+
+        <!-- Delete Survey Form - Only for User ID 1 -->
+        @if(auth()->user()->id === 1)
+        <div class="mt-4">
+            <button type="button" onclick="showDeleteModal()" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
+                Delete Survey
+            </button>
+        </div>
+
+        <!-- Delete Confirmation Modal -->
+        <div id="deleteModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+            <div class="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4">
+                <h3 class="text-xl font-bold text-red-600 dark:text-red-400 mb-4">⚠️ Delete Survey</h3>
+                
+                <div class="mb-4 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded">
+                    <p class="text-sm text-red-800 dark:text-red-200 font-semibold mb-2">WARNING: This action cannot be undone!</p>
+                    <p class="text-sm text-red-700 dark:text-red-300">You are about to permanently delete:</p>
+                    <p class="text-sm font-bold text-red-900 dark:text-red-100 mt-1">{{ $qsSurvey->name }}</p>
+                </div>
+
+                <form id="deleteForm" action="{{ route('qs-surveys.destroy', $qsSurvey) }}" method="POST">
+                    @csrf
+                    @method('DELETE')
+                    
+                    @if(session('error'))
+                    <div class="mb-4 p-3 bg-red-100 dark:bg-red-900/30 border border-red-300 dark:border-red-700 rounded text-sm text-red-800 dark:text-red-200">
+                        {{ session('error') }}
+                    </div>
+                    @endif
+
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            Type "DELETE" to confirm:
+                        </label>
+                        <input type="text" id="confirmText" 
+                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-red-500 dark:focus:ring-red-400 focus:border-red-500 dark:focus:border-red-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                            placeholder="Type DELETE">
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            Enter your password to confirm:
+                        </label>
+                        <input type="password" name="password" id="confirmPassword" required
+                            class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-red-500 dark:focus:ring-red-400 focus:border-red-500 dark:focus:border-red-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                            placeholder="Your password">
+                    </div>
+
+                    <div class="flex gap-3 justify-end">
+                        <button type="button" onclick="hideDeleteModal()" class="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors">
+                            Cancel
+                        </button>
+                        <button type="button" onclick="confirmDelete()" id="deleteButton" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
+                            Delete Survey
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <script>
+            function showDeleteModal() {
+                document.getElementById('deleteModal').classList.remove('hidden');
+                document.getElementById('confirmText').value = '';
+                document.getElementById('confirmPassword').value = '';
+            }
+
+            function hideDeleteModal() {
+                document.getElementById('deleteModal').classList.add('hidden');
+            }
+
+            function confirmDelete() {
+                const confirmText = document.getElementById('confirmText').value;
+                const password = document.getElementById('confirmPassword').value;
+
+                if (confirmText !== 'DELETE') {
+                    alert('Please type "DELETE" exactly to confirm.');
+                    return;
+                }
+
+                if (!password) {
+                    alert('Please enter your password to confirm deletion.');
+                    return;
+                }
+
+                // Final confirmation
+                if (confirm('FINAL CONFIRMATION: Are you absolutely sure you want to delete this survey? This cannot be undone!')) {
+                    document.getElementById('deleteForm').submit();
+                }
+            }
+
+            // Close modal on escape key
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    hideDeleteModal();
+                }
+            });
+
+            // Auto-show modal if there's an error (password incorrect)
+            @if(session('error'))
+            document.addEventListener('DOMContentLoaded', function() {
+                showDeleteModal();
+            });
+            @endif
+        </script>
+        @endif
             </div>
         </div>
     </div>

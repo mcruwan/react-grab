@@ -11,6 +11,7 @@ use App\Services\SurveyResponseLogger;
 use App\Services\SurveyActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 
 class QsSurveyController extends Controller
@@ -182,8 +183,24 @@ class QsSurveyController extends Controller
     /**
      * Remove the specified QS survey.
      */
-    public function destroy(QsSurvey $qsSurvey)
+    public function destroy(Request $request, QsSurvey $qsSurvey)
     {
+        // Only user ID 1 can delete surveys
+        if (auth()->user()->id !== 1) {
+            return redirect()->route('qs-surveys.index')
+                ->with('error', 'You do not have permission to delete surveys.');
+        }
+
+        // Verify password
+        $request->validate([
+            'password' => 'required',
+        ]);
+
+        if (!Hash::check($request->password, auth()->user()->password)) {
+            return redirect()->back()
+                ->with('error', 'Incorrect password. Survey deletion cancelled.');
+        }
+
         // Log before deletion
         $this->activityLogger->logSurveyDeleted($qsSurvey);
         

@@ -336,17 +336,14 @@
                                                 
                                                 <hr class="my-1 border-gray-200 dark:border-gray-700">
                                                 
-                                                <form action="{{ route('qs-surveys.participants.remove', [$qsSurvey, $participation]) }}" method="POST"
-                                                      onsubmit="return confirm('Are you sure you want to remove this participant from the survey?')">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="w-full text-left px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center">
-                                                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                                                        </svg>
-                                                        Remove
-                                                    </button>
-                                                </form>
+                                                <button type="button" 
+                                                        onclick="showDeleteParticipantModal('{{ route('qs-surveys.participants.remove', [$qsSurvey, $participation]) }}', '{{ $participation->participant->name ?? 'this participant' }}')"
+                                                        class="w-full text-left px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center">
+                                                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                                    </svg>
+                                                    Remove
+                                                </button>
                                             </div>
                                         </div>
                                     </div>
@@ -1142,6 +1139,64 @@ function surveyParticipants() {
     };
 }
 </script>
+
+<!-- Delete Participant Confirmation Modal -->
+<div id="deleteParticipantModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4">
+        <h3 class="text-xl font-bold text-red-600 dark:text-red-400 mb-4">⚠️ Remove Participant</h3>
+        
+        <div class="mb-4 p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded">
+            <p class="text-sm text-yellow-800 dark:text-yellow-200 font-semibold mb-2">Are you sure?</p>
+            <p class="text-sm text-yellow-700 dark:text-yellow-300">You are about to remove:</p>
+            <p class="text-sm font-bold text-yellow-900 dark:text-yellow-100 mt-1" id="participantNameToDelete"></p>
+        </div>
+
+        <div class="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded">
+            <p class="text-sm text-red-700 dark:text-red-300">This will remove the participant from this survey.</p>
+        </div>
+
+        <form id="deleteParticipantForm" method="POST">
+            @csrf
+            @method('DELETE')
+            
+            <div class="flex gap-3 justify-end">
+                <button type="button" onclick="hideDeleteParticipantModal()" class="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors">
+                    Cancel
+                </button>
+                <button type="button" onclick="confirmDeleteParticipant()" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
+                    Yes, Remove Participant
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function showDeleteParticipantModal(action, participantName) {
+    document.getElementById('deleteParticipantForm').action = action;
+    document.getElementById('participantNameToDelete').textContent = participantName;
+    document.getElementById('deleteParticipantModal').classList.remove('hidden');
+}
+
+function hideDeleteParticipantModal() {
+    document.getElementById('deleteParticipantModal').classList.add('hidden');
+}
+
+function confirmDeleteParticipant() {
+    // Second confirmation
+    if (confirm('FINAL CONFIRMATION: Are you sure you want to remove this participant? This action cannot be undone!')) {
+        document.getElementById('deleteParticipantForm').submit();
+    }
+}
+
+// Close modal on escape key
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        hideDeleteParticipantModal();
+    }
+});
+</script>
+
         </div>
     </div>
 </div>

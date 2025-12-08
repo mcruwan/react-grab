@@ -39,13 +39,11 @@
                                 </a>
                             @endif
                             @if(auth()->user()->isSuperAdmin())
-                                <form action="{{ route('universities.destroy', $university) }}" method="POST" class="inline" onsubmit="return confirm('Are you sure?');">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="bg-red-600 hover:bg-red-700 dark:bg-red-500 dark:hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm">
-                                        Delete
-                                    </button>
-                                </form>
+                                <button type="button"
+                                        onclick="showDeleteUniversityModal('{{ route('universities.destroy', $university) }}', '{{ $university->name }}')"
+                                        class="bg-red-600 hover:bg-red-700 dark:bg-red-500 dark:hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm">
+                                    Delete
+                                </button>
                             @endif
                         </div>
                     </div>
@@ -257,5 +255,63 @@
                 </div>
     </div>
 </div>
+
+<!-- Delete University Confirmation Modal -->
+<div id="deleteUniversityModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4">
+        <h3 class="text-xl font-bold text-red-600 dark:text-red-400 mb-4">⚠️ Delete University</h3>
+        
+        <div class="mb-4 p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded">
+            <p class="text-sm text-yellow-800 dark:text-yellow-200 font-semibold mb-2">Are you sure?</p>
+            <p class="text-sm text-yellow-700 dark:text-yellow-300">You are about to delete:</p>
+            <p class="text-sm font-bold text-yellow-900 dark:text-yellow-100 mt-1" id="universityNameToDelete"></p>
+        </div>
+
+        <div class="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded">
+            <p class="text-sm text-red-700 dark:text-red-300">This will permanently delete this university record.</p>
+        </div>
+
+        <form id="deleteUniversityForm" method="POST">
+            @csrf
+            @method('DELETE')
+            
+            <div class="flex gap-3 justify-end">
+                <button type="button" onclick="hideDeleteUniversityModal()" class="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors">
+                    Cancel
+                </button>
+                <button type="button" onclick="confirmDeleteUniversity()" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
+                    Yes, Delete University
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function showDeleteUniversityModal(action, universityName) {
+    document.getElementById('deleteUniversityForm').action = action;
+    document.getElementById('universityNameToDelete').textContent = universityName;
+    document.getElementById('deleteUniversityModal').classList.remove('hidden');
+}
+
+function hideDeleteUniversityModal() {
+    document.getElementById('deleteUniversityModal').classList.add('hidden');
+}
+
+function confirmDeleteUniversity() {
+    // Second confirmation
+    if (confirm('FINAL CONFIRMATION: Are you sure you want to delete this university? This action cannot be undone!')) {
+        document.getElementById('deleteUniversityForm').submit();
+    }
+}
+
+// Close modal on escape key
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        hideDeleteUniversityModal();
+    }
+});
+</script>
+
 @endsection
 

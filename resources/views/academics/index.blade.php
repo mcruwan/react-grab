@@ -480,17 +480,14 @@
                                         </a>
                                     @endif
                                     @if(auth()->user()->isSuperAdmin())
-                                        <form action="{{ route('academics.destroy', $academic) }}" method="POST" class="inline" onsubmit="return confirm('Are you sure?');">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" 
-                                                    class="p-2 text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
-                                                    title="Delete">
-                                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                                                </svg>
-                                            </button>
-                                        </form>
+                                        <button type="button"
+                                                onclick="showDeleteAcademicModal('{{ route('academics.destroy', $academic) }}', '{{ addslashes($academic->name) }}')"
+                                                class="p-2 text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+                                                title="Delete">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                            </svg>
+                                        </button>
                                     @endif
                                 </div>
                             </td>
@@ -1186,5 +1183,61 @@
         </div>
     </div>
 </div>
+
+<!-- Delete Academic Confirmation Modal -->
+<div id="deleteAcademicModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4">
+        <h3 class="text-xl font-bold text-red-600 dark:text-red-400 mb-4">⚠️ Delete Academic</h3>
+        
+        <div class="mb-4 p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded">
+            <p class="text-sm text-yellow-800 dark:text-yellow-200 font-semibold mb-2">Are you sure?</p>
+            <p class="text-sm text-yellow-700 dark:text-yellow-300">You are about to delete:</p>
+            <p class="text-sm font-bold text-yellow-900 dark:text-yellow-100 mt-1" id="academicNameToDelete"></p>
+        </div>
+
+        <div class="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded">
+            <p class="text-sm text-red-700 dark:text-red-300">This will permanently delete this academic record.</p>
+        </div>
+
+        <form id="deleteAcademicForm" method="POST">
+            @csrf
+            @method('DELETE')
+            
+            <div class="flex gap-3 justify-end">
+                <button type="button" onclick="hideDeleteAcademicModal()" class="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors">
+                    Cancel
+                </button>
+                <button type="button" onclick="confirmDeleteAcademic()" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
+                    Yes, Delete Academic
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function showDeleteAcademicModal(action, academicName) {
+    document.getElementById('deleteAcademicForm').action = action;
+    document.getElementById('academicNameToDelete').textContent = academicName;
+    document.getElementById('deleteAcademicModal').classList.remove('hidden');
+}
+
+function hideDeleteAcademicModal() {
+    document.getElementById('deleteAcademicModal').classList.add('hidden');
+}
+
+function confirmDeleteAcademic() {
+    if (confirm('FINAL CONFIRMATION: Are you sure you want to delete this academic? This action cannot be undone!')) {
+        document.getElementById('deleteAcademicForm').submit();
+    }
+}
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        hideDeleteAcademicModal();
+    }
+});
+</script>
+
 @endsection
 

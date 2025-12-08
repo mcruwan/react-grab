@@ -113,13 +113,11 @@
                                             Edit
                                         </a>
                                         @if($user->id !== auth()->id())
-                                            <form action="{{ route('settings.users.destroy', $user->id) }}" method="POST" class="inline" onsubmit="return confirm('Are you sure you want to delete this user?')">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="text-red-600 hover:text-red-900">
-                                                    Delete
-                                                </button>
-                                            </form>
+                                            <button type="button"
+                                                    onclick="showDeleteUserModal('{{ route('settings.users.destroy', $user->id) }}', '{{ addslashes($user->name) }}')"
+                                                    class="text-red-600 hover:text-red-900">
+                                                Delete
+                                            </button>
                                         @else
                                             <span class="text-gray-400 cursor-not-allowed">Delete</span>
                                         @endif
@@ -167,5 +165,61 @@ function copyPassword() {
     });
 }
 </script>
+
+<!-- Delete User Confirmation Modal -->
+<div id="deleteUserModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4">
+        <h3 class="text-xl font-bold text-red-600 dark:text-red-400 mb-4">⚠️ Delete User</h3>
+        
+        <div class="mb-4 p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded">
+            <p class="text-sm text-yellow-800 dark:text-yellow-200 font-semibold mb-2">Are you sure?</p>
+            <p class="text-sm text-yellow-700 dark:text-yellow-300">You are about to delete:</p>
+            <p class="text-sm font-bold text-yellow-900 dark:text-yellow-100 mt-1" id="userNameToDelete"></p>
+        </div>
+
+        <div class="mb-4 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded">
+            <p class="text-sm text-red-700 dark:text-red-300">This will permanently delete this user account.</p>
+        </div>
+
+        <form id="deleteUserForm" method="POST">
+            @csrf
+            @method('DELETE')
+            
+            <div class="flex gap-3 justify-end">
+                <button type="button" onclick="hideDeleteUserModal()" class="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors">
+                    Cancel
+                </button>
+                <button type="button" onclick="confirmDeleteUser()" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
+                    Yes, Delete User
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function showDeleteUserModal(action, userName) {
+    document.getElementById('deleteUserForm').action = action;
+    document.getElementById('userNameToDelete').textContent = userName;
+    document.getElementById('deleteUserModal').classList.remove('hidden');
+}
+
+function hideDeleteUserModal() {
+    document.getElementById('deleteUserModal').classList.add('hidden');
+}
+
+function confirmDeleteUser() {
+    if (confirm('FINAL CONFIRMATION: Are you sure you want to delete this user? This action cannot be undone!')) {
+        document.getElementById('deleteUserForm').submit();
+    }
+}
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        hideDeleteUserModal();
+    }
+});
+</script>
+
 @endsection
 
