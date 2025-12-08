@@ -89,6 +89,7 @@ class LegacyDataController extends Controller
 
             $importedCount = 0;
             $errorCount = 0;
+            $skippedCount = 0;
             $errors = [];
 
             DB::beginTransaction();
@@ -129,6 +130,15 @@ class LegacyDataController extends Controller
                         'import_status' => 'pending',
                     ];
 
+                    // Check for duplicate based on email
+                    if (!empty($recordData['email'])) {
+                        $existingRecord = LegacySurveyData::where('email', $recordData['email'])->first();
+                        if ($existingRecord) {
+                            $skippedCount++;
+                            continue; // Skip duplicate
+                        }
+                    }
+
                     LegacySurveyData::create($recordData);
                     $importedCount++;
 
@@ -145,6 +155,9 @@ class LegacyDataController extends Controller
             DB::commit();
 
             $message = "Successfully uploaded {$importedCount} records.";
+            if ($skippedCount > 0) {
+                $message .= " {$skippedCount} duplicate records skipped.";
+            }
             if ($errorCount > 0) {
                 $message .= " {$errorCount} records failed to import.";
             }
