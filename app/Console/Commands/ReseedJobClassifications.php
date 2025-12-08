@@ -26,7 +26,10 @@ class ReseedJobClassifications extends Command
      */
     public function handle()
     {
-        $count = JobClassification::count();
+        // Count all records including soft-deleted ones
+        $count = JobClassification::withTrashed()->count();
+        $activeCount = JobClassification::count();
+        $trashedCount = JobClassification::onlyTrashed()->count();
         
         if ($count === 0) {
             $this->info('No job classifications found. Nothing to delete.');
@@ -34,17 +37,24 @@ class ReseedJobClassifications extends Command
         }
 
         if (!$this->option('force')) {
-            if (!$this->confirm("This will delete {$count} existing job classifications. Are you sure?")) {
+            $message = "This will permanently delete {$count} job classifications";
+            if ($trashedCount > 0) {
+                $message .= " ({$activeCount} active, {$trashedCount} already soft-deleted)";
+            }
+            $message .= ". Are you sure?";
+            
+            if (!$this->confirm($message)) {
                 $this->info('Operation cancelled.');
                 return 0;
             }
         }
 
-        $this->info("Deleting {$count} job classifications...");
+        $this->info("Permanently deleting {$count} job classifications (including soft-deleted)...");
         
         try {
-            JobClassification::query()->delete();
-            $this->info('✓ All job classifications deleted.');
+            // Force delete all records including soft-deleted ones
+            JobClassification::withTrashed()->forceDelete();
+            $this->info('✓ All job classifications permanently deleted.');
         } catch (\Exception $e) {
             $this->error('Error deleting job classifications: ' . $e->getMessage());
             return 1;
@@ -54,6 +64,12 @@ class ReseedJobClassifications extends Command
         
         try {
             $jobs = config('academic_options.job_classifications', []);
+            
+            if (empty($jobs)) {
+                $this->warn('No job classifications found in config file!');
+                return 1;
+            }
+            
             $order = 0;
             $created = 0;
             
