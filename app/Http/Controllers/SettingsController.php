@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use App\Models\AppSetting;
 use App\Models\PersonName;
 use App\Models\Country;
@@ -1264,14 +1265,54 @@ class SettingsController extends Controller
     /**
      * Show bulk name generation form.
      */
-    public function showGenerateNames()
+    public function showGenerateNames(NameGeneratorService $nameGenerator)
     {
         $countries = Country::active()->ordered()->get();
         $countsByCountry = PersonName::getCountByCountry();
         $isApiConfigured = !empty(AppSetting::getValue('openrouter_api_key'));
         $enabledModels = AppSetting::getValue('enabled_ai_models', []);
+        
+        // Initialize prompts in database if they don't exist yet
+        $generatePrompt = AppSetting::getValue('name_generator_prompt');
+        if (empty($generatePrompt)) {
+            Log::info('First-time initialization: Saving default generate prompt to database');
+            $generatePrompt = $nameGenerator->getDefaultGeneratePrompt();
+            AppSetting::setValue('name_generator_prompt', $generatePrompt);
+        } else {
+            // Check if prompt has the new {nameStyle} placeholder, if not, update it
+            if (!str_contains($generatePrompt, '{nameStyle}')) {
+                Log::info('Updating generate prompt to include {nameStyle} placeholder');
+                $generatePrompt = $nameGenerator->getDefaultGeneratePrompt();
+                AppSetting::setValue('name_generator_prompt', $generatePrompt);
+            } else {
+                Log::debug('Loaded generate prompt from database', ['length' => strlen($generatePrompt)]);
+            }
+        }
+        
+        $searchPrompt = AppSetting::getValue('name_generator_search_prompt');
+        if (empty($searchPrompt)) {
+            Log::info('First-time initialization: Saving default search prompt to database');
+            $searchPrompt = $nameGenerator->getDefaultSearchPrompt();
+            AppSetting::setValue('name_generator_search_prompt', $searchPrompt);
+        } else {
+            // Check if prompt has the new {nameStyle} placeholder, if not, update it
+            if (!str_contains($searchPrompt, '{nameStyle}')) {
+                Log::info('Updating search prompt to include {nameStyle} placeholder');
+                $searchPrompt = $nameGenerator->getDefaultSearchPrompt();
+                AppSetting::setValue('name_generator_search_prompt', $searchPrompt);
+            } else {
+                Log::debug('Loaded search prompt from database', ['length' => strlen($searchPrompt)]);
+            }
+        }
 
-        return view('settings.names.generate', compact('countries', 'countsByCountry', 'isApiConfigured', 'enabledModels'));
+        return view('settings.names.generate', compact(
+            'countries',
+            'countsByCountry',
+            'isApiConfigured',
+            'enabledModels',
+            'generatePrompt',
+            'searchPrompt'
+        ));
     }
 
     /**
@@ -1282,19 +1323,33 @@ class SettingsController extends Controller
         $validated = $request->validate([
             'country_code' => 'required|string|size:2|exists:countries,code',
             'gender' => 'required|in:male,female,unisex',
-            'count' => 'required|numeric|min:5|max:100',
+            'count' => ['required', function ($attribute, $value, $fail) {
+                if ($value === 'auto') {
+                    return; // 'auto' is valid
+                }
+                if (!is_numeric($value) || $value < 5 || $value > 100) {
+                    $fail('The count must be between 5 and 100, or "auto".');
+                }
+            }],
             'model' => 'nullable|string|max:100',
-            'use_search' => 'nullable',
+            'use_search' => 'nullable|boolean',
+            'given_name_style' => 'nullable|in:mixed,mostly_single,mostly_two,all_single,all_two',
+            'family_name_style' => 'nullable|in:mixed,mostly_single,mostly_two,all_single,all_two',
         ]);
 
         try {
             // Generate names but don't save them yet
+            // If count is 'auto', pass null to let the service handle it
+            $count = $validated['count'] === 'auto' ? 'auto' : (int) $validated['count'];
+            
             $names = $nameGenerator->generateForReview(
                 $validated['country_code'],
                 $validated['gender'],
-                (int) $validated['count'],
+                $count,
                 $validated['model'] ?? null,
-                filter_var($request->input('use_search', false), FILTER_VALIDATE_BOOLEAN)
+                (bool) ($validated['use_search'] ?? false),
+                $validated['given_name_style'] ?? 'mixed',
+                $validated['family_name_style'] ?? 'mixed'
             );
 
             $countryName = Country::where('code', $validated['country_code'])->value('name');
@@ -1308,10 +1363,83 @@ class SettingsController extends Controller
             ]);
 
         } catch (\Exception $e) {
+            Log::error('Name generation failed', [
+                'error' => $e->getMessage(),
+                'country_code' => $request->country_code,
+                'gender' => $request->gender,
+                'use_search' => $request->use_search,
+            ]);
+            
             return response()->json([
                 'success' => false,
                 'error' => $e->getMessage(),
             ], 422);
+        }
+    }
+
+    /**
+     * Update name generator prompts.
+     */
+    public function updateNamePrompts(Request $request)
+    {
+        $validated = $request->validate([
+            'generate_prompt' => 'required|string|min:50',
+            'search_prompt' => 'required|string|min:50',
+        ]);
+
+        try {
+            Log::info('Updating custom prompts in DATABASE', [
+                'generate_prompt_length' => strlen($validated['generate_prompt']),
+                'search_prompt_length' => strlen($validated['search_prompt']),
+            ]);
+            
+            AppSetting::setValue('name_generator_prompt', $validated['generate_prompt']);
+            AppSetting::setValue('name_generator_search_prompt', $validated['search_prompt']);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Prompts updated successfully in database',
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Failed to update prompts in database', ['error' => $e->getMessage()]);
+            return response()->json([
+                'success' => false,
+                'error' => 'Failed to update prompts: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Reset name generator prompts to defaults.
+     */
+    public function resetNamePrompts(NameGeneratorService $nameGenerator)
+    {
+        try {
+            Log::info('Resetting prompts to defaults in DATABASE');
+            
+            $generatePrompt = $nameGenerator->getDefaultGeneratePrompt();
+            $searchPrompt = $nameGenerator->getDefaultSearchPrompt();
+
+            AppSetting::setValue('name_generator_prompt', $generatePrompt);
+            AppSetting::setValue('name_generator_search_prompt', $searchPrompt);
+
+            Log::info('Prompts reset successfully in DATABASE', [
+                'generate_prompt_length' => strlen($generatePrompt),
+                'search_prompt_length' => strlen($searchPrompt),
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Prompts reset to defaults in database',
+                'generate_prompt' => $generatePrompt,
+                'search_prompt' => $searchPrompt,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Failed to reset prompts in database', ['error' => $e->getMessage()]);
+            return response()->json([
+                'success' => false,
+                'error' => 'Failed to reset prompts: ' . $e->getMessage(),
+            ], 500);
         }
     }
 

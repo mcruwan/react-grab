@@ -29,12 +29,14 @@ class NameGeneratorService
      *
      * @param string $countryCode ISO 3166-1 alpha-2 country code
      * @param string $gender male, female, or unisex
-     * @param int $count Number of names to generate
+     * @param int|string $count Number of names to generate or 'auto' for unlimited
      * @param string|null $specificModel Specific AI model to use
      * @param bool $useSearch Whether to search online for real names (for models with search capability)
+     * @param string $givenNameStyle mixed, mostly_single, mostly_two, all_single, all_two
+     * @param string $familyNameStyle mixed, mostly_single, mostly_two, all_single, all_two
      * @return array Generated names for review
      */
-    public function generateForReview(string $countryCode, string $gender, int $count = 20, ?string $specificModel = null, bool $useSearch = false): array
+    public function generateForReview(string $countryCode, string $gender, int|string $count = 20, ?string $specificModel = null, bool $useSearch = false, string $givenNameStyle = 'mixed', string $familyNameStyle = 'mixed'): array
     {
         // Check if API key is configured
         $apiKey = AppSetting::getValue('openrouter_api_key');
@@ -61,8 +63,8 @@ class NameGeneratorService
 
         // Build the prompt (different for search vs generate mode)
         $prompt = $useSearch 
-            ? $this->buildSearchPrompt($countryName, $countryCode, $gender, $count)
-            : $this->buildPrompt($countryName, $countryCode, $gender, $count);
+            ? $this->buildSearchPrompt($countryName, $countryCode, $gender, $count, $givenNameStyle, $familyNameStyle)
+            : $this->buildPrompt($countryName, $countryCode, $gender, $count, $givenNameStyle, $familyNameStyle);
 
         // Call OpenRouter API
         $response = $this->callOpenRouter($apiKey, $modelId, $prompt);
@@ -72,9 +74,128 @@ class NameGeneratorService
     }
 
     /**
-     * Build a prompt that instructs the AI to search online for real names.
+     * Get the default search prompt template.
+     * NOTE: This is ONLY used for initial database setup. 
+     * After initialization, prompts are always loaded from database.
      */
-    protected function buildSearchPrompt(string $countryName, string $countryCode, string $gender, int $count): string
+    public function getDefaultSearchPrompt(): string
+    {
+        return <<<PROMPT
+SEARCH ONLINE and find {count} REAL, authentic {gender} names that are commonly used by people in {countryName} ({countryCode}).
+
+IMPORTANT - SEARCH REQUIREMENTS:
+1. Actually SEARCH the internet for real names used in {countryName}
+2. Look for census data, baby name databases, or name popularity lists for {countryName}
+3. Find names from government statistics, naming websites, or cultural sources
+4. Include both common names and some less common but authentic names
+5. Names must be currently in use by real people in {countryName}
+
+DO NOT just generate names from your training data - actually search for real names.
+
+CRITICAL - NAME STRUCTURE REQUIREMENTS:
+{nameStyle}
+
+Apply these requirements while following cultural norms for {countryName}.
+Examples of name combinations:
+- Single-single: {"given_name":"Maria","family_name":"Silva"}
+- Single-double: {"given_name":"Ahmed","family_name":"Al-Rashid"}
+- Double-single: {"given_name":"Ana Paula","family_name":"Santos"}
+- Double-double: {"given_name":"Juan Carlos","family_name":"García López"}
+
+CRITICAL - OUTPUT FORMAT:
+Respond with ONLY a JSON array. No explanations, no markdown, no citations, no source links.
+Start with [ and end with ]
+
+Format:
+- "given_name": One or two given names as one string (e.g., "Juan Carlos" or "Maria")
+- "family_name": One or two surnames as one string (e.g., "García López" or "Silva")
+
+Search and return {count} real {gender} names from {countryName} with natural variation:
+PROMPT;
+    }
+
+    /**
+     * Get the default generate prompt template.
+     * NOTE: This is ONLY used for initial database setup. 
+     * After initialization, prompts are always loaded from database.
+     */
+    public function getDefaultGeneratePrompt(): string
+    {
+        return <<<PROMPT
+Generate {count} authentic, culturally-appropriate {gender} names for people from {countryName} ({countryCode}).
+
+REQUIREMENTS:
+1. Names must be authentic to {countryName}'s culture and naming conventions
+2. Include a mix of common and less common names (70% common, 30% unique but authentic)
+3. Each name must have a given name and a family name
+4. Names should reflect the dominant ethnic/cultural groups in {countryName}
+5. For multicultural countries, include names from major ethnic groups proportionally
+6. Avoid using celebrity names or obviously fictional names
+7. Names should be appropriate for adults (not baby names or nicknames)
+
+CRITICAL - NAME STRUCTURE REQUIREMENTS:
+{nameStyle}
+
+Apply these requirements while following cultural norms for {countryName}.
+Cultural examples:
+- **Hispanic/Spanish**: Mix of "Maria Silva" AND "Juan Carlos García López"
+- **Portuguese/Brazilian**: Mix of "Pedro Santos" AND "Ana Carolina da Silva Costa"
+- **French**: Mix of "Claire Dubois" AND "Jean-Pierre Martin"
+- **Arabic**: Mix of "Ahmed Hassan" AND "Mohammed bin Abdullah Al-Rashid"
+- **Indian**: Mix of "Priya Sharma" AND "Ravi Kumar Patel"
+- **English/American**: Mostly single parts like "John Smith", occasionally "Mary Jane Wilson"
+- **Chinese/Japanese/Korean**: Usually single-part names like "Wei Chen", "Yuki Tanaka"
+- **Dutch/German**: Mix of "Hans Mueller" AND "Jan van der Berg"
+
+For {countryName}, create natural variation with a mix of single and multiple name parts.
+
+CRITICAL - OUTPUT FORMAT:
+Respond with ONLY a JSON array. No text before or after. No markdown. No explanations.
+
+Format:
+- "given_name": One or two given names as one string (e.g., "Juan Carlos" or "Maria")
+- "family_name": One or two surnames as one string (e.g., "García López" or "Silva")
+
+Start with [ and end with ]
+
+Examples with variation:
+[{"given_name":"Maria","family_name":"Silva"},{"given_name":"Juan Carlos","family_name":"García López"},{"given_name":"Ana","family_name":"Santos"},{"given_name":"José Luis","family_name":"Rodríguez"}]
+
+Generate {count} unique {gender} names for {countryName} with natural variation:
+PROMPT;
+    }
+
+    /**
+     * Get name style instructions based on user selection.
+     */
+    protected function getNameStyleInstructions(string $givenNameStyle, string $familyNameStyle): string
+    {
+        $givenNameInstructions = match($givenNameStyle) {
+            'mixed' => '60-70% should have a SINGLE given name, 30-40% should have TWO given names',
+            'mostly_single' => '90% should have a SINGLE given name, 10% can have TWO given names',
+            'mostly_two' => '20% should have a SINGLE given name, 80% should have TWO given names',
+            'all_single' => 'ALL names must have a SINGLE given name ONLY (no compound/two-part given names)',
+            'all_two' => 'ALL names must have TWO-PART compound given names (e.g., "Juan Carlos", "María José")',
+            default => '60-70% should have a SINGLE given name, 30-40% should have TWO given names',
+        };
+
+        $familyNameInstructions = match($familyNameStyle) {
+            'mixed' => '70-80% should have a SINGLE surname, 20-30% should have TWO surnames',
+            'mostly_single' => '95% should have a SINGLE surname, 5% can have TWO surnames',
+            'mostly_two' => '30% should have a SINGLE surname, 70% should have TWO surnames',
+            'all_single' => 'ALL names must have a SINGLE surname ONLY (no compound/two-part surnames)',
+            'all_two' => 'ALL names must have TWO-PART surnames (e.g., "García López", "da Silva Santos")',
+            default => '70-80% should have a SINGLE surname, 20-30% should have TWO surnames',
+        };
+
+        return "**GIVEN NAMES:** {$givenNameInstructions}\n**SURNAMES:** {$familyNameInstructions}";
+    }
+
+    /**
+     * Build a prompt that instructs the AI to search online for real names.
+     * Loads prompt ONLY from database (never uses hardcoded fallback).
+     */
+    protected function buildSearchPrompt(string $countryName, string $countryCode, string $gender, int|string $count, string $givenNameStyle = 'mixed', string $familyNameStyle = 'mixed'): string
     {
         $genderDescription = match($gender) {
             'male' => 'male',
@@ -82,43 +203,84 @@ class NameGeneratorService
             'unisex' => 'unisex/gender-neutral',
         };
 
-        $prompt = <<<PROMPT
-SEARCH ONLINE and find {$count} REAL, authentic {$genderDescription} names that are commonly used by people in {$countryName} ({$countryCode}).
+        // Load prompt template from database ONLY
+        $template = AppSetting::getValue('name_generator_search_prompt');
+        
+        // If not in database, initialize it first
+        if (empty($template)) {
+            Log::info('Initializing search prompt in database (first-time setup)');
+            $template = $this->getDefaultSearchPrompt();
+            AppSetting::setValue('name_generator_search_prompt', $template);
+        }
 
-IMPORTANT - SEARCH REQUIREMENTS:
-1. Actually SEARCH the internet for real names used in {$countryName}
-2. Look for census data, baby name databases, or name popularity lists for {$countryName}
-3. Find names from government statistics, naming websites, or cultural sources
-4. Include both common names and some less common but authentic names
-5. Names must be currently in use by real people in {$countryName}
+        Log::debug('Using search prompt from DATABASE', [
+            'prompt_length' => strlen($template),
+            'has_count_placeholder' => str_contains($template, '{count}'),
+        ]);
 
-DO NOT just generate names from your training data - actually search for real names.
+        // Handle 'auto' count - replace with instruction to find as many as possible
+        if ($count === 'auto') {
+            $countText = 'as many as you can find (aim for 50-100+)';
+        } else {
+            $countText = $count;
+        }
 
-IMPORTANT - MULTIPLE NAME PARTS:
-Many cultures use multiple given names or compound surnames. Include them as appropriate:
+        // Get name style instructions
+        $nameStyleInstructions = $this->getNameStyleInstructions($givenNameStyle, $familyNameStyle);
 
-- **Hispanic/Spanish**: Compound given names ("Juan Carlos", "María José") and two surnames ("García López")
-- **Portuguese/Brazilian**: Multiple given names ("João Pedro") and multiple surnames ("da Silva Santos")
-- **Arabic**: Include patronymics ("Mohammed bin Abdullah") and family names ("Al-Rashid")
-- **French**: Compound names ("Jean-Pierre", "Marie-Claire")
-- **Indian**: Middle names or patronymics where common
-- **Dutch/German**: Compound surnames ("van der Berg", "von Schmidt")
+        // Replace placeholders in the DATABASE template
+        $prompt = str_replace(
+            ['{count}', '{countryName}', '{countryCode}', '{gender}', '{nameStyle}'],
+            [$countText, $countryName, $countryCode, $genderDescription, $nameStyleInstructions],
+            $template
+        );
 
-For {$countryName}, include multiple name parts where that is the cultural norm.
+        return $prompt;
+    }
 
-CRITICAL - OUTPUT FORMAT:
-Respond with ONLY a JSON array. No explanations, no markdown, no citations, no source links.
-Start with [ and end with ]
+    /**
+     * Build the prompt for name generation.
+     * Loads prompt ONLY from database (never uses hardcoded fallback).
+     */
+    protected function buildPrompt(string $countryName, string $countryCode, string $gender, int|string $count, string $givenNameStyle = 'mixed', string $familyNameStyle = 'mixed'): string
+    {
+        $genderDescription = match($gender) {
+            'male' => 'male (masculine)',
+            'female' => 'female (feminine)',
+            'unisex' => 'unisex/gender-neutral',
+        };
 
-Format:
-- "given_name": All given/first names as one string (e.g., "Juan Carlos")
-- "family_name": All surnames as one string (e.g., "García López")
+        // Load prompt template from database ONLY
+        $template = AppSetting::getValue('name_generator_prompt');
+        
+        // If not in database, initialize it first
+        if (empty($template)) {
+            Log::info('Initializing generate prompt in database (first-time setup)');
+            $template = $this->getDefaultGeneratePrompt();
+            AppSetting::setValue('name_generator_prompt', $template);
+        }
 
-Example:
-[{"given_name":"Juan Carlos","family_name":"García López"},{"given_name":"Ana María","family_name":"Rodríguez"}]
+        Log::debug('Using generate prompt from DATABASE', [
+            'prompt_length' => strlen($template),
+            'has_count_placeholder' => str_contains($template, '{count}'),
+        ]);
 
-Search and return {$count} real {$genderDescription} names from {$countryName}:
-PROMPT;
+        // Handle 'auto' count - for generate mode, use a range
+        if ($count === 'auto') {
+            $countText = 'between 50 and 100';
+        } else {
+            $countText = 'exactly ' . $count;
+        }
+
+        // Get name style instructions
+        $nameStyleInstructions = $this->getNameStyleInstructions($givenNameStyle, $familyNameStyle);
+
+        // Replace placeholders in the DATABASE template
+        $prompt = str_replace(
+            ['{count}', '{countryName}', '{countryCode}', '{gender}', '{nameStyle}'],
+            [$countText, $countryName, $countryCode, $genderDescription, $nameStyleInstructions],
+            $template
+        );
 
         return $prompt;
     }
@@ -310,74 +472,6 @@ PROMPT;
         }
 
         return null;
-    }
-
-    /**
-     * Build the prompt for name generation.
-     */
-    protected function buildPrompt(string $countryName, string $countryCode, string $gender, int $count): string
-    {
-        $genderDescription = match($gender) {
-            'male' => 'male (masculine)',
-            'female' => 'female (feminine)',
-            'unisex' => 'unisex/gender-neutral',
-        };
-
-        $prompt = <<<PROMPT
-Generate exactly {$count} authentic, culturally-appropriate {$genderDescription} names for people from {$countryName} ({$countryCode}).
-
-REQUIREMENTS:
-1. Names must be authentic to {$countryName}'s culture and naming conventions
-2. Include a mix of common and less common names (70% common, 30% unique but authentic)
-3. Each name must have a given name and a family name
-4. Names should reflect the dominant ethnic/cultural groups in {$countryName}
-5. For multicultural countries, include names from major ethnic groups proportionally
-6. Avoid using celebrity names or obviously fictional names
-7. Names should be appropriate for adults (not baby names or nicknames)
-
-IMPORTANT - MULTIPLE NAME PARTS:
-Many cultures use multiple given names or compound surnames. Follow these cultural conventions:
-
-- **Hispanic/Spanish (Spain, Mexico, Argentina, etc.)**: 
-  - Given: Can be compound like "Juan Carlos", "María José", "José Luis"
-  - Surname: Often two surnames (paternal + maternal) like "García López", "Rodríguez Fernández"
-
-- **Portuguese/Brazilian**: 
-  - Given: Often two names like "João Pedro", "Ana Carolina"
-  - Surname: Multiple surnames like "da Silva Santos", "de Oliveira Costa"
-
-- **French**: Compound first names like "Jean-Pierre", "Marie-Claire"
-
-- **Arabic (UAE, Saudi, Egypt, etc.)**: 
-  - Can include patronymics: "Mohammed bin Abdullah", "Fatima bint Ahmed"
-  - Tribal/family names: "Al-Rashid", "Al-Maktoum"
-
-- **Indian/South Asian**: 
-  - May have middle names or father's name: "Ravi Kumar", "Priya Sharma"
-
-- **Chinese/Japanese/Korean**: Usually single-part names, but romanized versions may vary
-
-- **Dutch/German**: Compound surnames: "van der Berg", "von Schmidt"
-
-For {$countryName}, use the appropriate naming convention with multiple parts where culturally common.
-
-CRITICAL - OUTPUT FORMAT:
-Respond with ONLY a JSON array. No text before or after. No markdown. No explanations.
-
-Format:
-- "given_name": All given/first names as one string (e.g., "Juan Carlos" or "Marie-Claire")
-- "family_name": All surnames as one string (e.g., "García López" or "van der Berg")
-
-Start with [ and end with ]
-
-Examples:
-[{"given_name":"Juan Carlos","family_name":"García López"},{"given_name":"Ana María","family_name":"Rodríguez Fernández"}]
-[{"given_name":"Mohammed","family_name":"Al-Rashid"},{"given_name":"Jean-Pierre","family_name":"Dubois"}]
-
-Generate {$count} unique {$genderDescription} names for {$countryName}:
-PROMPT;
-
-        return $prompt;
     }
 
     /**

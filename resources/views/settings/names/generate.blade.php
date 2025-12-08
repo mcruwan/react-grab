@@ -68,6 +68,13 @@
                     <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-6">
                         <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-4">Step 1: Generate Names</h3>
                         
+                        <div class="mb-4 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+                            <p class="text-xs text-blue-700 dark:text-blue-300">
+                                <strong>💡 Tip:</strong> The "Given Name Style" and "Family Name Style" options control name structure. 
+                                Make sure your prompt includes the <code class="px-1 bg-blue-100 dark:bg-blue-800 rounded">{nameStyle}</code> placeholder to use these settings.
+                            </p>
+                        </div>
+                        
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <!-- AI Model Selection -->
                             <div>
@@ -171,7 +178,57 @@
                                     <option value="20">20 names</option>
                                     <option value="30">30 names</option>
                                     <option value="50">50 names</option>
+                                    <option value="auto" x-show="formData.use_search">As many as available (Search Mode)</option>
                                 </select>
+                                <p x-show="formData.count === 'auto' && formData.use_search" class="mt-1 text-xs text-blue-600 dark:text-blue-400">
+                                    AI will return all names it finds online (typically 20-100+)
+                                </p>
+                            </div>
+
+                            <!-- Given Name Style -->
+                            <div>
+                                <label for="given_name_style" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                    Given Name Style
+                                    <span x-show="formData.given_name_style !== 'mixed'" 
+                                          class="ml-2 px-2 py-0.5 text-xs bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded">
+                                        Custom
+                                    </span>
+                                </label>
+                                <select x-model="formData.given_name_style" id="given_name_style"
+                                    :class="formData.given_name_style !== 'mixed' ? 'ring-2 ring-purple-500 dark:ring-purple-400' : ''"
+                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-purple-500 focus:border-purple-500">
+                                    <option value="mixed">Mixed (60% single, 40% two-part) - Recommended</option>
+                                    <option value="mostly_single">Mostly single (90% single, 10% two-part)</option>
+                                    <option value="mostly_two">Mostly two-part (20% single, 80% two-part)</option>
+                                    <option value="all_single">All single names only</option>
+                                    <option value="all_two">All two-part names only</option>
+                                </select>
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                    e.g., "Maria" vs "María José"
+                                </p>
+                            </div>
+
+                            <!-- Family Name Style -->
+                            <div>
+                                <label for="family_name_style" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                    Family Name Style
+                                    <span x-show="formData.family_name_style !== 'mixed'" 
+                                          class="ml-2 px-2 py-0.5 text-xs bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded">
+                                        Custom
+                                    </span>
+                                </label>
+                                <select x-model="formData.family_name_style" id="family_name_style"
+                                    :class="formData.family_name_style !== 'mixed' ? 'ring-2 ring-purple-500 dark:ring-purple-400' : ''"
+                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-purple-500 focus:border-purple-500">
+                                    <option value="mixed">Mixed (70% single, 30% two-part) - Recommended</option>
+                                    <option value="mostly_single">Mostly single (95% single, 5% two-part)</option>
+                                    <option value="mostly_two">Mostly two-part (30% single, 70% two-part)</option>
+                                    <option value="all_single">All single surnames only</option>
+                                    <option value="all_two">All two-part surnames only</option>
+                                </select>
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                    e.g., "Silva" vs "García López"
+                                </p>
                             </div>
                         </div>
 
@@ -307,6 +364,103 @@
 
                 <!-- Info Sidebar -->
                 <div class="space-y-6">
+                    <!-- Edit Prompt -->
+                    <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm">
+                        <button @click="showPromptEditor = !showPromptEditor" 
+                                class="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                            <div class="flex items-center">
+                                <svg class="w-5 h-5 mr-2 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
+                                </svg>
+                                <h3 class="font-medium text-gray-900 dark:text-white">Edit AI Prompts</h3>
+                            </div>
+                            <svg class="w-5 h-5 text-gray-400 transition-transform" :class="showPromptEditor ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        <div x-show="showPromptEditor" x-collapse>
+                            <div class="px-6 pb-4 space-y-3">
+                                <!-- Mode Tabs -->
+                                <div class="flex space-x-2 border-b border-gray-200 dark:border-gray-700 pb-2">
+                                    <button @click="promptMode = 'generate'"
+                                            :class="promptMode === 'generate' ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300' : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'"
+                                            class="px-3 py-1 text-xs font-medium rounded transition-colors">
+                                        Generate Mode
+                                    </button>
+                                    <button @click="promptMode = 'search'"
+                                            :class="promptMode === 'search' ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300' : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'"
+                                            class="px-3 py-1 text-xs font-medium rounded transition-colors">
+                                        Search Mode
+                                    </button>
+                                </div>
+                                
+                                <!-- Editable Textarea -->
+                                <div>
+                                    <textarea x-show="promptMode === 'generate'" x-model="prompts.generate"
+                                              class="w-full h-96 px-3 py-2 text-xs font-mono border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none"
+                                              placeholder="Enter generate mode prompt..."></textarea>
+                                    <textarea x-show="promptMode === 'search'" x-model="prompts.search"
+                                              class="w-full h-96 px-3 py-2 text-xs font-mono border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                                              placeholder="Enter search mode prompt..."></textarea>
+                                </div>
+
+                                <!-- Info -->
+                                <div class="text-xs text-gray-500 dark:text-gray-400 space-y-2">
+                                    <p><strong>Available Placeholders:</strong></p>
+                                    <ul class="list-disc list-inside ml-2 space-y-1">
+                                        <li><code class="px-1 bg-gray-200 dark:bg-gray-700 rounded">{count}</code> - Number of names:
+                                            <ul class="ml-6 mt-1">
+                                                <li>• <strong>Number selected:</strong> "exactly 20" (Generate) or "20" (Search)</li>
+                                                <li>• <strong>"As many as available":</strong> "between 50 and 100" (Generate) or "as many as you can find" (Search)</li>
+                                            </ul>
+                                        </li>
+                                        <li><code class="px-1 bg-gray-200 dark:bg-gray-700 rounded">{nameStyle}</code> - Name structure instructions based on your "Given Name Style" and "Family Name Style" selections:
+                                            <ul class="ml-6 mt-1">
+                                                <li>• Example: "60-70% single given names, 30-40% two-part" and "70-80% single surnames, 20-30% two-part"</li>
+                                            </ul>
+                                        </li>
+                                        <li><code class="px-1 bg-gray-200 dark:bg-gray-700 rounded">{countryName}</code> - Full country name (e.g., "Brazil")</li>
+                                        <li><code class="px-1 bg-gray-200 dark:bg-gray-700 rounded">{countryCode}</code> - ISO code (e.g., "BR")</li>
+                                        <li><code class="px-1 bg-gray-200 dark:bg-gray-700 rounded">{gender}</code> - "male", "female", or "unisex/gender-neutral"</li>
+                                    </ul>
+                                </div>
+
+                                <!-- Preview with Current Values -->
+                                <div x-show="formData.country_code && formData.gender" 
+                                     class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded p-3">
+                                    <p class="text-xs font-semibold text-yellow-800 dark:text-yellow-300 mb-2">Preview with your current selections:</p>
+                                    <ul class="text-xs text-yellow-700 dark:text-yellow-400 space-y-1">
+                                        <li><code>{count}</code> → <strong x-text="getCountText()"></strong></li>
+                                        <li><code>{nameStyle}</code> → <strong class="text-xs" x-html="getNameStyleText()"></strong></li>
+                                        <li><code>{countryName}</code> → <strong x-text="getCountryName()"></strong></li>
+                                        <li><code>{countryCode}</code> → <strong x-text="formData.country_code || 'select a country'"></strong></li>
+                                        <li><code>{gender}</code> → <strong x-text="getGenderText()"></strong></li>
+                                    </ul>
+                                </div>
+
+                                <!-- Action Buttons -->
+                                <div class="flex items-center justify-between pt-2 border-t border-gray-200 dark:border-gray-700">
+                                    <button @click="resetPrompts()" 
+                                            :disabled="savingPrompts"
+                                            class="px-3 py-2 text-sm text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed">
+                                        Reset to Default
+                                    </button>
+                                    <button @click="savePrompts()" 
+                                            :disabled="savingPrompts"
+                                            class="px-4 py-2 text-sm bg-blue-600 dark:bg-blue-500 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600 font-medium flex items-center disabled:opacity-50 disabled:cursor-not-allowed">
+                                        <template x-if="savingPrompts">
+                                            <svg class="animate-spin w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24">
+                                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                                <path class="opacity-75" fill="currentColor" d="m4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                            </svg>
+                                        </template>
+                                        <span x-text="savingPrompts ? 'Saving...' : 'Save Prompts'"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- How it works -->
                     <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-6">
                         <h3 class="font-medium text-gray-900 dark:text-white mb-3 flex items-center">
@@ -373,7 +527,9 @@ function nameGenerator() {
             country_code: '',
             gender: '',
             count: 20,
-            use_search: false
+            use_search: false,
+            given_name_style: 'mixed',
+            family_name_style: 'mixed'
         },
         generating: false,
         saving: false,
@@ -388,15 +544,29 @@ function nameGenerator() {
             gender: ''
         },
         hasSearchCapability: false,
+        showPromptEditor: false,
+        promptMode: 'generate',
+        savingPrompts: false,
+        prompts: {
+            generate: @json($generatePrompt),
+            search: @json($searchPrompt)
+        },
 
         checkSearchCapability() {
             const select = document.getElementById('model');
             const selectedOption = select.options[select.selectedIndex];
             this.hasSearchCapability = selectedOption?.dataset?.hasSearch === 'true';
             
-            // If model doesn't have search, disable search mode
-            if (!this.hasSearchCapability) {
+            // If model has search capability, automatically enable search mode
+            if (this.hasSearchCapability) {
+                this.formData.use_search = true;
+            } else {
+                // If model doesn't have search, disable search mode
                 this.formData.use_search = false;
+                // Reset count if it was 'auto'
+                if (this.formData.count === 'auto') {
+                    this.formData.count = 20;
+                }
             }
         },
 
@@ -417,9 +587,11 @@ function nameGenerator() {
                 const requestData = {
                     country_code: this.formData.country_code,
                     gender: this.formData.gender,
-                    count: parseInt(this.formData.count, 10),
+                    count: this.formData.count === 'auto' ? 'auto' : parseInt(this.formData.count, 10),
                     model: this.formData.model || null,
-                    use_search: Boolean(this.formData.use_search)
+                    use_search: Boolean(this.formData.use_search),
+                    given_name_style: this.formData.given_name_style,
+                    family_name_style: this.formData.family_name_style
                 };
 
                 console.log('Sending request:', requestData);
@@ -442,6 +614,8 @@ function nameGenerator() {
                     if (data.errors) {
                         const errorMessages = Object.values(data.errors).flat().join(', ');
                         this.error = errorMessages;
+                    } else if (data.error) {
+                        this.error = data.error;
                     } else if (data.message) {
                         this.error = data.message;
                     } else {
@@ -578,6 +752,129 @@ function nameGenerator() {
             } finally {
                 this.saving = false;
             }
+        },
+
+        async savePrompts() {
+            this.savingPrompts = true;
+            this.error = null;
+            this.successMessage = null;
+
+            try {
+                const response = await fetch('{{ route("settings.names.update-prompts") }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        generate_prompt: this.prompts.generate,
+                        search_prompt: this.prompts.search
+                    }),
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    this.successMessage = 'Prompts updated successfully!';
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                } else {
+                    this.error = data.error || 'Failed to update prompts';
+                }
+            } catch (err) {
+                console.error('Save prompts error:', err);
+                this.error = 'An error occurred while saving prompts';
+            } finally {
+                this.savingPrompts = false;
+            }
+        },
+
+        async resetPrompts() {
+            if (!confirm('Are you sure you want to reset prompts to their default values? This will overwrite your current customizations.')) {
+                return;
+            }
+
+            this.savingPrompts = true;
+            this.error = null;
+            this.successMessage = null;
+
+            try {
+                const response = await fetch('{{ route("settings.names.reset-prompts") }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json',
+                    },
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    this.prompts.generate = data.generate_prompt;
+                    this.prompts.search = data.search_prompt;
+                    this.successMessage = 'Prompts reset to defaults successfully!';
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                } else {
+                    this.error = data.error || 'Failed to reset prompts';
+                }
+            } catch (err) {
+                console.error('Reset prompts error:', err);
+                this.error = 'An error occurred while resetting prompts';
+            } finally {
+                this.savingPrompts = false;
+            }
+        },
+
+        // Helper functions for preview
+        getCountText() {
+            if (this.formData.count === 'auto') {
+                return this.formData.use_search 
+                    ? 'as many as you can find (aim for 50-100+)'
+                    : 'between 50 and 100';
+            }
+            return this.formData.use_search 
+                ? this.formData.count
+                : 'exactly ' + this.formData.count;
+        },
+
+        getCountryName() {
+            if (!this.formData.country_code) return 'select a country';
+            const select = document.getElementById('country_code');
+            const option = select.options[select.selectedIndex];
+            return option?.text.split(' (')[0] || this.formData.country_code;
+        },
+
+        getGenderText() {
+            if (!this.formData.gender) return 'select gender';
+            const genderMap = {
+                'male': 'male',
+                'female': 'female',
+                'unisex': 'unisex/gender-neutral'
+            };
+            return genderMap[this.formData.gender] || this.formData.gender;
+        },
+
+        getNameStyleText() {
+            const givenNameMap = {
+                'mixed': '60-70% single, 30-40% two-part',
+                'mostly_single': '90% single, 10% two-part',
+                'mostly_two': '20% single, 80% two-part',
+                'all_single': 'ALL single names',
+                'all_two': 'ALL two-part names'
+            };
+            const familyNameMap = {
+                'mixed': '70-80% single, 20-30% two-part',
+                'mostly_single': '95% single, 5% two-part',
+                'mostly_two': '30% single, 70% two-part',
+                'all_single': 'ALL single surnames',
+                'all_two': 'ALL two-part surnames'
+            };
+            
+            const givenStyle = givenNameMap[this.formData.given_name_style] || givenNameMap['mixed'];
+            const familyStyle = familyNameMap[this.formData.family_name_style] || familyNameMap['mixed'];
+            
+            return `<strong>Given:</strong> ${givenStyle}<br><strong>Surnames:</strong> ${familyStyle}`;
         }
     };
 }

@@ -186,6 +186,8 @@ Route::middleware('auth')->group(function () {
             Route::post('/generate', [SettingsController::class, 'generateNames'])->name('generate.store');
             Route::post('/check-duplicates', [SettingsController::class, 'checkDuplicates'])->name('check-duplicates');
             Route::post('/save-selected', [SettingsController::class, 'saveSelectedNames'])->name('save-selected');
+            Route::post('/update-prompts', [SettingsController::class, 'updateNamePrompts'])->name('update-prompts');
+            Route::post('/reset-prompts', [SettingsController::class, 'resetNamePrompts'])->name('reset-prompts');
             Route::get('/import', [SettingsController::class, 'showImportNames'])->name('import');
             Route::post('/import', [SettingsController::class, 'importNames'])->name('import.store');
             Route::get('/template', [SettingsController::class, 'exportNamesTemplate'])->name('template');
