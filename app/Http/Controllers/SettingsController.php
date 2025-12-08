@@ -74,7 +74,19 @@ class SettingsController extends Controller
      */
     public function dropdownData()
     {
-        return view('settings.dropdown-data');
+        // Get counts for each option type
+        $optionCounts = [];
+        foreach ($this->optionModels as $type => $modelClass) {
+            $optionCounts[$type] = $modelClass::count();
+        }
+        
+        // Get count for ranking providers (different model)
+        $optionCounts['ranking-providers'] = \App\Models\RankingProvider::count();
+        
+        // Get count for person names
+        $optionCounts['person-names'] = PersonName::count();
+        
+        return view('settings.dropdown-data', compact('optionCounts'));
     }
 
     /**
@@ -1582,5 +1594,13 @@ class SettingsController extends Controller
             'count' => $total,
             'by_gender' => $byGender,
         ]);
+    }
+
+    /**
+     * Show version history page
+     */
+    public function showVersion()
+    {
+        return view('settings.version');
     }
 }

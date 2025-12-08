@@ -26,7 +26,12 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     <a href="{{ route('settings.options.index', 'titles') }}" class="block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5 hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-md transition-all">
                         <div class="flex items-center justify-between mb-2">
-                            <h3 class="font-medium text-gray-900 dark:text-white">Titles</h3>
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-medium text-gray-900 dark:text-white">Titles</h3>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                    {{ $optionCounts['titles'] ?? 0 }}
+                                </span>
+                            </div>
                             <svg class="w-5 h-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                             </svg>
@@ -36,7 +41,12 @@
 
                     <a href="{{ route('settings.options.index', 'genders') }}" class="block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5 hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-md transition-all">
                         <div class="flex items-center justify-between mb-2">
-                            <h3 class="font-medium text-gray-900 dark:text-white">Genders</h3>
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-medium text-gray-900 dark:text-white">Genders</h3>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                    {{ $optionCounts['genders'] ?? 0 }}
+                                </span>
+                            </div>
                             <svg class="w-5 h-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                             </svg>
@@ -46,7 +56,12 @@
 
                     <a href="{{ route('settings.options.index', 'academic-ranks') }}" class="block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5 hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-md transition-all">
                         <div class="flex items-center justify-between mb-2">
-                            <h3 class="font-medium text-gray-900 dark:text-white">Academic Ranks</h3>
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-medium text-gray-900 dark:text-white">Academic Ranks</h3>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                    {{ $optionCounts['academic-ranks'] ?? 0 }}
+                                </span>
+                            </div>
                             <svg class="w-5 h-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                             </svg>
@@ -56,7 +71,12 @@
 
                     <a href="{{ route('settings.options.index', 'job-classifications') }}" class="block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5 hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-md transition-all">
                         <div class="flex items-center justify-between mb-2">
-                            <h3 class="font-medium text-gray-900 dark:text-white">Job Classifications</h3>
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-medium text-gray-900 dark:text-white">Job Classifications</h3>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                    {{ $optionCounts['job-classifications'] ?? 0 }}
+                                </span>
+                            </div>
                             <svg class="w-5 h-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                             </svg>
@@ -66,7 +86,12 @@
 
                     <a href="{{ route('settings.options.index', 'academic-statuses') }}" class="block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5 hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-md transition-all">
                         <div class="flex items-center justify-between mb-2">
-                            <h3 class="font-medium text-gray-900 dark:text-white">Academic Statuses</h3>
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-medium text-gray-900 dark:text-white">Academic Statuses</h3>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                    {{ $optionCounts['academic-statuses'] ?? 0 }}
+                                </span>
+                            </div>
                             <svg class="w-5 h-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                             </svg>
@@ -76,7 +101,12 @@
 
                     <a href="{{ route('settings.options.index', 'social-engagement-options') }}" class="block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5 hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-md transition-all">
                         <div class="flex items-center justify-between mb-2">
-                            <h3 class="font-medium text-gray-900 dark:text-white">Social Engagement</h3>
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-medium text-gray-900 dark:text-white">Social Engagement</h3>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                    {{ $optionCounts['social-engagement-options'] ?? 0 }}
+                                </span>
+                            </div>
                             <svg class="w-5 h-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                             </svg>
@@ -92,7 +122,12 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     <a href="{{ route('settings.options.index', 'regions') }}" class="block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5 hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-md transition-all">
                         <div class="flex items-center justify-between mb-2">
-                            <h3 class="font-medium text-gray-900 dark:text-white">Regions</h3>
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-medium text-gray-900 dark:text-white">Regions</h3>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                    {{ $optionCounts['regions'] ?? 0 }}
+                                </span>
+                            </div>
                             <svg class="w-5 h-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                             </svg>
@@ -102,7 +137,12 @@
 
                     <a href="{{ route('settings.options.index', 'countries') }}" class="block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5 hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-md transition-all">
                         <div class="flex items-center justify-between mb-2">
-                            <h3 class="font-medium text-gray-900 dark:text-white">Countries</h3>
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-medium text-gray-900 dark:text-white">Countries</h3>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                    {{ $optionCounts['countries'] ?? 0 }}
+                                </span>
+                            </div>
                             <svg class="w-5 h-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                             </svg>
@@ -118,7 +158,12 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     <a href="{{ route('settings.options.index', 'subject-categories') }}" class="block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5 hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-md transition-all">
                         <div class="flex items-center justify-between mb-2">
-                            <h3 class="font-medium text-gray-900 dark:text-white">Subject Categories</h3>
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-medium text-gray-900 dark:text-white">Subject Categories</h3>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                    {{ $optionCounts['subject-categories'] ?? 0 }}
+                                </span>
+                            </div>
                             <svg class="w-5 h-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                             </svg>
@@ -128,7 +173,12 @@
 
                     <a href="{{ route('settings.options.index', 'subjects') }}" class="block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5 hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-md transition-all">
                         <div class="flex items-center justify-between mb-2">
-                            <h3 class="font-medium text-gray-900 dark:text-white">Specific Subjects</h3>
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-medium text-gray-900 dark:text-white">Specific Subjects</h3>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                    {{ $optionCounts['subjects'] ?? 0 }}
+                                </span>
+                            </div>
                             <svg class="w-5 h-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                             </svg>
@@ -138,7 +188,12 @@
 
                     <a href="{{ route('settings.options.index', 'subject-sub-specializations') }}" class="block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5 hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-md transition-all">
                         <div class="flex items-center justify-between mb-2">
-                            <h3 class="font-medium text-gray-900 dark:text-white">Sub-Specializations</h3>
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-medium text-gray-900 dark:text-white">Sub-Specializations</h3>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                    {{ $optionCounts['subject-sub-specializations'] ?? 0 }}
+                                </span>
+                            </div>
                             <svg class="w-5 h-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                             </svg>
@@ -154,7 +209,12 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     <a href="{{ route('settings.options.index', 'university-types') }}" class="block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5 hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-md transition-all">
                         <div class="flex items-center justify-between mb-2">
-                            <h3 class="font-medium text-gray-900 dark:text-white">University Types</h3>
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-medium text-gray-900 dark:text-white">University Types</h3>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                    {{ $optionCounts['university-types'] ?? 0 }}
+                                </span>
+                            </div>
                             <svg class="w-5 h-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                             </svg>
@@ -164,7 +224,12 @@
 
                     <a href="{{ route('settings.options.index', 'university-statuses') }}" class="block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5 hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-md transition-all">
                         <div class="flex items-center justify-between mb-2">
-                            <h3 class="font-medium text-gray-900 dark:text-white">University Statuses</h3>
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-medium text-gray-900 dark:text-white">University Statuses</h3>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                    {{ $optionCounts['university-statuses'] ?? 0 }}
+                                </span>
+                            </div>
                             <svg class="w-5 h-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                             </svg>
@@ -174,7 +239,12 @@
 
                     <a href="{{ route('settings.options.index', 'university-data-sources') }}" class="block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5 hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-md transition-all">
                         <div class="flex items-center justify-between mb-2">
-                            <h3 class="font-medium text-gray-900 dark:text-white">Data Sources</h3>
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-medium text-gray-900 dark:text-white">Data Sources</h3>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                    {{ $optionCounts['university-data-sources'] ?? 0 }}
+                                </span>
+                            </div>
                             <svg class="w-5 h-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                             </svg>
@@ -184,7 +254,12 @@
 
                     <a href="{{ route('settings.options.index', 'research-output-levels') }}" class="block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5 hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-md transition-all">
                         <div class="flex items-center justify-between mb-2">
-                            <h3 class="font-medium text-gray-900 dark:text-white">Research Output Levels</h3>
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-medium text-gray-900 dark:text-white">Research Output Levels</h3>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                    {{ $optionCounts['research-output-levels'] ?? 0 }}
+                                </span>
+                            </div>
                             <svg class="w-5 h-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                             </svg>
@@ -194,7 +269,12 @@
 
                     <a href="{{ route('settings.ranking-providers.index') }}" class="block bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-lg border border-blue-200 dark:border-blue-800 p-5 hover:border-blue-400 dark:hover:border-blue-600 hover:shadow-md transition-all">
                         <div class="flex items-center justify-between mb-2">
-                            <h3 class="font-medium text-gray-900 dark:text-white">Ranking Providers</h3>
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-medium text-gray-900 dark:text-white">Ranking Providers</h3>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                    {{ $optionCounts['ranking-providers'] ?? 0 }}
+                                </span>
+                            </div>
                             <svg class="w-5 h-5 text-blue-500 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"></path>
                             </svg>
@@ -210,7 +290,12 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     <a href="{{ route('settings.names.index') }}" class="block bg-gradient-to-br from-purple-50 to-blue-50 dark:from-purple-900/20 dark:to-blue-900/20 rounded-lg border border-purple-200 dark:border-purple-800 p-5 hover:border-purple-400 dark:hover:border-purple-600 hover:shadow-md transition-all">
                         <div class="flex items-center justify-between mb-2">
-                            <h3 class="font-medium text-gray-900 dark:text-white">Person Names</h3>
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-medium text-gray-900 dark:text-white">Person Names</h3>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200">
+                                    {{ $optionCounts['person-names'] ?? 0 }}
+                                </span>
+                            </div>
                             <svg class="w-5 h-5 text-purple-500 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
                             </svg>
@@ -232,7 +317,12 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     <a href="{{ route('settings.options.index', 'consent-statuses') }}" class="block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5 hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-md transition-all">
                         <div class="flex items-center justify-between mb-2">
-                            <h3 class="font-medium text-gray-900 dark:text-white">Consent Statuses</h3>
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-medium text-gray-900 dark:text-white">Consent Statuses</h3>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                    {{ $optionCounts['consent-statuses'] ?? 0 }}
+                                </span>
+                            </div>
                             <svg class="w-5 h-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                             </svg>
@@ -242,7 +332,12 @@
 
                     <a href="{{ route('settings.options.index', 'email-statuses') }}" class="block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5 hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-md transition-all">
                         <div class="flex items-center justify-between mb-2">
-                            <h3 class="font-medium text-gray-900 dark:text-white">Email Statuses</h3>
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-medium text-gray-900 dark:text-white">Email Statuses</h3>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                    {{ $optionCounts['email-statuses'] ?? 0 }}
+                                </span>
+                            </div>
                             <svg class="w-5 h-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                             </svg>
@@ -252,7 +347,12 @@
 
                     <a href="{{ route('settings.options.index', 'languages') }}" class="block bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-5 hover:border-blue-300 dark:hover:border-blue-600 hover:shadow-md transition-all">
                         <div class="flex items-center justify-between mb-2">
-                            <h3 class="font-medium text-gray-900 dark:text-white">Languages</h3>
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-medium text-gray-900 dark:text-white">Languages</h3>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                    {{ $optionCounts['languages'] ?? 0 }}
+                                </span>
+                            </div>
                             <svg class="w-5 h-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                             </svg>
