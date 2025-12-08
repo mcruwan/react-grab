@@ -302,11 +302,19 @@ class SettingsController extends Controller
     }
 
     /**
+     * Get the backup storage path (uses persistent volume if configured)
+     */
+    private function getBackupPath()
+    {
+        return config('filesystems.disks.backups.root');
+    }
+
+    /**
      * Show database backup management page
      */
     public function showBackupPage()
     {
-        $backupPath = storage_path('app/backups');
+        $backupPath = $this->getBackupPath();
         $backups = [];
 
         if (file_exists($backupPath)) {
@@ -343,14 +351,14 @@ class SettingsController extends Controller
     {
         try {
             // Ensure backup directory exists
-            $backupDir = storage_path('app/backups');
+            $backupDir = $this->getBackupPath();
             if (!file_exists($backupDir)) {
                 mkdir($backupDir, 0755, true);
             }
 
             $timestamp = date('Y-m-d_H-i-s');
             $filename = "database_backup_{$timestamp}.sql";
-            $backupPath = storage_path('app/backups/' . $filename);
+            $backupPath = $backupDir . '/' . $filename;
 
             // Get database configuration
             $dbConfig = config('database.connections.' . config('database.default'));
@@ -411,7 +419,7 @@ class SettingsController extends Controller
     {
         // Sanitize filename to prevent path traversal
         $filename = basename($filename);
-        $filePath = storage_path('app/backups/' . $filename);
+        $filePath = $this->getBackupPath() . '/' . $filename;
 
         if (!file_exists($filePath)) {
             return redirect()
@@ -429,7 +437,7 @@ class SettingsController extends Controller
     {
         // Sanitize filename to prevent path traversal
         $filename = basename($filename);
-        $filePath = storage_path('app/backups/' . $filename);
+        $filePath = $this->getBackupPath() . '/' . $filename;
 
         if (file_exists($filePath)) {
             unlink($filePath);

@@ -466,7 +466,7 @@ return [
      * Updated to match exact QS Academic Survey options
      */
     'job_classifications' => [
-        // QS Survey Primary Options
+        // QS Survey Options (15 total)
         'president_vice_chancellor' => 'President / Vice-Chancellor',
         'vice_president_deputy_vc' => 'Vice-President / Deputy Vice-Chancellor',
         'senior_administrator' => 'Senior Administrator',
@@ -481,17 +481,6 @@ return [
         'teaching_assistant' => 'Teaching Assistant',
         'admissions_officer' => 'Admissions Officer',
         'librarian_library_assistant' => 'Librarian / Library Assistant',
-        // Additional internal options (not in QS survey)
-        'associate_professor' => 'Associate Professor',
-        'professor' => 'Professor',
-        'full_professor' => 'Full Professor',
-        'research_fellow' => 'Research Fellow',
-        'research_associate' => 'Research Associate',
-        'postdoctoral_researcher' => 'Postdoctoral Researcher',
-        'visiting_professor' => 'Visiting Professor',
-        'emeritus_professor' => 'Emeritus Professor',
-        'adjunct_professor' => 'Adjunct Professor',
-        'instructor' => 'Instructor',
         'other' => 'Other',
     ],
 

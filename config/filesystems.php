@@ -60,6 +60,13 @@ return [
             'report' => false,
         ],
 
+        'backups' => [
+            'driver' => 'local',
+            'root' => env('BACKUP_STORAGE_PATH', storage_path('app/backups')),
+            'throw' => false,
+            'report' => false,
+        ],
+
     ],
 
     /*

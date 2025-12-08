@@ -366,16 +366,43 @@ Add to crontab if using Laravel scheduler:
 ## Backup Strategy
 
 ### Database Backup
-```bash
-# Create daily backup script
-php artisan backup:run
-```
+The application includes a built-in database backup feature accessible at `/settings/database-backup`.
+
+**Important for Coolify Deployments:**
+To preserve backups across deployments, you need to configure a persistent volume:
+
+1. **In Coolify:**
+   - Go to your application settings
+   - Navigate to "Volumes" or "Persistent Storage"
+   - Add a new volume:
+     - **Host Path:** `/data/your-app-name/backups` (or your preferred path)
+     - **Container Path:** `/app/storage/backups` (or match your BACKUP_STORAGE_PATH)
+
+2. **In your `.env` file:**
+   ```env
+   # Set this to the persistent volume path inside the container
+   BACKUP_STORAGE_PATH=/app/storage/backups
+   ```
+   
+   Or if using a different mount point:
+   ```env
+   BACKUP_STORAGE_PATH=/data/backups
+   ```
+
+3. **Verify the path exists:**
+   After deployment, ensure the directory exists and has proper permissions:
+   ```bash
+   mkdir -p /app/storage/backups
+   chmod -R 775 /app/storage/backups
+   ```
+
+**Note:** If `BACKUP_STORAGE_PATH` is not set, backups will default to `storage/app/backups` which will be lost on redeployment.
 
 ### File Backup
 Important directories to backup:
 - `/storage/app` (uploaded files)
 - `.env` file
-- Database dumps
+- Database dumps (now configurable via `BACKUP_STORAGE_PATH`)
 
 ---
 
