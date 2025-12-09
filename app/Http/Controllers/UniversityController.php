@@ -336,23 +336,42 @@ class UniversityController extends Controller
      */
     public function search(Request $request)
     {
-        $search = $request->get('q', '');
-        
-        $universities = University::where('name', 'like', "%{$search}%")
-            ->orWhere('city', 'like', "%{$search}%")
-            ->orderBy('qs_world_ranking', 'asc')
-            ->limit(20)
-            ->get()
-            ->map(function($university) {
-                return [
-                    'id' => $university->id,
-                    'name' => $university->name,
-                    'display_name' => $university->display_name,
-                    'country' => $university->country,
-                ];
-            });
+        try {
+            $search = $request->get('q', '');
+            
+            if (empty($search)) {
+                return response()->json([]);
+            }
+            
+            $universities = University::select(['id', 'name', 'city', 'country', 'type', 'qs_world_ranking'])
+                ->where('name', 'like', "%{$search}%")
+                ->orWhere('city', 'like', "%{$search}%")
+                ->orderByRaw('CASE WHEN qs_world_ranking IS NULL THEN 1 ELSE 0 END')
+                ->orderBy('qs_world_ranking', 'asc')
+                ->limit(20)
+                ->get()
+                ->map(function($university) {
+                    return [
+                        'id' => (int) $university->id,
+                        'name' => (string) ($university->name ?? ''),
+                        'city' => (string) ($university->city ?? ''),
+                        'country' => (string) ($university->country ?? ''),
+                        'type' => (string) ($university->type ?? ''),
+                    ];
+                });
 
-        return response()->json($universities);
+            return response()->json($universities->values());
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('University search error', [
+                'search' => $request->get('q', ''),
+                'error' => $e->getMessage(),
+                'line' => $e->getLine(),
+                'file' => $e->getFile(),
+            ]);
+            
+            // Return empty array instead of error to not break the page
+            return response()->json([]);
+        }
     }
 
     /**

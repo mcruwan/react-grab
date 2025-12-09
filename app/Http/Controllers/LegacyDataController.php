@@ -298,17 +298,21 @@ class LegacyDataController extends Controller
                     }
 
                     // Create QS Survey Participation record (showing they participated in 2026 survey)
-                    QsSurveyParticipation::create([
-                        'qs_survey_id' => $lastYearSurvey->id,
-                        'participant_type' => Academic::class,
-                        'participant_id' => $academic->id,
-                        'academic_email_id' => $academicEmail?->id,
-                        'status' => 'completed',
-                        'current_page' => 10,
-                        'notes' => 'Legacy data imported from 2026 survey',
-                        'started_at' => now()->subYear(),
-                        'completed_at' => now()->subYear(),
-                    ]);
+                    QsSurveyParticipation::firstOrCreate(
+                        [
+                            'qs_survey_id' => $lastYearSurvey->id,
+                            'participant_type' => Academic::class,
+                            'participant_id' => $academic->id,
+                        ],
+                        [
+                            'academic_email_id' => $academicEmail?->id,
+                            'status' => 'completed',
+                            'current_page' => 10,
+                            'notes' => 'Legacy data imported from 2026 survey',
+                            'started_at' => now()->subYear(),
+                            'completed_at' => now()->subYear(),
+                        ]
+                    );
 
                     // Update legacy record
                     $record->update([
@@ -346,6 +350,72 @@ class LegacyDataController extends Controller
             DB::rollBack();
             Log::error("Error during import process", ['error' => $e->getMessage()]);
             return redirect()->back()->with('error', 'Import failed: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Show the form for editing a legacy record.
+     */
+    public function edit($id)
+    {
+        try {
+            $record = LegacySurveyData::findOrFail($id);
+            return response()->json($record);
+        } catch (\Exception $e) {
+            Log::error("Error fetching legacy record for edit", ['id' => $id, 'error' => $e->getMessage()]);
+            return response()->json(['error' => 'Record not found'], 404);
+        }
+    }
+
+    /**
+     * Update a legacy record.
+     */
+    public function update(Request $request, $id)
+    {
+        try {
+            $record = LegacySurveyData::findOrFail($id);
+
+            $validated = $request->validate([
+                'email' => 'nullable|email',
+                'given_name' => 'nullable|string|max:255',
+                'family_name' => 'nullable|string|max:255',
+                'gender' => 'nullable|string|max:255',
+                'title' => 'nullable|string|max:255',
+                'job_title' => 'nullable|string|max:255',
+                'job_classification' => 'nullable|string|max:255',
+                'department' => 'nullable|string|max:255',
+                'university_name' => 'nullable|string|max:255',
+                'country' => 'nullable|string|max:255',
+                'years_in_academia' => 'nullable|integer|min:0',
+                'broad_subject_categories' => 'nullable|string',
+                'specific_subject_1' => 'nullable|string|max:255',
+                'specific_subject_2' => 'nullable|string|max:255',
+                'specialized_in' => 'nullable|string',
+                'regional_knowledge' => 'nullable|string|max:255',
+                'research' => 'nullable',
+                'teaching' => 'nullable',
+                'administration' => 'nullable',
+                'other' => 'nullable',
+                'social_engagement' => 'nullable|string|max:255',
+                'influenced_decision' => 'nullable|string',
+                'signup_facility_other' => 'nullable|string|max:255',
+                'url' => 'nullable|string|max:255',
+            ]);
+
+            // Convert boolean fields
+            $validated['research'] = $request->input('research') === '' ? null : ($request->input('research') === '1');
+            $validated['teaching'] = $request->input('teaching') === '' ? null : ($request->input('teaching') === '1');
+            $validated['administration'] = $request->input('administration') === '' ? null : ($request->input('administration') === '1');
+            $validated['other'] = $request->input('other') === '' ? null : ($request->input('other') === '1');
+
+            $record->update($validated);
+
+            return redirect()->route('settings.legacy-data.index')
+                ->with('success', 'Legacy record updated successfully.');
+
+        } catch (\Exception $e) {
+            Log::error("Error updating legacy record", ['id' => $id, 'error' => $e->getMessage()]);
+            return redirect()->back()->with('error', 'Error updating record: ' . $e->getMessage());
         }
     }
 

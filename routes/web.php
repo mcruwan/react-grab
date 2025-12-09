@@ -86,6 +86,8 @@ Route::middleware('auth')->group(function () {
     Route::get('academics-duplicates', [AcademicController::class, 'findDuplicates'])->name('academics.duplicates');
     Route::post('academics/generate-ai', [AcademicController::class, 'generateWithAi'])->name('academics.generate-ai');
     Route::delete('academics/{academic}/discard-ai', [AcademicController::class, 'discardAiGenerated'])->name('academics.discard-ai');
+    Route::get('academics/{academic}/analyze-profile', [AcademicController::class, 'analyzeProfile'])->name('academics.analyze-profile');
+    Route::post('academics/{academic}/complete-with-ai', [AcademicController::class, 'completeWithAi'])->name('academics.complete-with-ai');
     
     // QS Surveys Management
     Route::prefix('qs-surveys')->name('qs-surveys.')->group(function () {
@@ -230,6 +232,8 @@ Route::middleware('auth')->group(function () {
             Route::post('/upload', [\App\Http\Controllers\LegacyDataController::class, 'processUpload'])->name('process-upload');
             Route::post('/preview', [\App\Http\Controllers\LegacyDataController::class, 'preview'])->name('preview');
             Route::post('/import', [\App\Http\Controllers\LegacyDataController::class, 'import'])->name('import');
+            Route::get('/{id}/edit', [\App\Http\Controllers\LegacyDataController::class, 'edit'])->name('edit');
+            Route::put('/{id}', [\App\Http\Controllers\LegacyDataController::class, 'update'])->name('update');
             Route::delete('/{id}', [\App\Http\Controllers\LegacyDataController::class, 'destroy'])->name('destroy');
             Route::post('/bulk-destroy', [\App\Http\Controllers\LegacyDataController::class, 'bulkDestroy'])->name('bulk-destroy');
             Route::get('/template', [\App\Http\Controllers\LegacyDataController::class, 'downloadTemplate'])->name('template');

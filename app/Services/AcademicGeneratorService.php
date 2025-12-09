@@ -118,6 +118,493 @@ class AcademicGeneratorService
     }
 
     /**
+     * Analyze profile completeness and identify missing fields.
+     * 
+     * @param \App\Models\Academic $academic The academic to analyze
+     * @return array Analysis results with existing, missing, and all_fields
+     */
+    public function analyzeProfileCompleteness($academic): array
+    {
+        // Define all fillable fields by category
+        $fieldCategories = [
+            'Personal Information' => [
+                'title' => 'Title',
+                'gender' => 'Gender',
+                'country' => 'Country',
+                'phone_number' => 'Phone Number',
+                'preferred_language' => 'Preferred Language',
+            ],
+            'Professional Information' => [
+                'department' => 'Department',
+                'job_title' => 'Job Title',
+                'job_classification' => 'Job Classification',
+                'academic_rank' => 'Academic Rank',
+                'years_in_academia' => 'Years in Academia',
+            ],
+            'Regional Expertise' => [
+                'expertise_region' => 'Region of Higher Education Expertise',
+                'regional_knowledge_main' => 'Regional Knowledge (Main)',
+                'regional_knowledge_sub' => 'Regional Knowledge (Sub)',
+                'state_province' => 'State/Province',
+            ],
+            'Subject Expertise' => [
+                'broad_subject_categories' => 'Broad Subject Categories',
+                'specific_subject_1' => 'Specific Subject 1',
+                'specific_subject_2' => 'Specific Subject 2',
+                'subject_sub_specializations' => 'Subject Sub-Specializations',
+                'specialized_in' => 'Specialized In',
+            ],
+            'Research & Teaching' => [
+                'research' => 'Research',
+                'teaching' => 'Teaching',
+                'administration' => 'Administration',
+                'other' => 'Other Activities',
+                'publications_count' => 'Publications Count',
+                'h_index' => 'H-Index',
+            ],
+            'Academic Identity' => [
+                'orcid_id' => 'ORCID iD',
+                'website_url' => 'Website URL',
+                'linkedin_url' => 'LinkedIn URL',
+            ],
+            'Additional Information' => [
+                'influenced_decision' => 'Influenced Decision',
+                'social_engagement' => 'Social Engagement',
+            ],
+        ];
+
+        $existing = [];
+        $missing = [];
+        $allFields = [];
+
+        foreach ($fieldCategories as $category => $fields) {
+            $allFields[$category] = [];
+            $existing[$category] = [];
+            $missing[$category] = [];
+
+            foreach ($fields as $fieldKey => $fieldLabel) {
+                $allFields[$category][$fieldKey] = $fieldLabel;
+                
+                // Check if field has value
+                $value = $academic->$fieldKey;
+                $hasValue = $this->fieldHasValue($value, $fieldKey);
+
+                if ($hasValue) {
+                    try {
+                        $formattedValue = $this->formatFieldValue($value, $fieldKey);
+                    } catch (\Exception $e) {
+                        Log::warning('Error formatting field value', [
+                            'field' => $fieldKey,
+                            'value_type' => gettype($value),
+                            'error' => $e->getMessage(),
+                        ]);
+                        $formattedValue = '[Unable to display]';
+                    }
+                    
+                    $existing[$category][$fieldKey] = [
+                        'label' => $fieldLabel,
+                        'value' => $formattedValue,
+                    ];
+                } else {
+                    $missing[$category][$fieldKey] = $fieldLabel;
+                }
+            }
+
+            // Remove empty categories
+            if (empty($existing[$category])) {
+                unset($existing[$category]);
+            }
+            if (empty($missing[$category])) {
+                unset($missing[$category]);
+            }
+        }
+
+        return [
+            'existing' => $existing,
+            'missing' => $missing,
+            'all_fields' => $allFields,
+            'academic_name' => $academic->full_name,
+            'university_name' => optional($academic->university)->name ?? 'No university assigned',
+            'country' => $academic->country,
+        ];
+    }
+
+    /**
+     * Complete an existing academic profile by generating missing/selected fields.
+     * 
+     * @param \App\Models\Academic $academic The academic to complete
+     * @param array $fieldsToGenerate Array of field names to generate
+     * @param string|null $specificModel Specific AI model to use
+     * @return array Generated field values
+     */
+    public function completeProfile($academic, array $fieldsToGenerate, ?string $specificModel = null): array
+    {
+        // Check if API key is configured first
+        $apiKey = AppSetting::getValue('openrouter_api_key');
+        
+        if (!$apiKey) {
+            throw new \Exception('OpenRouter API key not configured. Please go to Settings → API Settings and add your OpenRouter API key.');
+        }
+
+        // Use specific model if provided and valid, otherwise auto-select
+        $enabledModelIds = AppSetting::getEnabledModelIds();
+        
+        if ($specificModel && in_array($specificModel, $enabledModelIds)) {
+            $modelId = $specificModel;
+            Log::info('AI Profile Completion - Using user-selected model', [
+                'selected_model' => $modelId,
+            ]);
+        } else {
+            $modelId = $this->selectValidModel($enabledModelIds);
+            
+            Log::info('AI Profile Completion - Auto-selected model', [
+                'enabled_model_ids' => $enabledModelIds,
+                'selected_model' => $modelId,
+                'user_requested' => $specificModel,
+            ]);
+        }
+        
+        if (!$modelId) {
+            throw new \Exception('No valid AI models enabled. Please go to Settings → API Settings and enable a model.');
+        }
+
+        // Build context-aware prompt
+        $prompt = $this->buildCompletionPrompt($academic, $fieldsToGenerate);
+        
+        // Store for later retrieval
+        $this->lastPrompt = $prompt;
+        $this->lastModelId = $modelId;
+
+        // Call OpenRouter API
+        $response = $this->callOpenRouter($apiKey, $modelId, $prompt);
+
+        // Parse and validate the response
+        $data = $this->parseCompletionResponse($response, $fieldsToGenerate);
+
+        return $data;
+    }
+
+    /**
+     * Check if a field has a meaningful value.
+     */
+    protected function fieldHasValue($value, string $fieldKey): bool
+    {
+        if (is_null($value)) {
+            return false;
+        }
+
+        if (is_string($value) && trim($value) === '') {
+            return false;
+        }
+
+        if (is_array($value) && empty($value)) {
+            return false;
+        }
+
+        // Special handling for boolean fields
+        if (in_array($fieldKey, ['research', 'teaching', 'administration', 'other'])) {
+            return true; // Boolean fields always have a value (true/false)
+        }
+
+        // Special handling for numeric fields - 0 is still a value
+        if (in_array($fieldKey, ['years_in_academia', 'publications_count', 'h_index'])) {
+            return is_numeric($value);
+        }
+
+        // For objects, check if they're not empty
+        if (is_object($value)) {
+            return !empty((array) $value);
+        }
+
+        return true;
+    }
+
+    /**
+     * Format field value for display.
+     */
+    protected function formatFieldValue($value, string $fieldKey): string
+    {
+        if (is_null($value)) {
+            return '';
+        }
+
+        if (is_bool($value)) {
+            return $value ? 'Yes' : 'No';
+        }
+
+        // Handle arrays (including nested arrays/objects)
+        if (is_array($value)) {
+            // Flatten nested arrays recursively
+            $flatValues = [];
+            array_walk_recursive($value, function($item) use (&$flatValues) {
+                if (!is_array($item) && !is_object($item)) {
+                    $flatValues[] = $item;
+                }
+            });
+            return implode(', ', array_filter($flatValues));
+        }
+
+        // Handle objects
+        if (is_object($value)) {
+            if (method_exists($value, '__toString')) {
+                return (string) $value;
+            }
+            return json_encode($value) ?: '';
+        }
+
+        // Try to get human-readable label from options
+        $options = academic_options();
+        
+        // Map field keys to their option keys
+        $optionMap = [
+            'title' => 'titles',
+            'gender' => 'genders',
+            'country' => 'countries',
+            'expertise_region' => 'countries',
+            'job_classification' => 'job_classifications',
+            'academic_rank' => 'academic_ranks',
+            'regional_knowledge_main' => 'regional_knowledge_main',
+            'social_engagement' => 'social_engagement',
+        ];
+
+        // Convert value to string before using as array key
+        $stringValue = (string) $value;
+        
+        if (isset($optionMap[$fieldKey]) && isset($options[$optionMap[$fieldKey]][$stringValue])) {
+            return $options[$optionMap[$fieldKey]][$stringValue];
+        }
+
+        return $stringValue;
+    }
+
+    /**
+     * Build a context-aware prompt for profile completion.
+     */
+    protected function buildCompletionPrompt($academic, array $fieldsToGenerate): string
+    {
+        $options = academic_options();
+        
+        // Get existing data
+        $existingData = [
+            'Name' => $academic->full_name,
+            'Given Name' => $academic->given_name,
+            'Family Name' => $academic->family_name,
+            'University' => optional($academic->university)->name ?? 'Not specified',
+            'Country' => $academic->country ?? 'Not specified',
+            'Title' => $academic->title ? $this->formatFieldValue($academic->title, 'title') : 'Not specified',
+            'Gender' => $academic->gender ? $this->formatFieldValue($academic->gender, 'gender') : 'Not specified',
+            'Department' => $academic->department ?? 'Not specified',
+            'Job Title' => $academic->job_title ?? 'Not specified',
+            'Job Classification' => $academic->job_classification ? $this->formatFieldValue($academic->job_classification, 'job_classification') : 'Not specified',
+            'Years in Academia' => $academic->years_in_academia ?? 'Not specified',
+        ];
+
+        // Add detailed university context if university is attached
+        $universityContext = '';
+        if ($academic->university && $academic->university_id) {
+            $university = $academic->university;
+            
+            // Helper function to convert arrays/JSON to string
+            $arrayToString = function($value, $default = 'Not specified') {
+                if (is_null($value) || $value === '') return $default;
+                if (is_array($value)) return implode(', ', $value);
+                if (is_string($value)) {
+                    if (str_starts_with(trim($value), '[') || str_starts_with(trim($value), '{')) {
+                        $decoded = json_decode($value, true);
+                        if (is_array($decoded)) return implode(', ', $decoded);
+                    }
+                    return $value;
+                }
+                return (string) $value;
+            };
+            
+            $universityContext = "\n\n## UNIVERSITY CONTEXT (IMPORTANT FOR GENERATING RELEVANT FIELDS)\n\n";
+            $universityContext .= "- **University Name**: {$university->name}\n";
+            $universityContext .= "- **City**: " . ($university->city ?? 'Not specified') . "\n";
+            $universityContext .= "- **Country**: " . ($university->country ?? $academic->country ?? 'Not specified') . "\n";
+            $universityContext .= "- **QS World Ranking**: " . ($university->qs_world_ranking ?? 'Unranked') . "\n";
+            $universityContext .= "- **Academic Reputation Score**: " . ($university->academic_reputation_score ?? 'N/A') . "\n";
+            $universityContext .= "- **Research Output Level**: " . ($university->research_output ?? 'Not specified') . "\n";
+            $universityContext .= "- **Total Faculty**: " . ($university->total_faculty ?? 'Not specified') . "\n";
+            $universityContext .= "- **Subject Strengths**: " . $arrayToString($university->subject_strengths, 'Not specified') . "\n";
+            $universityContext .= "\nWhen generating subjects, specializations, or research focus, align them with this university's context and strengths.\n";
+        }
+
+        // Build existing data string
+        $existingDataStr = '';
+        foreach ($existingData as $label => $value) {
+            $existingDataStr .= "- **{$label}**: {$value}\n";
+        }
+
+        // Build fields to generate list
+        $fieldsToGenerateStr = implode(', ', $fieldsToGenerate);
+
+        // Get valid options as JSON
+        $jobClassificationsJson = json_encode(array_keys($options['job_classifications'] ?? []));
+        $broadSubjectsJson = json_encode(array_keys($options['broad_subject_categories'] ?? []));
+        $specificSubjectsByCategoryJson = json_encode($options['specific_subjects_by_category'] ?? []);
+        $subSpecializationsJson = json_encode($options['subject_sub_specializations'] ?? []);
+        $gendersJson = json_encode(array_keys($options['genders'] ?? []));
+        $titlesJson = json_encode(array_keys($options['titles'] ?? []));
+        $socialEngagementJson = json_encode(array_keys($options['social_engagement'] ?? []));
+        $regionalKnowledgeMainJson = json_encode(array_keys($options['regional_knowledge_main'] ?? []));
+        $regionalKnowledgeSubJson = json_encode($options['regional_knowledge_sub'] ?? []);
+        $academicRanksJson = json_encode(array_keys($options['academic_ranks'] ?? []));
+
+        $countryCode = $academic->country ?? 'SG';
+
+        $prompt = <<<PROMPT
+You are completing a partially filled academic profile. The profile already has some information, and you need to generate ONLY the missing/requested fields.
+
+## EXISTING PROFILE DATA (USE AS CONSTRAINTS)
+
+{$existingDataStr}{$universityContext}
+
+## FIELDS TO GENERATE
+
+Generate ONLY these fields: {$fieldsToGenerateStr}
+
+## IMPORTANT CONSTRAINTS
+
+1. The generated fields MUST be consistent with the existing profile data
+2. If university is specified, align the generated fields with that university's context, ranking, and subject strengths
+3. For subjects/specializations: Match the university's subject strengths and research focus areas
+4. For research metrics: Align with university's ranking (higher-ranked universities = higher metrics)
+5. If department/job title exists, ensure subjects and specializations match
+6. For country/expertise_region: Use UPPERCASE 2-letter ISO codes only (e.g., PK=Pakistan, US=USA, GB=UK, SG=Singapore, IN=India, CN=China, etc.)
+7. If generating country, use the existing country code "{$countryCode}" unless there's a strong reason to change it
+8. Use the same country code for expertise_region if generating that field
+9. Maintain consistency in seniority level based on existing years_in_academia or job_classification
+
+## VALID OPTIONS (USE ONLY THESE EXACT VALUES)
+
+**job_classifications**: {$jobClassificationsJson}
+
+**broad_subject_categories**: {$broadSubjectsJson}
+
+**specific_subjects_by_category**: {$specificSubjectsByCategoryJson}
+
+**subject_sub_specializations**: {$subSpecializationsJson}
+
+**genders**: {$gendersJson}
+
+**titles**: {$titlesJson}
+
+**academic_ranks**: {$academicRanksJson}
+
+**regional_knowledge_main**: {$regionalKnowledgeMainJson}
+
+**regional_knowledge_sub** (hierarchical, depends on main region): {$regionalKnowledgeSubJson}
+
+**social_engagement**: {$socialEngagementJson}
+
+## OUTPUT FORMAT
+
+Return ONLY a valid JSON object containing ONLY the requested fields (no markdown, no explanation).
+
+Example if generating title, gender, and years_in_academia:
+{
+  "title": "dr",
+  "gender": "male",
+  "years_in_academia": 15
+}
+
+CRITICAL RULES:
+- Only include the fields that were requested in the "FIELDS TO GENERATE" list above
+- Use exact lowercase keys from the valid options lists
+- For "country" field: Use UPPERCASE 2-letter ISO codes ONLY (e.g., "PK" not "Pakistan", "US" not "USA", "GB" not "United Kingdom")
+- For "expertise_region" field: Use UPPERCASE 2-letter ISO codes ONLY (same as country)
+- NEVER use full country names in these fields - ONLY 2-letter codes!
+- For broad_subject_categories, return an array like ["engineering_technology"]
+- For subject_sub_specializations, return an object like {{"subject_key": ["spec1", "spec2"]}}
+- For regional_knowledge_main, use ONLY these values: "all_regions", "americas", "asia_australia_new_zealand", or "europe_middle_east_africa" (NOT country names!)
+- For academic_rank, use ONLY values from the academic_ranks list (NOT job classifications!)
+- For state_province, ONLY generate if expertise_region/country is "US" or "CN" (leave empty otherwise)
+- For boolean fields (research, teaching, administration, other), use true/false
+- For numeric fields (years_in_academia, publications_count, h_index), use numbers not strings
+
+Generate the requested fields now:
+PROMPT;
+
+        return $prompt;
+    }
+
+    /**
+     * Parse completion response and validate fields.
+     */
+    protected function parseCompletionResponse(string $response, array $requestedFields): array
+    {
+        // Clean up the response - remove markdown code blocks if present
+        $cleaned = $response;
+        $cleaned = preg_replace('/^```json\s*/i', '', $cleaned);
+        $cleaned = preg_replace('/^```\s*/i', '', $cleaned);
+        $cleaned = preg_replace('/\s*```$/i', '', $cleaned);
+        $cleaned = trim($cleaned);
+
+        // Try to parse JSON
+        $data = json_decode($cleaned, true);
+
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            Log::error('Failed to parse AI completion response', [
+                'error' => json_last_error_msg(),
+                'response' => substr($response, 0, 500),
+            ]);
+            throw new \Exception('Failed to parse AI response. Please try again.');
+        }
+
+        // Validate that we got the requested fields
+        $missingFields = [];
+        foreach ($requestedFields as $field) {
+            if (!isset($data[$field])) {
+                $missingFields[] = $field;
+            }
+        }
+
+        if (!empty($missingFields)) {
+            Log::warning('AI response missing some requested fields', [
+                'missing' => $missingFields,
+                'requested' => $requestedFields,
+                'received' => array_keys($data),
+            ]);
+            // Continue anyway - we'll use what we got
+        }
+
+        // Ensure proper types for specific fields
+        if (isset($data['broad_subject_categories']) && !is_array($data['broad_subject_categories'])) {
+            $data['broad_subject_categories'] = [$data['broad_subject_categories']];
+        }
+
+        if (isset($data['subject_sub_specializations']) && !is_array($data['subject_sub_specializations'])) {
+            $data['subject_sub_specializations'] = [];
+        }
+
+        // Type casting for numeric fields
+        if (isset($data['years_in_academia'])) {
+            $data['years_in_academia'] = (int) $data['years_in_academia'];
+        }
+        if (isset($data['publications_count'])) {
+            $data['publications_count'] = (int) $data['publications_count'];
+        }
+        if (isset($data['h_index'])) {
+            $data['h_index'] = (int) $data['h_index'];
+        }
+
+        // Boolean fields
+        foreach (['research', 'teaching', 'administration', 'other'] as $boolField) {
+            if (isset($data[$boolField])) {
+                $data[$boolField] = (bool) $data[$boolField];
+            }
+        }
+
+        Log::info('AI Profile Completion Successful', [
+            'requested_fields' => $requestedFields,
+            'generated_fields' => array_keys($data),
+        ]);
+
+        return $data;
+    }
+
+    /**
      * Apply a name from the database to the generated profile.
      * 
      * @param array $data Generated profile data

@@ -2,9 +2,16 @@
 <div class="w-64 h-full bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 overflow-y-auto">
     <div class="p-6">
         <div class="mb-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-3 text-center shadow-sm">
-            <h2 class="text-base font-bold text-gray-900 dark:text-white mb-1">
-                {{ $qsSurvey->name }}
-            </h2>
+            <div class="flex items-center justify-center gap-2 mb-1">
+                <h2 class="text-base font-bold text-gray-900 dark:text-white">
+                    {{ $qsSurvey->name }}
+                </h2>
+                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium
+                    {{ $qsSurvey->status === 'active' ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300' : '' }}
+                    {{ $qsSurvey->status === 'closed' ? 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300' : '' }}">
+                    {{ ucfirst($qsSurvey->status) }}
+                </span>
+            </div>
             <div class="flex items-center justify-center gap-2">
                 <span class="text-xs text-gray-500 dark:text-gray-400">{{ ucfirst($qsSurvey->type) }}</span>
                 <span class="text-xs text-gray-400 dark:text-gray-500">•</span>

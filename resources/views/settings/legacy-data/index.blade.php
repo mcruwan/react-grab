@@ -264,6 +264,11 @@
                                     </td>
                                     <td class="sticky right-0 z-10 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-900/50 px-4 py-3 text-sm whitespace-nowrap">
                                         <div class="flex space-x-2">
+                                            <button type="button" onclick="openEditModal({{ $record->id }})" class="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300" title="Edit">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                                </svg>
+                                            </button>
                                             @if($record->import_status === 'imported' && $record->academic)
                                                 <a href="{{ route('academics.show', $record->academic->id) }}" class="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300" title="View Academic">
                                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -371,7 +376,270 @@ document.addEventListener('DOMContentLoaded', function() {
         document.body.appendChild(form);
         form.submit();
     };
+
+    window.openEditModal = function(recordId) {
+        // Set form action
+        document.getElementById('editForm').action = `{{ url('settings/legacy-data') }}/${recordId}`;
+        
+        // Fetch record data
+        fetch(`{{ url('settings/legacy-data') }}/${recordId}/edit`)
+            .then(response => response.json())
+            .then(data => {
+                // Populate form fields
+                document.getElementById('edit_record_id').value = data.id;
+                document.getElementById('edit_email').value = data.email || '';
+                document.getElementById('edit_given_name').value = data.given_name || '';
+                document.getElementById('edit_family_name').value = data.family_name || '';
+                document.getElementById('edit_gender').value = data.gender || '';
+                document.getElementById('edit_title').value = data.title || '';
+                document.getElementById('edit_job_title').value = data.job_title || '';
+                document.getElementById('edit_job_classification').value = data.job_classification || '';
+                document.getElementById('edit_department').value = data.department || '';
+                document.getElementById('edit_university_name').value = data.university_name || '';
+                document.getElementById('edit_country').value = data.country || '';
+                document.getElementById('edit_years_in_academia').value = data.years_in_academia || '';
+                document.getElementById('edit_broad_subject_categories').value = data.broad_subject_categories || '';
+                document.getElementById('edit_specific_subject_1').value = data.specific_subject_1 || '';
+                document.getElementById('edit_specific_subject_2').value = data.specific_subject_2 || '';
+                document.getElementById('edit_specialized_in').value = data.specialized_in || '';
+                document.getElementById('edit_regional_knowledge').value = data.regional_knowledge || '';
+                // Handle boolean fields
+                if (data.research === true || data.research === 1) {
+                    document.getElementById('edit_research').checked = true;
+                } else if (data.research === false || data.research === 0) {
+                    document.getElementById('edit_research_false').checked = true;
+                } else {
+                    document.getElementById('edit_research_null').checked = true;
+                }
+
+                if (data.teaching === true || data.teaching === 1) {
+                    document.getElementById('edit_teaching').checked = true;
+                } else if (data.teaching === false || data.teaching === 0) {
+                    document.getElementById('edit_teaching_false').checked = true;
+                } else {
+                    document.getElementById('edit_teaching_null').checked = true;
+                }
+
+                if (data.administration === true || data.administration === 1) {
+                    document.getElementById('edit_administration').checked = true;
+                } else if (data.administration === false || data.administration === 0) {
+                    document.getElementById('edit_administration_false').checked = true;
+                } else {
+                    document.getElementById('edit_administration_null').checked = true;
+                }
+
+                if (data.other === true || data.other === 1) {
+                    document.getElementById('edit_other').checked = true;
+                } else if (data.other === false || data.other === 0) {
+                    document.getElementById('edit_other_false').checked = true;
+                } else {
+                    document.getElementById('edit_other_null').checked = true;
+                }
+                document.getElementById('edit_social_engagement').value = data.social_engagement || '';
+                document.getElementById('edit_influenced_decision').value = data.influenced_decision || '';
+                document.getElementById('edit_signup_facility_other').value = data.signup_facility_other || '';
+                document.getElementById('edit_url').value = data.url || '';
+
+                // Show modal
+                document.getElementById('editModal').classList.remove('hidden');
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error loading record data');
+            });
+    };
+
+    window.closeEditModal = function() {
+        document.getElementById('editModal').classList.add('hidden');
+    };
+
+    // Close modal on outside click
+    document.getElementById('editModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeEditModal();
+        }
+    });
 });
 </script>
+
+<!-- Edit Modal -->
+<div id="editModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+    <div class="relative top-20 mx-auto p-5 border w-11/12 max-w-4xl shadow-lg rounded-md bg-white dark:bg-gray-800">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-bold text-gray-900 dark:text-white">Edit Legacy Data Record</h3>
+            <button onclick="closeEditModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+
+        <form id="editForm" method="POST" action="">
+            @csrf
+            @method('PUT')
+            <input type="hidden" id="edit_record_id" name="id">
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-96 overflow-y-auto pr-2">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Email</label>
+                    <input type="email" id="edit_email" name="email" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Given Name</label>
+                    <input type="text" id="edit_given_name" name="given_name" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Family Name</label>
+                    <input type="text" id="edit_family_name" name="family_name" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Gender</label>
+                    <input type="text" id="edit_gender" name="gender" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Title</label>
+                    <input type="text" id="edit_title" name="title" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Job Title</label>
+                    <input type="text" id="edit_job_title" name="job_title" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Job Classification</label>
+                    <input type="text" id="edit_job_classification" name="job_classification" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Department</label>
+                    <input type="text" id="edit_department" name="department" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">University Name</label>
+                    <input type="text" id="edit_university_name" name="university_name" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Country</label>
+                    <input type="text" id="edit_country" name="country" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Years in Academia</label>
+                    <input type="number" id="edit_years_in_academia" name="years_in_academia" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Broad Subject Categories</label>
+                    <input type="text" id="edit_broad_subject_categories" name="broad_subject_categories" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Specific Subject 1</label>
+                    <input type="text" id="edit_specific_subject_1" name="specific_subject_1" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Specific Subject 2</label>
+                    <input type="text" id="edit_specific_subject_2" name="specific_subject_2" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Specialized In</label>
+                    <input type="text" id="edit_specialized_in" name="specialized_in" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Regional Knowledge</label>
+                    <input type="text" id="edit_regional_knowledge" name="regional_knowledge" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Research</label>
+                    <div class="flex space-x-4">
+                        <label class="flex items-center">
+                            <input type="radio" id="edit_research_null" name="research" value="" class="mr-2">
+                            <span class="text-sm">Null</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="radio" id="edit_research_false" name="research" value="0" class="mr-2">
+                            <span class="text-sm">False</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="radio" id="edit_research" name="research" value="1" class="mr-2">
+                            <span class="text-sm">True</span>
+                        </label>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Teaching</label>
+                    <div class="flex space-x-4">
+                        <label class="flex items-center">
+                            <input type="radio" id="edit_teaching_null" name="teaching" value="" class="mr-2">
+                            <span class="text-sm">Null</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="radio" id="edit_teaching_false" name="teaching" value="0" class="mr-2">
+                            <span class="text-sm">False</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="radio" id="edit_teaching" name="teaching" value="1" class="mr-2">
+                            <span class="text-sm">True</span>
+                        </label>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Administration</label>
+                    <div class="flex space-x-4">
+                        <label class="flex items-center">
+                            <input type="radio" id="edit_administration_null" name="administration" value="" class="mr-2">
+                            <span class="text-sm">Null</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="radio" id="edit_administration_false" name="administration" value="0" class="mr-2">
+                            <span class="text-sm">False</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="radio" id="edit_administration" name="administration" value="1" class="mr-2">
+                            <span class="text-sm">True</span>
+                        </label>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Other</label>
+                    <div class="flex space-x-4">
+                        <label class="flex items-center">
+                            <input type="radio" id="edit_other_null" name="other" value="" class="mr-2">
+                            <span class="text-sm">Null</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="radio" id="edit_other_false" name="other" value="0" class="mr-2">
+                            <span class="text-sm">False</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="radio" id="edit_other" name="other" value="1" class="mr-2">
+                            <span class="text-sm">True</span>
+                        </label>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Social Engagement</label>
+                    <input type="text" id="edit_social_engagement" name="social_engagement" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Influenced Decision</label>
+                    <input type="text" id="edit_influenced_decision" name="influenced_decision" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Signup Facility Other</label>
+                    <input type="text" id="edit_signup_facility_other" name="signup_facility_other" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">URL</label>
+                    <input type="text" id="edit_url" name="url" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                </div>
+            </div>
+
+            <div class="mt-6 flex justify-end space-x-3">
+                <button type="button" onclick="closeEditModal()" class="px-4 py-2 bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-400 dark:hover:bg-gray-500">
+                    Cancel
+                </button>
+                <button type="submit" class="px-4 py-2 bg-blue-600 dark:bg-blue-500 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600">
+                    Save Changes
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
 @endsection
 

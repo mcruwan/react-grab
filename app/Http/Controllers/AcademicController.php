@@ -691,6 +691,296 @@ class AcademicController extends Controller
     }
 
     /**
+     * Analyze academic profile completeness for AI completion feature.
+     */
+    public function analyzeProfile(Academic $academic)
+    {
+        try {
+            // Load university relationship if not already loaded
+            if (!$academic->relationLoaded('university')) {
+                $academic->load('university');
+            }
+            
+            $service = app(AcademicGeneratorService::class);
+            $analysis = $service->analyzeProfileCompleteness($academic);
+            
+            return response()->json($analysis);
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Error analyzing profile', [
+                'academic_id' => $academic->id,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+            
+            return response()->json([
+                'error' => 'Failed to analyze profile: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Complete academic profile using AI for selected fields.
+     */
+    public function completeWithAi(Request $request, Academic $academic)
+    {
+        $request->validate([
+            'fields' => 'required|array',
+            'fields.*' => 'string',
+            'model' => 'nullable|string',
+            'save' => 'nullable|boolean',
+            'accepted_fields' => 'nullable|array',
+        ]);
+
+        try {
+            // Load university relationship if not already loaded
+            if (!$academic->relationLoaded('university')) {
+                $academic->load('university');
+            }
+            
+            $service = app(AcademicGeneratorService::class);
+            
+            // If this is just generation (not saving)
+            if (!$request->input('save', false)) {
+                $generated = $service->completeProfile(
+                    $academic,
+                    $request->fields,
+                    $request->model
+                );
+                
+                return response()->json([
+                    'success' => true,
+                    'data' => $generated,
+                ]);
+            }
+            
+            // If saving to database
+            $acceptedFields = $request->input('accepted_fields', []);
+            
+            if (empty($acceptedFields)) {
+                return response()->json([
+                    'success' => false,
+                    'error' => 'No fields selected to save',
+                ], 400);
+            }
+            
+            \Illuminate\Support\Facades\Log::info('AI Profile Completion - Starting save', [
+                'academic_id' => $academic->id,
+                'fields_to_save' => array_keys($acceptedFields),
+                'data' => $acceptedFields,
+            ]);
+            
+            try {
+                // List of known fillable fields for validation
+                $fillableFields = [
+                    'given_name', 'family_name', 'title', 'gender', 'country', 'expertise_region',
+                    'state_province', 'phone_number', 'preferred_language', 'profile_photo',
+                    'department', 'job_title', 'job_classification', 'academic_rank', 'location',
+                    'university_id', 'years_in_academia', 'regional_knowledge_main', 'regional_knowledge_sub',
+                    'broad_subject_categories', 'specific_subject_1', 'specific_subject_2',
+                    'subject_sub_specializations', 'specialized_in', 'research', 'teaching',
+                    'administration', 'other', 'orcid_id', 'website_url', 'linkedin_url',
+                    'publications_count', 'h_index', 'influenced_decision', 'social_engagement',
+                    'status', 'consent_status', 'source_recruitment_method', 'notes'
+                ];
+                
+                // Get valid option values for validation
+                $options = academic_options();
+                
+                // Update the academic record with accepted fields
+                foreach ($acceptedFields as $field => $value) {
+                    // Skip invalid fields
+                    if (!in_array($field, $fillableFields)) {
+                        \Illuminate\Support\Facades\Log::warning('Skipping unfillable field', [
+                            'field' => $field,
+                            'academic_id' => $academic->id,
+                        ]);
+                        continue;
+                    }
+                    
+                    // Validate option fields against allowed values
+                    if ($field === 'regional_knowledge_main' && !empty($value)) {
+                        $validRegions = array_keys($options['regional_knowledge_main'] ?? []);
+                        if (!in_array($value, $validRegions)) {
+                            \Illuminate\Support\Facades\Log::warning('Invalid regional_knowledge_main value, defaulting to all_regions', [
+                                'field' => $field,
+                                'invalid_value' => $value,
+                                'valid_options' => $validRegions,
+                                'academic_id' => $academic->id,
+                            ]);
+                            $value = 'all_regions'; // Default to all_regions if invalid
+                        }
+                    }
+                    
+                    if ($field === 'academic_rank' && !empty($value)) {
+                        $validRanks = array_keys($options['academic_ranks'] ?? []);
+                        if (!in_array($value, $validRanks)) {
+                            \Illuminate\Support\Facades\Log::warning('Invalid academic_rank value, skipping', [
+                                'field' => $field,
+                                'invalid_value' => $value,
+                                'valid_options' => $validRanks,
+                                'academic_id' => $academic->id,
+                            ]);
+                            continue; // Skip invalid academic rank
+                        }
+                    }
+                    
+                    // Validate other option fields
+                    $optionFieldMap = [
+                        'title' => 'titles',
+                        'gender' => 'genders',
+                        'job_classification' => 'job_classifications',
+                        'social_engagement' => 'social_engagement',
+                    ];
+                    
+                    foreach ($optionFieldMap as $fieldName => $optionKey) {
+                        if ($field === $fieldName && !empty($value)) {
+                            $validValues = array_keys($options[$optionKey] ?? []);
+                            if (!in_array($value, $validValues)) {
+                                \Illuminate\Support\Facades\Log::warning("Invalid {$fieldName} value, skipping", [
+                                    'field' => $field,
+                                    'invalid_value' => $value,
+                                    'valid_options' => $validValues,
+                                    'academic_id' => $academic->id,
+                                ]);
+                                continue 2; // Skip to next field
+                            }
+                        }
+                    }
+                    
+                    // Special handling for state_province - only valid for US and CN
+                    if ($field === 'state_province' && !empty($value)) {
+                        $expertiseRegion = $acceptedFields['expertise_region'] ?? $academic->expertise_region;
+                        if (!in_array($expertiseRegion, ['US', 'CN'])) {
+                            \Illuminate\Support\Facades\Log::warning('state_province only valid for US/CN, skipping', [
+                                'expertise_region' => $expertiseRegion,
+                                'value' => $value,
+                                'academic_id' => $academic->id,
+                            ]);
+                            continue; // Skip if not US or CN
+                        }
+                    }
+                    
+                    // Validate country code format (must be 2-letter uppercase)
+                    if (in_array($field, ['country', 'expertise_region']) && !empty($value)) {
+                        $countryCodes = array_keys($options['countries'] ?? []);
+                        $countryNames = $options['countries'] ?? [];
+                        
+                        // Always convert to uppercase first
+                        $originalValue = $value;
+                        $value = strtoupper(trim($value));
+                        
+                        // If it's already a valid code, use it
+                        if (in_array($value, $countryCodes)) {
+                            \Illuminate\Support\Facades\Log::info('Validated country code', [
+                                'field' => $field,
+                                'value' => $value,
+                                'is_valid' => true,
+                            ]);
+                        }
+                        // If it's not a valid code, try to find the code by country name
+                        else {
+                            $foundCode = null;
+                            foreach ($countryNames as $code => $name) {
+                                if (strcasecmp($originalValue, $name) === 0) {
+                                    $foundCode = $code;
+                                    break;
+                                }
+                            }
+                            
+                            if ($foundCode) {
+                                $value = $foundCode;
+                                \Illuminate\Support\Facades\Log::info('Converted country name to code', [
+                                    'field' => $field,
+                                    'original_value' => $originalValue,
+                                    'converted_to' => $value,
+                                ]);
+                            } else {
+                                \Illuminate\Support\Facades\Log::error('Invalid country code/name, skipping field', [
+                                    'field' => $field,
+                                    'value' => $originalValue,
+                                    'expected_format' => 'Uppercase 2-letter ISO code (e.g., PK, US, GB) or country name',
+                                    'valid_codes_sample' => array_slice($countryCodes, 0, 10),
+                                    'academic_id' => $academic->id,
+                                ]);
+                                continue; // Skip invalid country values
+                            }
+                        }
+                    }
+                    
+                    // Handle JSON fields - ensure proper format
+                    if (in_array($field, ['broad_subject_categories', 'subject_sub_specializations'])) {
+                        // If it's already an array, keep it. If it's a JSON string, decode it
+                        if (is_string($value)) {
+                            $decoded = json_decode($value, true);
+                            $value = $decoded !== null ? $decoded : $value;
+                        }
+                        $academic->$field = $value;
+                    }
+                    // Handle boolean fields
+                    elseif (in_array($field, ['research', 'teaching', 'administration', 'other'])) {
+                        $academic->$field = filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false;
+                    }
+                    // Handle numeric fields
+                    elseif (in_array($field, ['years_in_academia', 'publications_count', 'h_index'])) {
+                        $academic->$field = is_numeric($value) ? (int) $value : null;
+                    }
+                    // Handle regular fields
+                    else {
+                        $academic->$field = $value;
+                    }
+                    
+                    // Log what we're about to save for this field
+                    \Illuminate\Support\Facades\Log::debug('Setting field value', [
+                        'field' => $field,
+                        'value' => $value,
+                        'type' => gettype($value),
+                    ]);
+                }
+                
+                $academic->save();
+                
+                \Illuminate\Support\Facades\Log::info('AI Profile Completion Saved Successfully', [
+                    'academic_id' => $academic->id,
+                    'fields_updated' => array_keys($acceptedFields),
+                    'country_saved' => $academic->country,
+                    'expertise_region_saved' => $academic->expertise_region,
+                ]);
+                
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Profile updated successfully',
+                    'fields_updated' => count($acceptedFields),
+                ]);
+            } catch (\Exception $saveException) {
+                \Illuminate\Support\Facades\Log::error('Error saving accepted fields', [
+                    'academic_id' => $academic->id,
+                    'error' => $saveException->getMessage(),
+                    'trace' => $saveException->getTraceAsString(),
+                    'fields' => array_keys($acceptedFields),
+                ]);
+                
+                return response()->json([
+                    'success' => false,
+                    'error' => 'Failed to save fields: ' . $saveException->getMessage(),
+                ], 500);
+            }
+            
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('AI Profile Completion Error', [
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'academic_id' => $academic->id,
+            ]);
+            
+            return response()->json([
+                'success' => false,
+                'error' => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
      * Display email management page with history and participations.
      */
     public function showEmails(Academic $academic)

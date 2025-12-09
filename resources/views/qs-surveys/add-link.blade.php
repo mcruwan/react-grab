@@ -643,7 +643,7 @@ function addLinkPage() {
         addLinkSimilarUniversities: [],
         addLinkExistingParticipation: null,
         addLinkUrl: '',
-        addLinkReceivedDate: new Date().toISOString().split('T')[0],
+        addLinkReceivedDate: sessionStorage.getItem('addLinkReceivedDate') || new Date().toISOString().split('T')[0],
         addLinkStatus: 'active',
         addLinkNotes: '',
         addLinkUniversityAction: 'select',
@@ -655,6 +655,13 @@ function addLinkPage() {
         // Error Modal state
         showErrorModal: false,
         errorMessage: '',
+        
+        init() {
+            // Watch for changes to addLinkReceivedDate and save to session storage
+            this.$watch('addLinkReceivedDate', value => {
+                sessionStorage.setItem('addLinkReceivedDate', value);
+            });
+        },
         
         resetAddLinkModal() {
             this.addLinkStep = 'search';

@@ -403,7 +403,8 @@ class SettingsController extends Controller
 
             return redirect()
                 ->route('settings.database-backup')
-                ->with('success', 'Database backup created successfully: ' . $filename);
+                ->with('success', 'Database backup created successfully: ' . $filename)
+                ->with('download_backup', $filename);
 
         } catch (\Exception $e) {
             \Log::error('Database backup failed: ' . $e->getMessage());

@@ -287,22 +287,21 @@ class QsSurveyController extends Controller
         $count = 0;
         $addedIds = [];
         foreach ($validated['academic_ids'] as $academicId) {
-            // Check if already exists
-            $exists = QsSurveyParticipation::where([
-                'qs_survey_id' => $qsSurvey->id,
-                'participant_type' => Academic::class,
-                'participant_id' => $academicId,
-            ])->exists();
-
-            if (!$exists) {
-                QsSurveyParticipation::create([
+            // Use firstOrCreate to handle duplicates gracefully
+            $participation = QsSurveyParticipation::firstOrCreate(
+                [
                     'qs_survey_id' => $qsSurvey->id,
                     'participant_type' => Academic::class,
                     'participant_id' => $academicId,
+                ],
+                [
                     'unique_survey_url' => $validated['unique_survey_url'][$academicId] ?? null,
                     'status' => 'pending',
                     'current_page' => 1,
-                ]);
+                ]
+            );
+
+            if ($participation->wasRecentlyCreated) {
                 $addedIds[] = $academicId;
                 $count++;
             }
@@ -1550,17 +1549,21 @@ class QsSurveyController extends Controller
             }
 
             // Create QS Survey Participation record for 2026 survey (showing they participated last year)
-            QsSurveyParticipation::create([
-                'qs_survey_id' => $lastYearSurvey->id,
-                'participant_type' => Academic::class,
-                'participant_id' => $academic->id,
-                'academic_email_id' => $academicEmail?->id,
-                'status' => 'completed',
-                'current_page' => 10,
-                'notes' => 'Legacy data imported from 2026 survey via Add Survey Link feature',
-                'started_at' => now()->subYear(),
-                'completed_at' => now()->subYear(),
-            ]);
+            QsSurveyParticipation::firstOrCreate(
+                [
+                    'qs_survey_id' => $lastYearSurvey->id,
+                    'participant_type' => Academic::class,
+                    'participant_id' => $academic->id,
+                ],
+                [
+                    'academic_email_id' => $academicEmail?->id,
+                    'status' => 'completed',
+                    'current_page' => 10,
+                    'notes' => 'Legacy data imported from 2026 survey via Add Survey Link feature',
+                    'started_at' => now()->subYear(),
+                    'completed_at' => now()->subYear(),
+                ]
+            );
 
             // Update legacy record
             $legacyRecord->update([
@@ -1571,15 +1574,19 @@ class QsSurveyController extends Controller
             ]);
 
             // Create participation for CURRENT survey (the one they're adding the link to)
-            $participation = QsSurveyParticipation::create([
-                'qs_survey_id' => $qsSurvey->id,
-                'participant_type' => Academic::class,
-                'participant_id' => $academic->id,
-                'academic_email_id' => $academicEmail?->id,
-                'status' => 'pending',
-                'current_page' => 1,
-                'notes' => 'Added via email search and legacy import',
-            ]);
+            $participation = QsSurveyParticipation::firstOrCreate(
+                [
+                    'qs_survey_id' => $qsSurvey->id,
+                    'participant_type' => Academic::class,
+                    'participant_id' => $academic->id,
+                ],
+                [
+                    'academic_email_id' => $academicEmail?->id,
+                    'status' => 'pending',
+                    'current_page' => 1,
+                    'notes' => 'Added via email search and legacy import',
+                ]
+            );
 
             // Create survey URL for current survey
             $surveyUrl = $participation->surveyUrls()->create([

@@ -217,6 +217,11 @@ document.addEventListener('keydown', function(e) {
         hideDeleteBackupModal();
     }
 });
+
+// Auto-download backup after creation
+@if(session('download_backup'))
+    window.location.href = "{{ route('settings.database-backup.download', session('download_backup')) }}";
+@endif
 </script>
 
 @endsection

@@ -13,20 +13,38 @@
             <div class="max-w-5xl">
                 <!-- Page Header -->
                 <div class="mb-8">
-                    <h1 class="text-2xl font-bold text-gray-900 dark:text-white">
-                        @if(request('ai_generated'))
-                            Review AI-Generated Profile
-                        @else
-                            Edit Information
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <h1 class="text-2xl font-bold text-gray-900 dark:text-white">
+                                @if(request('ai_generated'))
+                                    Review AI-Generated Profile
+                                @else
+                                    Edit Information
+                                @endif
+                            </h1>
+                            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                                @if(request('ai_generated'))
+                                    Review and edit the AI-generated profile for {{ $academic->full_name }}
+                                @else
+                                    Update {{ $academic->full_name }}'s profile information
+                                @endif
+                            </p>
+                        </div>
+                        
+                        {{-- Complete Profile with AI Button --}}
+                        @if(!request('ai_generated'))
+                        <div x-data>
+                            <button type="button" 
+                                    @click="$dispatch('open-ai-completion')"
+                                    class="inline-flex items-center px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white text-sm font-medium rounded-lg shadow-sm transition-all">
+                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z"/>
+                                </svg>
+                                Complete Profile with AI
+                            </button>
+                        </div>
                         @endif
-                    </h1>
-                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                        @if(request('ai_generated'))
-                            Review and edit the AI-generated profile for {{ $academic->full_name }}
-                        @else
-                            Update {{ $academic->full_name }}'s profile information
-                        @endif
-                    </p>
+                    </div>
                 </div>
 
         {{-- AI Generated Banner with Discard Option --}}
@@ -147,6 +165,9 @@
         </div>
     </div>
 </div>
+
+{{-- Include AI Completion Modal --}}
+@include('academics.partials.ai-completion-modal', ['academic' => $academic])
 
 @if(request('ai_generated') || (isset($academic) && $academic->source_recruitment_method === 'ai_generated' && $academic->status === 'draft'))
 <script>
