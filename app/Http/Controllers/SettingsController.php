@@ -1743,4 +1743,120 @@ class SettingsController extends Controller
     {
         return view('settings.version');
     }
+
+    // =========================================================================
+    // SYSTEM SETTINGS (TIMEZONE, ETC)
+    // =========================================================================
+
+    /**
+     * Show system settings page.
+     */
+    public function systemSettings()
+    {
+        $appTimezone = AppSetting::getValue('app_timezone', 'UTC');
+        $currentTime = now()->timezone($appTimezone)->format('Y-m-d H:i:s');
+        
+        // Get common timezones grouped by region
+        $timezones = $this->getGroupedTimezones();
+        
+        return view('settings.system-settings', compact('appTimezone', 'currentTime', 'timezones'));
+    }
+
+    /**
+     * Save system settings.
+     */
+    public function saveSystemSettings(Request $request)
+    {
+        $validated = $request->validate([
+            'app_timezone' => 'required|string|max:100',
+        ]);
+
+        // Validate timezone
+        if (!in_array($validated['app_timezone'], timezone_identifiers_list())) {
+            return back()->with('error', 'Invalid timezone selected.');
+        }
+
+        AppSetting::setValue('app_timezone', $validated['app_timezone'], [
+            'type' => 'string',
+            'group' => 'system',
+            'label' => 'Application Timezone',
+            'description' => 'Default timezone used throughout the application',
+        ]);
+
+        // Set timezone immediately for current request
+        date_default_timezone_set($validated['app_timezone']);
+        config(['app.timezone' => $validated['app_timezone']]);
+
+        return redirect()
+            ->route('settings.system')
+            ->with('success', 'System settings saved successfully. Timezone is now active.');
+    }
+
+    /**
+     * Get grouped timezones for better UX.
+     */
+    private function getGroupedTimezones()
+    {
+        $commonTimezones = [
+            'Popular' => [
+                'UTC' => 'UTC (Coordinated Universal Time)',
+                'America/New_York' => 'Eastern Time (US & Canada)',
+                'America/Chicago' => 'Central Time (US & Canada)',
+                'America/Denver' => 'Mountain Time (US & Canada)',
+                'America/Los_Angeles' => 'Pacific Time (US & Canada)',
+                'Europe/London' => 'London (GMT/BST)',
+                'Europe/Paris' => 'Paris, Berlin, Rome',
+                'Europe/Moscow' => 'Moscow',
+                'Asia/Dubai' => 'Dubai, Abu Dhabi',
+                'Asia/Singapore' => 'Singapore, Kuala Lumpur',
+                'Asia/Hong_Kong' => 'Hong Kong',
+                'Asia/Shanghai' => 'Beijing, Shanghai',
+                'Asia/Tokyo' => 'Tokyo, Osaka',
+                'Australia/Sydney' => 'Sydney, Melbourne',
+                'Pacific/Auckland' => 'Auckland, Wellington',
+            ],
+            'Asia' => [
+                'Asia/Kabul' => 'Kabul',
+                'Asia/Dubai' => 'Dubai, Muscat',
+                'Asia/Karachi' => 'Karachi, Islamabad',
+                'Asia/Kolkata' => 'Mumbai, Kolkata, New Delhi',
+                'Asia/Dhaka' => 'Dhaka',
+                'Asia/Bangkok' => 'Bangkok, Hanoi, Jakarta',
+                'Asia/Singapore' => 'Singapore',
+                'Asia/Kuala_Lumpur' => 'Kuala Lumpur',
+                'Asia/Hong_Kong' => 'Hong Kong',
+                'Asia/Shanghai' => 'Beijing, Shanghai',
+                'Asia/Taipei' => 'Taipei',
+                'Asia/Seoul' => 'Seoul',
+                'Asia/Tokyo' => 'Tokyo, Osaka, Sapporo',
+            ],
+            'Europe' => [
+                'Europe/London' => 'London, Dublin, Edinburgh',
+                'Europe/Paris' => 'Paris, Brussels, Amsterdam',
+                'Europe/Berlin' => 'Berlin, Vienna, Rome',
+                'Europe/Athens' => 'Athens, Bucharest, Istanbul',
+                'Europe/Moscow' => 'Moscow, St. Petersburg',
+            ],
+            'Americas' => [
+                'America/New_York' => 'Eastern Time',
+                'America/Chicago' => 'Central Time',
+                'America/Denver' => 'Mountain Time',
+                'America/Phoenix' => 'Arizona (no DST)',
+                'America/Los_Angeles' => 'Pacific Time',
+                'America/Anchorage' => 'Alaska',
+                'America/Sao_Paulo' => 'São Paulo, Buenos Aires',
+                'America/Mexico_City' => 'Mexico City',
+            ],
+            'Australia & Pacific' => [
+                'Australia/Perth' => 'Perth',
+                'Australia/Adelaide' => 'Adelaide',
+                'Australia/Sydney' => 'Sydney, Melbourne, Canberra',
+                'Australia/Brisbane' => 'Brisbane',
+                'Pacific/Auckland' => 'Auckland, Wellington',
+                'Pacific/Fiji' => 'Fiji',
+            ],
+        ];
+
+        return $commonTimezones;
+    }
 }

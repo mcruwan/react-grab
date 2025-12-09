@@ -17,53 +17,69 @@
         <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
             <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                    <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Participations</h2>
+                    <div>
+                        <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Participations</h2>
+                        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                            {{ $participations->total() }} {{ Str::plural('participant', $participations->total()) }}
+                            @if(request()->hasAny(['search', 'yearFilter', 'statusFilter', 'urlFilter']))
+                                (filtered)
+                            @endif
+                        </p>
+                    </div>
                     
                     <!-- Filters -->
-                    <div class="flex flex-col sm:flex-row gap-3">
+                    <form method="GET" action="{{ route('qs-surveys.show', $qsSurvey) }}" class="flex flex-col sm:flex-row gap-3" id="filterForm">
                         <!-- Search -->
                         <div class="relative">
                             <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                             </svg>
-                            <input type="text" x-model="search" placeholder="Search by name, email, university, country, IP..." class="pl-9 pr-4 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-full sm:w-64">
+                            <input type="text" 
+                                   name="search" 
+                                   value="{{ request('search') }}" 
+                                   placeholder="Search by name, email, university, IP..." 
+                                   class="pl-9 pr-4 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-full sm:w-64"
+                                   @input.debounce.500ms="$el.form.submit()">
                         </div>
                         
                         <!-- Year Filter -->
                         <select 
-                            x-model="yearFilter" 
+                            name="yearFilter" 
+                            onchange="this.form.submit()"
                             class="w-full sm:w-auto px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none transition-colors"
                         >
-                            <option value="all">All Years</option>
-                            <option value="current_only">{{ $qsSurvey->year }} Only</option>
-                            <option value="previous_years">Previous Years</option>
+                            <option value="all" {{ request('yearFilter', 'all') === 'all' ? 'selected' : '' }}>All Years</option>
+                            <option value="current_only" {{ request('yearFilter') === 'current_only' ? 'selected' : '' }}>{{ $qsSurvey->year }} Only</option>
+                            <option value="previous_years" {{ request('yearFilter') === 'previous_years' ? 'selected' : '' }}>Previous Years</option>
                         </select>
                         
                         <!-- Status Filter -->
                         <select 
-                            x-model="statusFilter" 
+                            name="statusFilter"
+                            onchange="this.form.submit()" 
                             class="w-full sm:w-auto px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none transition-colors"
                         >
-                            <option value="all">All Statuses</option>
-                            <option value="pending">Pending</option>
-                            <option value="in_progress">In Progress</option>
-                            <option value="completed">Completed</option>
+                            <option value="all" {{ request('statusFilter', 'all') === 'all' ? 'selected' : '' }}>All Statuses</option>
+                            <option value="pending" {{ request('statusFilter') === 'pending' ? 'selected' : '' }}>Pending</option>
+                            <option value="in_progress" {{ request('statusFilter') === 'in_progress' ? 'selected' : '' }}>In Progress</option>
+                            <option value="completed" {{ request('statusFilter') === 'completed' ? 'selected' : '' }}>Completed</option>
                         </select>
 
                         <!-- URL Filter -->
                         <select 
-                            x-model="urlFilter" 
+                            name="urlFilter"
+                            onchange="this.form.submit()" 
                             class="w-full sm:w-auto px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none transition-colors"
                         >
-                            <option value="all">All URLs</option>
-                            <option value="with_url">With URL</option>
-                            <option value="without_url">Without URL</option>
+                            <option value="all" {{ request('urlFilter', 'all') === 'all' ? 'selected' : '' }}>All URLs</option>
+                            <option value="with_url" {{ request('urlFilter') === 'with_url' ? 'selected' : '' }}>With URL</option>
+                            <option value="without_url" {{ request('urlFilter') === 'without_url' ? 'selected' : '' }}>Without URL</option>
                         </select>
-                    </div>
+                    </form>
                 </div>
             </div>
                 
-            @if($qsSurvey->participations->count() > 0)
+            @if($participations->count() > 0)
                 <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                     <thead class="bg-gray-50 dark:bg-gray-900">
@@ -93,7 +109,7 @@
                         </tr>
                     </thead>
                     <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                        @foreach($qsSurvey->participations as $participation)
+                        @foreach($participations as $participation)
                             @php
                                 $academic = $participation->participant;
                                 $countryLabel = $academic?->country ? config("academic_options.countries.{$academic->country}", $academic->country) : null;
@@ -101,16 +117,7 @@
                                 // Check if participant has participations in previous years
                                 $hasPreviousYears = $academic && $academicIdsWithPreviousYears->contains($academic->id);
                             @endphp
-                            <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50" 
-                                x-show="matchesFilters('{{ $academic?->full_name ?? 'Unknown' }}', '{{ $academic?->university?->name ?? '' }}', '{{ $academic?->primary_email ?? '' }}', '{{ $participation->ip_address ?? '' }}', '{{ $countryLabel ?? '' }}', '{{ $participation->status }}', {{ $participation->surveyUrls->count() > 0 ? 'true' : 'false' }}, {{ $hasPreviousYears ? 'true' : 'false' }})"
-                                data-participant="{{ $academic?->full_name ?? 'Unknown' }}"
-                                data-university="{{ $academic?->university?->name ?? '' }}"
-                                data-email="{{ $academic?->primary_email ?? '' }}"
-                                data-ip="{{ $participation->ip_address ?? '' }}"
-                                data-country="{{ $countryLabel ?? '' }}"
-                                data-status="{{ $participation->status }}"
-                                data-has-url="{{ $participation->surveyUrls->count() > 0 ? '1' : '0' }}"
-                                data-has-previous-years="{{ $hasPreviousYears ? '1' : '0' }}">
+                            <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
                                 <td class="px-4 py-3">
                                     <a href="{{ $academic ? route('academics.show', $academic) : '#' }}" class="group">
                                         <div class="font-medium text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 flex items-center gap-2">
@@ -356,6 +363,65 @@
                     </tbody>
                 </table>
                 </div>
+                
+                <!-- Pagination -->
+                @if($participations->hasPages())
+                    <div class="px-6 py-4 border-t border-gray-200 dark:border-gray-700">
+                        <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <!-- Results info -->
+                            <div class="text-sm text-gray-700 dark:text-gray-300">
+                                Showing <span class="font-medium">{{ $participations->firstItem() }}</span> 
+                                to <span class="font-medium">{{ $participations->lastItem() }}</span> 
+                                of <span class="font-medium">{{ $participations->total() }}</span> results
+                            </div>
+                            
+                            <!-- Pagination links -->
+                            <div class="flex items-center gap-2">
+                                {{-- Previous Page Link --}}
+                                @if ($participations->onFirstPage())
+                                    <span class="px-3 py-2 text-sm font-medium text-gray-400 bg-gray-100 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg cursor-not-allowed">
+                                        Previous
+                                    </span>
+                                @else
+                                    <a href="{{ $participations->previousPageUrl() }}" 
+                                       class="px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                                        Previous
+                                    </a>
+                                @endif
+
+                                {{-- Page Numbers --}}
+                                <div class="hidden sm:flex items-center gap-1">
+                                    @foreach ($participations->getUrlRange(1, $participations->lastPage()) as $page => $url)
+                                        @if ($page == $participations->currentPage())
+                                            <span class="px-3 py-2 text-sm font-medium text-white bg-blue-600 border border-blue-600 rounded-lg">
+                                                {{ $page }}
+                                            </span>
+                                        @elseif ($page == 1 || $page == $participations->lastPage() || abs($page - $participations->currentPage()) <= 2)
+                                            <a href="{{ $url }}" 
+                                               class="px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                                                {{ $page }}
+                                            </a>
+                                        @elseif (abs($page - $participations->currentPage()) == 3)
+                                            <span class="px-2 py-2 text-gray-500">...</span>
+                                        @endif
+                                    @endforeach
+                                </div>
+
+                                {{-- Next Page Link --}}
+                                @if ($participations->hasMorePages())
+                                    <a href="{{ $participations->nextPageUrl() }}" 
+                                       class="px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                                        Next
+                                    </a>
+                                @else
+                                    <span class="px-3 py-2 text-sm font-medium text-gray-400 bg-gray-100 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg cursor-not-allowed">
+                                        Next
+                                    </span>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @endif
             @else
                 <div class="text-center py-12">
                     <p class="text-gray-500 dark:text-gray-400">No participations yet.</p>
@@ -832,10 +898,6 @@
 <script>
 function surveyParticipants() {
     return {
-        search: '',
-        yearFilter: 'all',
-        statusFilter: 'all',
-        urlFilter: 'all',
         showCopyToast: false,
         
         // URLs Modal state
@@ -863,46 +925,6 @@ function surveyParticipants() {
         // Error Modal state
         showErrorModal: false,
         errorMessage: '',
-        
-        matchesFilters(name, university, email, ipAddress, country, status, hasUrl, hasPreviousYears) {
-            // Search filter - search across multiple fields
-            if (this.search) {
-                const searchLower = this.search.toLowerCase();
-                const nameMatch = name.toLowerCase().includes(searchLower);
-                const universityMatch = university.toLowerCase().includes(searchLower);
-                const emailMatch = email.toLowerCase().includes(searchLower);
-                const ipMatch = ipAddress.toLowerCase().includes(searchLower);
-                const countryMatch = country.toLowerCase().includes(searchLower);
-                
-                // Return true if ANY field matches
-                if (!nameMatch && !universityMatch && !emailMatch && !ipMatch && !countryMatch) {
-                    return false;
-                }
-            }
-            
-            // Year filter
-            if (this.yearFilter === 'current_only' && hasPreviousYears) {
-                return false;
-            }
-            if (this.yearFilter === 'previous_years' && !hasPreviousYears) {
-                return false;
-            }
-            
-            // Status filter
-            if (this.statusFilter !== 'all' && status !== this.statusFilter) {
-                return false;
-            }
-            
-            // URL filter
-            if (this.urlFilter === 'with_url' && !hasUrl) {
-                return false;
-            }
-            if (this.urlFilter === 'without_url' && hasUrl) {
-                return false;
-            }
-            
-            return true;
-        },
         
         // URLs Modal Functions
         openUrlsModal(participationId, urls) {

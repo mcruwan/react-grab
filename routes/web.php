@@ -174,6 +174,19 @@ Route::middleware('auth')->group(function () {
         // Version History
         Route::get('/version', [SettingsController::class, 'showVersion'])->name('version');
 
+        // System Settings
+        Route::get('/system', [SettingsController::class, 'systemSettings'])->name('system');
+        Route::post('/system', [SettingsController::class, 'saveSystemSettings'])->name('system.save');
+        Route::get('/system/preview-time', function (Illuminate\Http\Request $request) {
+            $timezone = $request->input('timezone', 'UTC');
+            try {
+                $time = now()->timezone($timezone)->format('Y-m-d H:i:s');
+                return response()->json(['time' => $time]);
+            } catch (\Exception $e) {
+                return response()->json(['time' => 'Invalid timezone'], 400);
+            }
+        })->name('system.preview-time');
+
         // Names Database routes
         Route::prefix('names')->name('names.')->group(function () {
             Route::get('/', [SettingsController::class, 'listNames'])->name('index');

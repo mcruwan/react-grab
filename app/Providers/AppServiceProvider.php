@@ -29,12 +29,32 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
+        // Set application timezone from database settings
+        $this->setApplicationTimezone();
+
         // Initialize Sentry if enabled
         $this->initializeSentry();
 
         // Register model observers
         Academic::observe(AcademicObserver::class);
         University::observe(UniversityObserver::class);
+    }
+
+    /**
+     * Set application timezone from database settings.
+     */
+    protected function setApplicationTimezone(): void
+    {
+        try {
+            $timezone = \App\Models\AppSetting::getValue('app_timezone', 'UTC');
+            
+            if (!empty($timezone)) {
+                date_default_timezone_set($timezone);
+                config(['app.timezone' => $timezone]);
+            }
+        } catch (\Exception $e) {
+            // Silently fail if database is not available (e.g., during migrations)
+        }
     }
 
     /**

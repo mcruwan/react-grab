@@ -91,9 +91,11 @@ class QsSurveyController extends Controller
     /**
      * Display the specified QS survey.
      */
-    public function show(QsSurvey $qsSurvey)
+    public function show(Request $request, QsSurvey $qsSurvey)
     {
-        $qsSurvey->load(['participations.participant.university', 'participations.surveyUrls']);
+        // Build participations query with filters
+        $query = QsSurveyParticipation::where('qs_survey_id', $qsSurvey->id)
+            ->with(['participant.university', 'surveyUrls']);
         
         // Get academic IDs that have participations in previous years
         $academicIdsWithPreviousYears = QsSurveyParticipation::where('participant_type', Academic::class)
@@ -103,7 +105,51 @@ class QsSurveyController extends Controller
             ->pluck('participant_id')
             ->unique();
         
-        return view('qs-surveys.show', compact('qsSurvey', 'academicIdsWithPreviousYears'));
+        // Apply search filter
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function($q) use ($search) {
+                $q->whereHas('participant', function($pq) use ($search) {
+                    $pq->where(function($nameQuery) use ($search) {
+                        $nameQuery->whereRaw("CONCAT(given_name, ' ', family_name) LIKE ?", ["%{$search}%"])
+                                  ->orWhere('primary_email', 'LIKE', "%{$search}%")
+                                  ->orWhereHas('university', function($uq) use ($search) {
+                                      $uq->where('name', 'LIKE', "%{$search}%")
+                                            ->orWhere('country', 'LIKE', "%{$search}%");
+                                  });
+                    });
+                })
+                ->orWhere('ip_address', 'LIKE', "%{$search}%");
+            });
+        }
+        
+        // Apply year filter
+        if ($request->filled('yearFilter') && $request->yearFilter !== 'all') {
+            if ($request->yearFilter === 'current_only') {
+                $query->whereNotIn('participant_id', $academicIdsWithPreviousYears);
+            } elseif ($request->yearFilter === 'previous_years') {
+                $query->whereIn('participant_id', $academicIdsWithPreviousYears);
+            }
+        }
+        
+        // Apply status filter
+        if ($request->filled('statusFilter') && $request->statusFilter !== 'all') {
+            $query->where('status', $request->statusFilter);
+        }
+        
+        // Apply URL filter
+        if ($request->filled('urlFilter') && $request->urlFilter !== 'all') {
+            if ($request->urlFilter === 'with_url') {
+                $query->has('surveyUrls');
+            } elseif ($request->urlFilter === 'without_url') {
+                $query->doesntHave('surveyUrls');
+            }
+        }
+        
+        // Paginate results (100 per page)
+        $participations = $query->latest()->paginate(100)->withQueryString();
+        
+        return view('qs-surveys.show', compact('qsSurvey', 'academicIdsWithPreviousYears', 'participations'));
     }
 
     /**
