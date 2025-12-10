@@ -112,7 +112,9 @@ class QsSurveyController extends Controller
                 $q->whereHas('participant', function($pq) use ($search) {
                     $pq->where(function($nameQuery) use ($search) {
                         $nameQuery->whereRaw("CONCAT(given_name, ' ', family_name) LIKE ?", ["%{$search}%"])
-                                  ->orWhere('primary_email', 'LIKE', "%{$search}%")
+                                  ->orWhereHas('emails', function($emailQuery) use ($search) {
+                                      $emailQuery->where('email', 'LIKE', "%{$search}%");
+                                  })
                                   ->orWhereHas('university', function($uq) use ($search) {
                                       $uq->where('name', 'LIKE', "%{$search}%")
                                             ->orWhere('country', 'LIKE', "%{$search}%");
