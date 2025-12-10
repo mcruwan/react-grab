@@ -21,7 +21,7 @@
                         <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Participations</h2>
                         <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
                             {{ $participations->total() }} {{ Str::plural('participant', $participations->total()) }}
-                            @if(request()->hasAny(['search', 'yearFilter', 'statusFilter', 'urlFilter']))
+                            @if(request()->hasAny(['search', 'yearFilter', 'statusFilter', 'urlFilter', 'countryFilter']))
                                 (filtered)
                             @endif
                         </p>
@@ -74,6 +74,20 @@
                             <option value="all" {{ request('urlFilter', 'all') === 'all' ? 'selected' : '' }}>All URLs</option>
                             <option value="with_url" {{ request('urlFilter') === 'with_url' ? 'selected' : '' }}>With URL</option>
                             <option value="without_url" {{ request('urlFilter') === 'without_url' ? 'selected' : '' }}>Without URL</option>
+                        </select>
+                        
+                        <!-- Country Filter -->
+                        <select 
+                            name="countryFilter"
+                            onchange="this.form.submit()" 
+                            class="w-full sm:w-auto px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none transition-colors"
+                        >
+                            <option value="all" {{ request('countryFilter', 'all') === 'all' ? 'selected' : '' }}>All Countries</option>
+                            @foreach($countries as $country)
+                                <option value="{{ $country }}" {{ request('countryFilter') === $country ? 'selected' : '' }}>
+                                    {{ config("academic_options.countries.{$country}", $country) }}
+                                </option>
+                            @endforeach
                         </select>
                     </form>
                 </div>

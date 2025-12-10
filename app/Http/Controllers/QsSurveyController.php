@@ -148,10 +148,27 @@ class QsSurveyController extends Controller
             }
         }
         
+        // Apply country filter
+        if ($request->filled('countryFilter') && $request->countryFilter !== 'all') {
+            $query->whereHas('participant.university', function($q) use ($request) {
+                $q->where('country', $request->countryFilter);
+            });
+        }
+        
+        // Get distinct countries for filter dropdown
+        $countries = QsSurveyParticipation::where('qs_survey_id', $qsSurvey->id)
+            ->with('participant.university')
+            ->get()
+            ->pluck('participant.university.country')
+            ->filter()
+            ->unique()
+            ->sort()
+            ->values();
+        
         // Paginate results (100 per page)
         $participations = $query->latest()->paginate(100)->withQueryString();
         
-        return view('qs-surveys.show', compact('qsSurvey', 'academicIdsWithPreviousYears', 'participations'));
+        return view('qs-surveys.show', compact('qsSurvey', 'academicIdsWithPreviousYears', 'participations', 'countries'));
     }
 
     /**
