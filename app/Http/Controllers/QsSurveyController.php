@@ -1613,14 +1613,32 @@ class QsSurveyController extends Controller
             }
             $academic = Academic::create($academicData);
 
-            // Create email record
+            // Create or update email record
             $academicEmail = null;
             if ($legacyRecord->email) {
-                $academicEmail = \App\Models\AcademicEmail::create([
-                    'academic_id' => $academic->id,
-                    'email' => $legacyRecord->email,
-                    'status' => 'active',
-                ]);
+                // Check if email already exists
+                $existingEmail = \App\Models\AcademicEmail::where('email', $legacyRecord->email)->first();
+                
+                if ($existingEmail) {
+                    // Email exists - check if it's linked to another active academic
+                    if ($existingEmail->academic_id && Academic::find($existingEmail->academic_id)) {
+                        throw new \Exception("Email {$legacyRecord->email} is already associated with another academic.");
+                    }
+                    
+                    // Email exists but orphaned or linked to deleted academic - update it
+                    $existingEmail->update([
+                        'academic_id' => $academic->id,
+                        'status' => 'active',
+                    ]);
+                    $academicEmail = $existingEmail;
+                } else {
+                    // Create new email record
+                    $academicEmail = \App\Models\AcademicEmail::create([
+                        'academic_id' => $academic->id,
+                        'email' => $legacyRecord->email,
+                        'status' => 'active',
+                    ]);
+                }
             }
 
             // Get or create QS Academic Survey for 2026 (legacy survey year)

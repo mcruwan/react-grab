@@ -88,9 +88,9 @@ class Academic extends Model
     {
         parent::boot();
 
-        // When an academic is deleted, reset any linked legacy records back to pending
+        // When an academic is deleted (soft or hard delete)
         static::deleting(function ($academic) {
-            // Find any legacy records that were imported to this academic
+            // Reset any linked legacy records back to pending
             \App\Models\LegacySurveyData::where('imported_to_academic_id', $academic->id)
                 ->update([
                     'import_status' => 'pending',
@@ -98,6 +98,9 @@ class Academic extends Model
                     'imported_at' => null,
                     'import_notes' => null,
                 ]);
+            
+            // Delete associated emails (needed because soft delete doesn't trigger cascade)
+            AcademicEmail::where('academic_id', $academic->id)->delete();
         });
     }
 
