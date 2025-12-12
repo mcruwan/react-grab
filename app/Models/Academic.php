@@ -82,6 +82,26 @@ class Academic extends Model
     ];
 
     /**
+     * Boot the model.
+     */
+    protected static function boot()
+    {
+        parent::boot();
+
+        // When an academic is deleted, reset any linked legacy records back to pending
+        static::deleting(function ($academic) {
+            // Find any legacy records that were imported to this academic
+            \App\Models\LegacySurveyData::where('imported_to_academic_id', $academic->id)
+                ->update([
+                    'import_status' => 'pending',
+                    'imported_to_academic_id' => null,
+                    'imported_at' => null,
+                    'import_notes' => null,
+                ]);
+        });
+    }
+
+    /**
      * Get the university that the academic belongs to.
      */
     public function university(): BelongsTo

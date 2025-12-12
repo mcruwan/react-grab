@@ -1391,12 +1391,25 @@ class QsSurveyController extends Controller
             ]);
         }
 
-        // Step 2: Search in legacy_survey_data table
-        $legacyRecord = \App\Models\LegacySurveyData::where('email', $email)
-            ->where('import_status', 'pending')
-            ->first();
+        // Step 2: Search in legacy_survey_data table (regardless of import status)
+        $legacyRecord = \App\Models\LegacySurveyData::where('email', $email)->first();
 
         if ($legacyRecord) {
+            // If it's marked as imported, verify the academic still exists
+            if ($legacyRecord->import_status === 'imported' && $legacyRecord->imported_to_academic_id) {
+                $linkedAcademic = Academic::find($legacyRecord->imported_to_academic_id);
+                
+                // If the academic was deleted, reset the legacy record and proceed with import
+                if (!$linkedAcademic) {
+                    $legacyRecord->update([
+                        'import_status' => 'pending',
+                        'imported_to_academic_id' => null,
+                        'imported_at' => null,
+                        'import_notes' => null,
+                    ]);
+                }
+            }
+
             $similarUniversities = $legacyRecord->findSimilarUniversities();
 
             // Log email search (found in legacy)
@@ -1415,6 +1428,7 @@ class QsSurveyController extends Controller
                     'department' => $legacyRecord->department,
                     'country' => $legacyRecord->country,
                     'job_title' => $legacyRecord->job_title,
+                    'import_status' => $legacyRecord->import_status,
                 ],
                 'similar_universities' => $similarUniversities->map(function ($uni) {
                     return [
@@ -1552,12 +1566,25 @@ class QsSurveyController extends Controller
     {
         $legacyRecord = \App\Models\LegacySurveyData::findOrFail($data['legacy_id']);
 
-        // Check if already imported
-        if ($legacyRecord->import_status !== 'pending') {
-            return response()->json([
-                'success' => false,
-                'message' => 'This legacy record has already been imported',
-            ], 422);
+        // Check if already imported AND the academic still exists
+        if ($legacyRecord->import_status === 'imported' && $legacyRecord->imported_to_academic_id) {
+            $linkedAcademic = Academic::find($legacyRecord->imported_to_academic_id);
+            
+            if ($linkedAcademic) {
+                // Academic still exists, can't re-import
+                return response()->json([
+                    'success' => false,
+                    'message' => 'This legacy record has already been imported and the academic still exists',
+                ], 422);
+            } else {
+                // Academic was deleted, reset the legacy record to allow re-import
+                $legacyRecord->update([
+                    'import_status' => 'pending',
+                    'imported_to_academic_id' => null,
+                    'imported_at' => null,
+                    'import_notes' => null,
+                ]);
+            }
         }
 
         DB::beginTransaction();
