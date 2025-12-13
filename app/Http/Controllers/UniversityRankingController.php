@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\University;
 use App\Models\UniversityRanking;
 use App\Models\RankingProvider;
+use App\Services\RankingAnalyticsService;
 use Illuminate\Http\Request;
 
 class UniversityRankingController extends Controller
@@ -171,6 +172,48 @@ class UniversityRankingController extends Controller
 
         return redirect()->route('universities.edit.rankings', $university)
             ->with('success', 'Ranking deleted successfully.');
+    }
+
+    /**
+     * Display advanced analytics for university QS rankings.
+     */
+    public function analytics(University $university, RankingAnalyticsService $analyticsService)
+    {
+        $analytics = $analyticsService->getAnalytics($university);
+        
+        // Add years of data count to summary
+        if ($analytics['hasData'] && $analytics['summary']) {
+            $analytics['summary']['yearsOfData'] = $analytics['rankings']->count();
+        }
+
+        // Get advanced reputation analytics
+        $reputationAnalytics = [];
+        $targetingAnalytics = [];
+        if ($analytics['hasData'] && $analytics['rankings']->isNotEmpty()) {
+            $latestRanking = $analytics['rankings']->first();
+            $metrics = $latestRanking->metrics_data ?? [];
+            
+            $reputationAnalytics = $analyticsService->getReputationAnalytics($university, $analytics['rankings']);
+            $targetingAnalytics = $analyticsService->getTargetingAnalytics($university, $metrics);
+        }
+
+        return view('universities.rankings.analytics', [
+            'university' => $university,
+            'analytics' => $analytics,
+            'reputationAnalytics' => $reputationAnalytics,
+            'targetingAnalytics' => $targetingAnalytics,
+            'metricWeights' => RankingAnalyticsService::METRIC_WEIGHTS,
+            'metricLabels' => RankingAnalyticsService::METRIC_LABELS,
+            'lensGroups' => RankingAnalyticsService::LENS_GROUPS,
+            'reputationConfig' => RankingAnalyticsService::REPUTATION_CONFIG,
+            'globalRegions' => RankingAnalyticsService::GLOBAL_REGIONS,
+            'facultyAreas' => RankingAnalyticsService::FACULTY_AREAS,
+            'reputationBenchmarks' => RankingAnalyticsService::REPUTATION_BENCHMARKS,
+            'countryData' => RankingAnalyticsService::COUNTRY_TARGETING_DATA,
+            'academicCriteria' => RankingAnalyticsService::ACADEMIC_PROFILE_CRITERIA,
+            'employerCriteria' => RankingAnalyticsService::EMPLOYER_PROFILE_CRITERIA,
+            'conferenceGuide' => RankingAnalyticsService::CONFERENCE_JOURNAL_GUIDE,
+        ]);
     }
 }
 

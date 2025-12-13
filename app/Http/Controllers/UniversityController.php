@@ -385,12 +385,59 @@ class UniversityController extends Controller
         $query = University::withCount('academics')
             ->with(['rankings.provider']);
 
-        // Apply search to entire database
+        // Apply advanced search to entire database
         if (!empty($search)) {
-            $query->where(function($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('city', 'like', "%{$search}%")
-                  ->orWhere('country', 'like', "%{$search}%");
+            // Normalize search term: remove extra spaces, convert to lowercase
+            $searchTerm = trim($search);
+            
+            // Split search term by spaces to handle multi-word searches
+            $keywords = array_filter(explode(' ', $searchTerm));
+            
+            $query->where(function($q) use ($searchTerm, $keywords) {
+                // Search in university fields
+                $q->where('name', 'like', "%{$searchTerm}%")
+                  ->orWhere('city', 'like', "%{$searchTerm}%")
+                  ->orWhere('country', 'like', "%{$searchTerm}%")
+                  ->orWhere('website_url', 'like', "%{$searchTerm}%")
+                  ->orWhere('description', 'like', "%{$searchTerm}%")
+                  ->orWhere('subject_strengths', 'like', "%{$searchTerm}%")
+                  ->orWhere('affiliations', 'like', "%{$searchTerm}%");
+                
+                // Search with each keyword separately (helps with spaces)
+                foreach ($keywords as $keyword) {
+                    if (strlen($keyword) >= 2) {
+                        $q->orWhere('name', 'like', "%{$keyword}%")
+                          ->orWhere('city', 'like', "%{$keyword}%")
+                          ->orWhere('country', 'like', "%{$keyword}%");
+                    }
+                }
+                
+                // Search with dashes replaced by spaces (helps with hyphenated names)
+                if (strpos($searchTerm, '-') !== false) {
+                    $searchWithSpaces = str_replace('-', ' ', $searchTerm);
+                    $q->orWhere('name', 'like', "%{$searchWithSpaces}%")
+                      ->orWhere('city', 'like', "%{$searchWithSpaces}%");
+                }
+                
+                // Search with spaces replaced by dashes (reverse case)
+                if (strpos($searchTerm, ' ') !== false) {
+                    $searchWithDashes = str_replace(' ', '-', $searchTerm);
+                    $q->orWhere('name', 'like', "%{$searchWithDashes}%")
+                      ->orWhere('city', 'like', "%{$searchWithDashes}%");
+                }
+                
+                // Search in related academics' emails (if email-like pattern)
+                if (filter_var($searchTerm, FILTER_VALIDATE_EMAIL) || strpos($searchTerm, '@') !== false) {
+                    $q->orWhereHas('academics', function($academicQuery) use ($searchTerm) {
+                        $academicQuery->where('email', 'like', "%{$searchTerm}%")
+                            ->orWhere('university_email', 'like', "%{$searchTerm}%");
+                    });
+                }
+                
+                // Search by established year if numeric
+                if (is_numeric($searchTerm) && strlen($searchTerm) == 4) {
+                    $q->orWhere('established_year', '=', $searchTerm);
+                }
             });
         }
 

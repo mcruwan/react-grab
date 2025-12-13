@@ -250,20 +250,22 @@ class SpotlightUniversityController extends Controller
     }
 
     /**
-     * Search universities for autocomplete.
+     * Search universities for autocomplete with advanced matching.
      */
     public function searchUniversities(Request $request)
     {
         $search = $request->get('q', '');
         
+        if (empty($search)) {
+            return response()->json([]);
+        }
+        
+        // Use the enhanced search scope from University model
         $universities = University::active()
-            ->where(function ($query) use ($search) {
-                $query->where('name', 'like', '%' . $search . '%')
-                    ->orWhere('country', 'like', '%' . $search . '%');
-            })
+            ->search($search)
             ->orderBy('name')
             ->limit(20)
-            ->get(['id', 'name', 'country']);
+            ->get(['id', 'name', 'country', 'city']);
 
         return response()->json($universities);
     }

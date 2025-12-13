@@ -61,6 +61,7 @@ Route::middleware('auth')->group(function () {
     // University Rankings Management
     Route::prefix('universities/{university}/rankings')->name('universities.rankings.')->group(function () {
         Route::get('/', [\App\Http\Controllers\UniversityRankingController::class, 'index'])->name('index');
+        Route::get('/analytics', [\App\Http\Controllers\UniversityRankingController::class, 'analytics'])->name('analytics');
         Route::get('/create', [\App\Http\Controllers\UniversityRankingController::class, 'create'])->name('create');
         Route::post('/', [\App\Http\Controllers\UniversityRankingController::class, 'store'])->name('store');
         Route::get('/{ranking}/edit', [\App\Http\Controllers\UniversityRankingController::class, 'edit'])->name('edit');

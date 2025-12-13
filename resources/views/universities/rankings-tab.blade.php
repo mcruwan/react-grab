@@ -8,7 +8,14 @@
 
 <div>
     <!-- Header Actions -->
-    <div class="mb-6 flex justify-end items-center">
+    <div class="mb-6 flex justify-end items-center gap-3">
+        <a href="{{ route('universities.rankings.analytics', $university) }}" 
+           class="bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm inline-flex items-center">
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+            </svg>
+            Analytics
+        </a>
         @if(!auth()->user()->isManager())
             <a href="{{ route('universities.rankings.create', $university) }}" 
                class="bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm inline-flex items-center">
@@ -63,18 +70,10 @@
                 <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm">
                     <!-- Provider Header -->
                     <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <h2 class="text-xl font-semibold text-gray-900 dark:text-white">{{ $provider->name }}</h2>
-                                @if($provider->description)
-                                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $provider->description }}</p>
-                                @endif
-                            </div>
-                            @if($provider->website_url)
-                                <a href="{{ $provider->website_url }}" target="_blank" 
-                                   class="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 text-sm">
-                                    Visit Website →
-                                </a>
+                        <div>
+                            <h2 class="text-xl font-semibold text-gray-900 dark:text-white">{{ $provider->name }}</h2>
+                            @if($provider->description)
+                                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $provider->description }}</p>
                             @endif
                         </div>
                     </div>

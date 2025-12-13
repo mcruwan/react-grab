@@ -122,15 +122,65 @@ class University extends Model
     }
 
     /**
-     * Scope a query to search universities by name.
+     * Scope a query to search universities with advanced matching.
      */
     public function scopeSearch($query, $search)
     {
-        if ($search) {
-            return $query->whereRaw('MATCH(name) AGAINST(? IN BOOLEAN MODE)', [$search])
-                ->orWhere('name', 'like', "%{$search}%");
+        if (empty($search)) {
+            return $query;
         }
-        return $query;
+        
+        // Normalize search term
+        $searchTerm = trim($search);
+        
+        // Split search term by spaces to handle multi-word searches
+        $keywords = array_filter(explode(' ', $searchTerm));
+        
+        return $query->where(function($q) use ($searchTerm, $keywords) {
+            // Primary search in main fields
+            $q->where('name', 'like', "%{$searchTerm}%")
+              ->orWhere('city', 'like', "%{$searchTerm}%")
+              ->orWhere('country', 'like', "%{$searchTerm}%")
+              ->orWhere('website_url', 'like', "%{$searchTerm}%")
+              ->orWhere('description', 'like', "%{$searchTerm}%")
+              ->orWhere('subject_strengths', 'like', "%{$searchTerm}%")
+              ->orWhere('affiliations', 'like', "%{$searchTerm}%");
+            
+            // Search with each keyword separately
+            foreach ($keywords as $keyword) {
+                if (strlen($keyword) >= 2) {
+                    $q->orWhere('name', 'like', "%{$keyword}%")
+                      ->orWhere('city', 'like', "%{$keyword}%")
+                      ->orWhere('country', 'like', "%{$keyword}%");
+                }
+            }
+            
+            // Handle dashes vs spaces conversion
+            if (strpos($searchTerm, '-') !== false) {
+                $searchWithSpaces = str_replace('-', ' ', $searchTerm);
+                $q->orWhere('name', 'like', "%{$searchWithSpaces}%")
+                  ->orWhere('city', 'like', "%{$searchWithSpaces}%");
+            }
+            
+            if (strpos($searchTerm, ' ') !== false) {
+                $searchWithDashes = str_replace(' ', '-', $searchTerm);
+                $q->orWhere('name', 'like', "%{$searchWithDashes}%")
+                  ->orWhere('city', 'like', "%{$searchWithDashes}%");
+            }
+            
+            // Search in related academics' emails
+            if (filter_var($searchTerm, FILTER_VALIDATE_EMAIL) || strpos($searchTerm, '@') !== false) {
+                $q->orWhereHas('academics', function($academicQuery) use ($searchTerm) {
+                    $academicQuery->where('email', 'like', "%{$searchTerm}%")
+                        ->orWhere('university_email', 'like', "%{$searchTerm}%");
+                });
+            }
+            
+            // Search by year if numeric
+            if (is_numeric($searchTerm) && strlen($searchTerm) == 4) {
+                $q->orWhere('established_year', '=', $searchTerm);
+            }
+        });
     }
 
     /**
