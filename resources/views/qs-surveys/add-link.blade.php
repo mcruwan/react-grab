@@ -10,7 +10,7 @@
     <!-- Main Content Area -->
     <div class="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-900">
         <div class="p-8">
-            <div class="max-w-3xl">
+            <div class="max-w-7xl mx-auto">
                 <!-- Header -->
                 <div class="mb-6">
                     <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Add Survey Link</h1>
@@ -18,7 +18,12 @@
                         Search for an academic by email and add their survey link to {{ $qsSurvey->name }}
                     </p>
                 </div>
+                
+                <!-- Main Content Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
+                <!-- Left Column: Main Card -->
+                <div class="lg:col-span-2">
                 <!-- Main Card -->
                 <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm">
                     <!-- STEP 1: Email Search -->
@@ -198,18 +203,6 @@
                             </div>
                         </div>
 
-                        <div x-show="addLinkLegacy?.import_status === 'imported'" class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-                            <div class="flex items-start">
-                                <svg class="w-5 h-5 text-blue-600 dark:text-blue-400 mr-3 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-                                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
-                                </svg>
-                                <div class="flex-1">
-                                    <h4 class="text-sm font-semibold text-blue-800 dark:text-blue-300">Previously Imported</h4>
-                                    <p class="text-xs text-blue-700 dark:text-blue-400 mt-0.5">This record was previously imported but the academic was deleted. You can import it again.</p>
-                                </div>
-                            </div>
-                        </div>
-
                         <div class="bg-gray-50 dark:bg-gray-900/50 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
                             <div class="space-y-2 text-sm">
                                 <div class="flex">
@@ -241,9 +234,12 @@
                                                 :disabled="addLinkUniversityAction !== 'select'"
                                                 class="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white disabled:opacity-50 disabled:cursor-not-allowed focus:ring-2 focus:ring-teal-500">
                                             <template x-for="uni in addLinkSimilarUniversities" :key="uni.id">
-                                                <option :value="uni.id" x-text="`${uni.name} (${uni.country})`"></option>
+                                                <option :value="uni.id" x-text="`${uni.name} (${uni.country})${uni.has_qs_ranking ? ' [QS ✓]' : ''}`"></option>
                                             </template>
                                         </select>
+                                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                            <span class="font-medium">[QS ✓]</span> indicates this university has ranking data in the system
+                                        </p>
                                     </div>
                                 </label>
                                 
@@ -578,64 +574,174 @@
                         </div>
                     </div>
                 </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Error Modal -->
-    <div x-show="showErrorModal" 
-         x-cloak
-         class="fixed inset-0 z-50 overflow-y-auto"
-         x-transition:enter="transition ease-out duration-300"
-         x-transition:enter-start="opacity-0"
-         x-transition:enter-end="opacity-100"
-         x-transition:leave="transition ease-in duration-200"
-         x-transition:leave-start="opacity-100"
-         x-transition:leave-end="opacity-0">
-        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
-            <!-- Backdrop -->
-            <div class="fixed inset-0 bg-gray-500 dark:bg-gray-900 bg-opacity-75 dark:bg-opacity-75 transition-opacity" @click="closeErrorModal()"></div>
-
-            <!-- Modal Content -->
-            <div class="relative bg-white dark:bg-gray-800 rounded-xl shadow-xl transform transition-all sm:max-w-md sm:w-full mx-4"
-                 x-transition:enter="transition ease-out duration-300"
-                 x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                 x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
-                 x-transition:leave="transition ease-in duration-200"
-                 x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
-                 x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                 @click.stop>
+                </div>
+                <!-- End Left Column -->
                 
-                <!-- Modal Header -->
-                <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-red-50 dark:bg-red-900/20">
-                    <div class="flex items-center justify-between">
-                        <h3 class="text-lg font-semibold text-red-900 dark:text-red-200 flex items-center">
-                            <svg class="w-6 h-6 mr-2 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                            </svg>
-                            Error
-                        </h3>
-                        <button type="button" @click="closeErrorModal()" class="text-gray-400 hover:text-gray-500 dark:hover:text-gray-300">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                            </svg>
-                        </button>
+                <!-- Right Column: Documentation -->
+                <div class="lg:col-span-1">
+                    <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm sticky top-6">
+                        <div class="p-5 border-b border-gray-200 dark:border-gray-700">
+                            <h2 class="text-lg font-semibold text-gray-900 dark:text-white flex items-center">
+                                <svg class="w-5 h-5 mr-2 text-teal-600 dark:text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                                How It Works
+                            </h2>
+                        </div>
+                        
+                        <div class="p-5 space-y-6 text-sm overflow-y-auto max-h-[calc(100vh-8rem)]">
+                            <!-- Overview -->
+                            <div>
+                                <h3 class="font-semibold text-gray-900 dark:text-white mb-2 flex items-center">
+                                    <span class="flex items-center justify-center w-6 h-6 rounded-full bg-teal-100 dark:bg-teal-900/30 text-teal-700 dark:text-teal-400 text-xs font-bold mr-2">i</span>
+                                    Overview
+                                </h3>
+                                <p class="text-gray-600 dark:text-gray-400 text-xs leading-relaxed">
+                                    This feature allows you to add survey links for academics by searching their email. The system handles both existing academics and legacy data import automatically.
+                                </p>
+                            </div>
+
+                            <!-- Process Flow -->
+                            <div>
+                                <h3 class="font-semibold text-gray-900 dark:text-white mb-3">Process Flow</h3>
+                                <div class="space-y-3">
+                                    <!-- Step 1 -->
+                                    <div class="relative pl-8">
+                                        <div class="absolute left-0 top-0 flex items-center justify-center w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 text-xs font-bold">1</div>
+                                        <div>
+                                            <h4 class="font-medium text-gray-900 dark:text-white text-xs mb-1">Email Search</h4>
+                                            <p class="text-gray-600 dark:text-gray-400 text-xs">System searches in academic_emails table first, then checks legacy_survey_data if not found.</p>
+                                        </div>
+                                    </div>
+
+                                    <!-- Step 2 -->
+                                    <div class="relative pl-8">
+                                        <div class="absolute left-0 top-0 flex items-center justify-center w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 text-xs font-bold">2</div>
+                                        <div>
+                                            <h4 class="font-medium text-gray-900 dark:text-white text-xs mb-1">Result Classification</h4>
+                                            <ul class="text-xs text-gray-600 dark:text-gray-400 space-y-1 mt-2">
+                                                <li class="flex items-start">
+                                                    <svg class="w-3 h-3 mr-1.5 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                                    </svg>
+                                                    <span><strong>Found in Academics:</strong> Academic exists, ready to add URL</span>
+                                                </li>
+                                                <li class="flex items-start">
+                                                    <svg class="w-3 h-3 mr-1.5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
+                                                    </svg>
+                                                    <span><strong>Found in Legacy:</strong> Requires university matching and import</span>
+                                                </li>
+                                                <li class="flex items-start">
+                                                    <svg class="w-3 h-3 mr-1.5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+                                                    </svg>
+                                                    <span><strong>Not Found:</strong> Email doesn't exist in either database</span>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </div>
+
+                                    <!-- Step 3 -->
+                                    <div class="relative pl-8">
+                                        <div class="absolute left-0 top-0 flex items-center justify-center w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 text-xs font-bold">3</div>
+                                        <div>
+                                            <h4 class="font-medium text-gray-900 dark:text-white text-xs mb-1">University Matching (Legacy Only)</h4>
+                                            <p class="text-gray-600 dark:text-gray-400 text-xs">Smart matching finds universities by name + country (handles both ISO codes like "IN" and full names like "India").</p>
+                                            <div class="mt-2 p-2 bg-teal-50 dark:bg-teal-900/20 rounded border border-teal-200 dark:border-teal-800">
+                                                <p class="text-xs text-teal-700 dark:text-teal-300 flex items-start">
+                                                    <svg class="w-3 h-3 mr-1 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
+                                                    </svg>
+                                                    <span><strong>[QS ✓]</strong> indicates university has ranking data</span>
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Step 4 -->
+                                    <div class="relative pl-8">
+                                        <div class="absolute left-0 top-0 flex items-center justify-center w-6 h-6 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 text-xs font-bold">4</div>
+                                        <div>
+                                            <h4 class="font-medium text-gray-900 dark:text-white text-xs mb-1">Data Import</h4>
+                                            <p class="text-gray-600 dark:text-gray-400 text-xs">Creates academic record, adds to 2026 survey (historical), then adds to current survey.</p>
+                                        </div>
+                                    </div>
+
+                                    <!-- Step 5 -->
+                                    <div class="relative pl-8">
+                                        <div class="absolute left-0 top-0 flex items-center justify-center w-6 h-6 rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-xs font-bold">✓</div>
+                                        <div>
+                                            <h4 class="font-medium text-gray-900 dark:text-white text-xs mb-1">Survey URL Added</h4>
+                                            <p class="text-gray-600 dark:text-gray-400 text-xs">URL is saved with status, date received, and optional notes.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Key Features -->
+                            <div>
+                                <h3 class="font-semibold text-gray-900 dark:text-white mb-3">Key Features</h3>
+                                <div class="space-y-2">
+                                    <div class="flex items-start">
+                                        <svg class="w-4 h-4 mr-2 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                        </svg>
+                                        <span class="text-xs text-gray-600 dark:text-gray-400"><strong>Duplicate Prevention:</strong> Checks for existing emails and participations</span>
+                                    </div>
+                                    <div class="flex items-start">
+                                        <svg class="w-4 h-4 mr-2 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                        </svg>
+                                        <span class="text-xs text-gray-600 dark:text-gray-400"><strong>Orphaned Email Recovery:</strong> Fixes emails without valid academics</span>
+                                    </div>
+                                    <div class="flex items-start">
+                                        <svg class="w-4 h-4 mr-2 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                        </svg>
+                                        <span class="text-xs text-gray-600 dark:text-gray-400"><strong>Intelligent Matching:</strong> Prioritizes universities with QS ranking data</span>
+                                    </div>
+                                    <div class="flex items-start">
+                                        <svg class="w-4 h-4 mr-2 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                        </svg>
+                                        <span class="text-xs text-gray-600 dark:text-gray-400"><strong>Transaction Safety:</strong> All operations wrapped in database transactions</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Technical Details -->
+                            <div class="border-t border-gray-200 dark:border-gray-700 pt-4">
+                                <h3 class="font-semibold text-gray-900 dark:text-white mb-3">Technical Details</h3>
+                                <div class="space-y-3 text-xs">
+                                    <div>
+                                        <h4 class="font-medium text-gray-700 dark:text-gray-300 mb-1">Database Tables</h4>
+                                        <ul class="space-y-1 text-gray-600 dark:text-gray-400 ml-4">
+                                            <li>• <code class="px-1 py-0.5 bg-gray-100 dark:bg-gray-700 rounded text-xs">academics</code> - Main academic records</li>
+                                            <li>• <code class="px-1 py-0.5 bg-gray-100 dark:bg-gray-700 rounded text-xs">academic_emails</code> - Email addresses</li>
+                                            <li>• <code class="px-1 py-0.5 bg-gray-100 dark:bg-gray-700 rounded text-xs">legacy_survey_data</code> - Historical survey data</li>
+                                            <li>• <code class="px-1 py-0.5 bg-gray-100 dark:bg-gray-700 rounded text-xs">universities</code> - University records</li>
+                                            <li>• <code class="px-1 py-0.5 bg-gray-100 dark:bg-gray-700 rounded text-xs">qs_survey_participations</code> - Survey participations</li>
+                                            <li>• <code class="px-1 py-0.5 bg-gray-100 dark:bg-gray-700 rounded text-xs">participation_survey_urls</code> - Survey URLs</li>
+                                        </ul>
+                                    </div>
+                                    
+                                    <div>
+                                        <h4 class="font-medium text-gray-700 dark:text-gray-300 mb-1">API Endpoints</h4>
+                                        <ul class="space-y-1 text-gray-600 dark:text-gray-400 ml-4">
+                                            <li>• <code class="px-1 py-0.5 bg-gray-100 dark:bg-gray-700 rounded text-xs">POST /search-by-email</code> - Search for academic</li>
+                                            <li>• <code class="px-1 py-0.5 bg-gray-100 dark:bg-gray-700 rounded text-xs">POST /add-survey-link</code> - Add URL to academic</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
-
-                <!-- Modal Body -->
-                <div class="px-6 py-6">
-                    <div class="text-sm text-gray-700 dark:text-gray-300 leading-relaxed [&_strong]:font-semibold [&_strong]:text-gray-900 [&_strong]:dark:text-white" x-html="errorMessage"></div>
+                <!-- End Right Column -->
+                
                 </div>
-
-                <!-- Modal Footer -->
-                <div class="px-6 py-4 bg-gray-50 dark:bg-gray-900/50 border-t border-gray-200 dark:border-gray-700 flex justify-end">
-                    <button type="button" 
-                            @click="closeErrorModal()"
-                            class="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors">
-                        Close
-                    </button>
-                </div>
+                <!-- End Grid -->
             </div>
         </div>
     </div>
@@ -655,7 +761,7 @@ function addLinkPage() {
         addLinkSimilarUniversities: [],
         addLinkExistingParticipation: null,
         addLinkUrl: '',
-        addLinkReceivedDate: sessionStorage.getItem('addLinkReceivedDate') || new Date().toISOString().split('T')[0],
+        addLinkReceivedDate: new Date().toISOString().split('T')[0],
         addLinkStatus: 'active',
         addLinkNotes: '',
         addLinkUniversityAction: 'select',
@@ -663,17 +769,6 @@ function addLinkPage() {
         addLinkUniversityName: '',
         addLinkSuccessMessage: '',
         addLinkSuccessData: null,
-        
-        // Error Modal state
-        showErrorModal: false,
-        errorMessage: '',
-        
-        init() {
-            // Watch for changes to addLinkReceivedDate and save to session storage
-            this.$watch('addLinkReceivedDate', value => {
-                sessionStorage.setItem('addLinkReceivedDate', value);
-            });
-        },
         
         resetAddLinkModal() {
             this.addLinkStep = 'search';
@@ -795,31 +890,14 @@ function addLinkPage() {
                     this.addLinkSuccessData = data;
                     this.addLinkStep = 'success';
                 } else {
-                    // Handle validation errors
-                    if (data.errors && data.errors.url) {
-                        this.showError(data.errors.url[0]);
-                    } else if (data.message) {
-                        this.showError(data.message);
-                    } else {
-                        this.showError('An error occurred. Please try again.');
-                    }
+                    alert(data.message || 'An error occurred');
                 }
             } catch (error) {
                 console.error('Submit error:', error);
-                this.showError('An error occurred. Please try again.');
+                alert('An error occurred. Please try again.');
             } finally {
                 this.addLinkSubmitting = false;
             }
-        },
-        
-        showError(message) {
-            this.errorMessage = message;
-            this.showErrorModal = true;
-        },
-        
-        closeErrorModal() {
-            this.showErrorModal = false;
-            this.errorMessage = '';
         },
         
         addAnotherLink() {

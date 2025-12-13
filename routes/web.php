@@ -170,6 +170,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/database-backup/create', [SettingsController::class, 'createBackup'])->name('database-backup.create');
         Route::get('/database-backup/download/{filename}', [SettingsController::class, 'downloadBackup'])->name('database-backup.download');
         Route::delete('/database-backup/{filename}', [SettingsController::class, 'deleteBackup'])->name('database-backup.delete');
+        Route::post('/database-backup/restore/{filename}', [SettingsController::class, 'restoreBackup'])->name('database-backup.restore');
+        Route::post('/database-backup/upload-restore', [SettingsController::class, 'uploadAndRestore'])->name('database-backup.upload-restore');
         
         // Version History
         Route::get('/version', [SettingsController::class, 'showVersion'])->name('version');

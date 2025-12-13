@@ -82,29 +82,6 @@ class Academic extends Model
     ];
 
     /**
-     * Boot the model.
-     */
-    protected static function boot()
-    {
-        parent::boot();
-
-        // When an academic is deleted (soft or hard delete)
-        static::deleting(function ($academic) {
-            // Reset any linked legacy records back to pending
-            \App\Models\LegacySurveyData::where('imported_to_academic_id', $academic->id)
-                ->update([
-                    'import_status' => 'pending',
-                    'imported_to_academic_id' => null,
-                    'imported_at' => null,
-                    'import_notes' => null,
-                ]);
-            
-            // Delete associated emails (needed because soft delete doesn't trigger cascade)
-            AcademicEmail::where('academic_id', $academic->id)->delete();
-        });
-    }
-
-    /**
      * Get the university that the academic belongs to.
      */
     public function university(): BelongsTo
@@ -200,13 +177,12 @@ class Academic extends Model
     public function scopeSearch($query, $search)
     {
         if ($search) {
-            return $query->where(function($q) use ($search) {
-                $q->where('given_name', 'like', "%{$search}%")
-                    ->orWhere('family_name', 'like', "%{$search}%")
-                    ->orWhereHas('emails', function($emailQuery) use ($search) {
-                        $emailQuery->where('email', 'like', "%{$search}%");
-                    });
-            });
+            return $query->whereRaw('MATCH(given_name, family_name) AGAINST(? IN BOOLEAN MODE)', [$search])
+                ->orWhere('given_name', 'like', "%{$search}%")
+                ->orWhere('family_name', 'like', "%{$search}%")
+                ->orWhereHas('emails', function($q) use ($search) {
+                    $q->where('email', 'like', "%{$search}%");
+                });
         }
         return $query;
     }

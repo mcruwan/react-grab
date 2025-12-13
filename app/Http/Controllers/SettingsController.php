@@ -363,37 +363,55 @@ class SettingsController extends Controller
 
             // Get database configuration
             $dbConfig = config('database.connections.' . config('database.default'));
-            $database = $dbConfig['database'];
-            $username = $dbConfig['username'];
-            $password = $dbConfig['password'];
-            $host = $dbConfig['host'];
-            $port = $dbConfig['port'] ?? '3306';
+            $driver = $dbConfig['driver'] ?? 'mysql';
+            
+            \Log::info("Creating database backup (Driver: {$driver})");
 
-            // Try to find mysqldump
-            $mysqldumpPath = $this->findMysqldump();
+            // Handle SQLite differently
+            if ($driver === 'sqlite') {
+                \Log::info("Using SQLite backup method");
+                $this->createLaravelBackup($backupPath);
+            } else {
+                // MySQL backup logic
+                $database = $dbConfig['database'];
+                $username = $dbConfig['username'];
+                $password = $dbConfig['password'];
+                $host = $dbConfig['host'];
+                $port = $dbConfig['port'] ?? '3306';
 
-            if ($mysqldumpPath) {
-                // Use mysqldump
-                $command = sprintf(
-                    '"%s" --user=%s --password=%s --host=%s --port=%s %s > "%s" 2>&1',
-                    $mysqldumpPath,
-                    escapeshellarg($username),
-                    escapeshellarg($password),
-                    escapeshellarg($host),
-                    escapeshellarg($port),
-                    escapeshellarg($database),
-                    $backupPath
-                );
+                // Try to find mysqldump
+                $mysqldumpPath = $this->findMysqldump();
 
-                exec($command, $output, $returnCode);
+                if ($mysqldumpPath) {
+                    \Log::info("Using mysqldump for backup: {$mysqldumpPath}");
+                    
+                    // Use mysqldump with options for complete backup
+                    $command = sprintf(
+                        '"%s" --user=%s --password=%s --host=%s --port=%s --single-transaction --routines --triggers --events --add-drop-table --complete-insert --hex-blob --skip-lock-tables %s > "%s" 2>&1',
+                        $mysqldumpPath,
+                        escapeshellarg($username),
+                        escapeshellarg($password),
+                        escapeshellarg($host),
+                        escapeshellarg($port),
+                        escapeshellarg($database),
+                        $backupPath
+                    );
 
-                if ($returnCode !== 0) {
-                    // mysqldump failed, fallback to Laravel export
+                    exec($command, $output, $returnCode);
+
+                    if ($returnCode !== 0) {
+                        \Log::warning("mysqldump failed with return code {$returnCode}. Output: " . implode("\n", $output));
+                        \Log::info("Falling back to Laravel backup method");
+                        // mysqldump failed, fallback to Laravel export
+                        $this->createLaravelBackup($backupPath);
+                    } else {
+                        \Log::info("Database backup created successfully using mysqldump");
+                    }
+                } else {
+                    \Log::info("mysqldump not found, using Laravel backup method");
+                    // mysqldump not found, use Laravel export
                     $this->createLaravelBackup($backupPath);
                 }
-            } else {
-                // mysqldump not found, use Laravel export
-                $this->createLaravelBackup($backupPath);
             }
 
             // Verify backup was created
@@ -490,31 +508,91 @@ class SettingsController extends Controller
      */
     private function createLaravelBackup($backupPath)
     {
-        $database = config('database.connections.' . config('database.default'))['database'];
+        $dbConfig = config('database.connections.' . config('database.default'));
+        $database = $dbConfig['database'];
+        $driver = $dbConfig['driver'] ?? 'mysql';
+        $isSqlite = ($driver === 'sqlite');
         
         $sql = "-- Database Backup\n";
         $sql .= "-- Generated: " . date('Y-m-d H:i:s') . "\n";
-        $sql .= "-- Database: {$database}\n\n";
-        $sql .= "SET FOREIGN_KEY_CHECKS=0;\n\n";
+        $sql .= "-- Database: {$database}\n";
+        $sql .= "-- Driver: {$driver}\n";
+        $sql .= "-- Laravel Backup Method\n\n";
+        
+        if (!$isSqlite) {
+            $sql .= "SET FOREIGN_KEY_CHECKS=0;\n";
+            $sql .= "SET SQL_MODE='NO_AUTO_VALUE_ON_ZERO';\n";
+            $sql .= "SET AUTOCOMMIT=0;\n";
+            $sql .= "START TRANSACTION;\n\n";
+        } else {
+            $sql .= "PRAGMA foreign_keys=OFF;\n";
+            $sql .= "BEGIN TRANSACTION;\n\n";
+        }
+
+        \Log::info("Creating Laravel backup for database: {$database} (Driver: {$driver})");
 
         // Get all tables
-        $tables = \DB::select('SHOW TABLES');
-        $tableKey = 'Tables_in_' . $database;
+        if ($isSqlite) {
+            $tables = \DB::select("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
+        } else {
+            $tables = \DB::select('SHOW TABLES');
+        }
+        
+        $tableCount = 0;
+        $rowCount = 0;
 
         foreach ($tables as $table) {
-            $tableName = $table->$tableKey;
+            // Get table name based on driver
+            if ($isSqlite) {
+                $tableName = $table->name;
+            } else {
+                $tableKey = 'Tables_in_' . $database;
+                $tableName = $table->$tableKey;
+            }
+            
+            $tableCount++;
+            
+            \Log::info("Backing up table: {$tableName}");
             
             // Get CREATE TABLE statement
-            $createTable = \DB::select("SHOW CREATE TABLE `{$tableName}`");
-            $sql .= "-- Table: {$tableName}\n";
-            $sql .= "DROP TABLE IF EXISTS `{$tableName}`;\n";
-            $sql .= $createTable[0]->{'Create Table'} . ";\n\n";
+            if ($isSqlite) {
+                $createTable = \DB::select("SELECT sql FROM sqlite_master WHERE type='table' AND name=?", [$tableName]);
+                if (!empty($createTable) && isset($createTable[0]->sql)) {
+                    $sql .= "-- --------------------------------------------------------\n";
+                    $sql .= "-- Table structure for table `{$tableName}`\n";
+                    $sql .= "-- --------------------------------------------------------\n\n";
+                    $sql .= "DROP TABLE IF EXISTS `{$tableName}`;\n";
+                    $sql .= $createTable[0]->sql . ";\n\n";
+                }
+            } else {
+                $createTable = \DB::select("SHOW CREATE TABLE `{$tableName}`");
+                $sql .= "-- --------------------------------------------------------\n";
+                $sql .= "-- Table structure for table `{$tableName}`\n";
+                $sql .= "-- --------------------------------------------------------\n\n";
+                $sql .= "DROP TABLE IF EXISTS `{$tableName}`;\n";
+                $sql .= $createTable[0]->{'Create Table'} . ";\n\n";
+            }
 
             // Get table data
             $rows = \DB::table($tableName)->get();
             
             if ($rows->count() > 0) {
-                $sql .= "-- Data for table {$tableName}\n";
+                $sql .= "-- --------------------------------------------------------\n";
+                $sql .= "-- Dumping data for table `{$tableName}`\n";
+                $sql .= "-- --------------------------------------------------------\n\n";
+                
+                // Get column names for complete insert
+                if ($isSqlite) {
+                    $columns = \DB::select("PRAGMA table_info(`{$tableName}`)");
+                    $columnNames = array_map(function($col) {
+                        return "`{$col->name}`";
+                    }, $columns);
+                } else {
+                    $columns = \DB::select("SHOW COLUMNS FROM `{$tableName}`");
+                    $columnNames = array_map(function($col) {
+                        return "`{$col->Field}`";
+                    }, $columns);
+                }
                 
                 foreach ($rows as $row) {
                     $values = [];
@@ -522,18 +600,33 @@ class SettingsController extends Controller
                         if (is_null($value)) {
                             $values[] = 'NULL';
                         } else {
-                            $values[] = "'" . addslashes($value) . "'";
+                            // Properly escape the value
+                            $escaped = str_replace(
+                                ["\\", "\0", "\n", "\r", "'", '"', "\x1a"],
+                                ["\\\\", "\\0", "\\n", "\\r", "\\'", '\\"', "\\Z"],
+                                $value
+                            );
+                            $values[] = "'" . $escaped . "'";
                         }
                     }
-                    $sql .= "INSERT INTO `{$tableName}` VALUES (" . implode(', ', $values) . ");\n";
+                    $sql .= "INSERT INTO `{$tableName}` (" . implode(', ', $columnNames) . ") VALUES (" . implode(', ', $values) . ");\n";
+                    $rowCount++;
                 }
                 $sql .= "\n";
             }
         }
 
-        $sql .= "SET FOREIGN_KEY_CHECKS=1;\n";
+        if ($isSqlite) {
+            $sql .= "COMMIT;\n";
+            $sql .= "PRAGMA foreign_keys=ON;\n";
+        } else {
+            $sql .= "COMMIT;\n";
+            $sql .= "SET FOREIGN_KEY_CHECKS=1;\n";
+        }
 
         file_put_contents($backupPath, $sql);
+        
+        \Log::info("Laravel backup completed: {$tableCount} tables, {$rowCount} rows");
     }
 
     /**
@@ -548,6 +641,437 @@ class SettingsController extends Controller
         }
         
         return round($bytes, $precision) . ' ' . $units[$i];
+    }
+
+    /**
+     * Restore database from an existing backup file
+     */
+    public function restoreBackup($filename)
+    {
+        \Log::info("=== RESTORE BACKUP REQUEST RECEIVED ===");
+        \Log::info("Filename parameter: {$filename}");
+        
+        try {
+            // Sanitize filename to prevent path traversal
+            $filename = basename($filename);
+            $filePath = $this->getBackupPath() . '/' . $filename;
+
+            \Log::info("Sanitized filename: {$filename}");
+            \Log::info("Full file path: {$filePath}");
+            \Log::info("File exists: " . (file_exists($filePath) ? 'YES' : 'NO'));
+
+            if (!file_exists($filePath)) {
+                \Log::warning("Backup file not found, returning error redirect");
+                return redirect()
+                    ->route('settings.database-backup')
+                    ->with('error', 'Backup file not found: ' . $filename);
+            }
+
+            \Log::info("Starting database restore from existing backup: {$filename}");
+
+            // Get table count before restore
+            $tablesBefore = $this->getTableCount();
+            \Log::info("Table count BEFORE restore: {$tablesBefore}");
+
+            $this->executeRestore($filePath);
+            \Log::info("executeRestore completed without exception");
+
+            // Verify restore by checking tables exist
+            $tablesAfter = $this->getTableCount();
+            \Log::info("Table count AFTER restore: {$tablesAfter}");
+            \Log::info("Database restore completed successfully from: {$filename}");
+
+            $successMessage = "✅ Database restored successfully from: {$filename}. Restored {$tablesAfter} tables.";
+            \Log::info("Setting success message: {$successMessage}");
+            \Log::info("About to redirect to: " . route('settings.database-backup'));
+
+            return redirect()
+                ->route('settings.database-backup')
+                ->with('success', $successMessage);
+
+        } catch (\Exception $e) {
+            \Log::error('=== DATABASE RESTORE FAILED ===');
+            \Log::error('Error message: ' . $e->getMessage());
+            \Log::error('Stack trace: ' . $e->getTraceAsString());
+            
+            $errorMessage = 'Failed to restore backup: ' . $e->getMessage();
+            \Log::info("Setting error message: {$errorMessage}");
+            
+            return redirect()
+                ->route('settings.database-backup')
+                ->with('error', $errorMessage);
+        }
+    }
+
+    /**
+     * Upload and restore a database backup
+     */
+    public function uploadAndRestore(\Illuminate\Http\Request $request)
+    {
+        $request->validate([
+            'backup_file' => 'required|file|mimes:sql|max:102400', // max 100MB
+        ]);
+
+        $tempPath = null;
+
+        try {
+            $file = $request->file('backup_file');
+            $originalName = $file->getClientOriginalName();
+            $fileSize = $file->getSize();
+            
+            \Log::info("Starting database restore from uploaded file: {$originalName} ({$fileSize} bytes)");
+            
+            // Ensure backup directory exists
+            $backupDir = $this->getBackupPath();
+            if (!file_exists($backupDir)) {
+                mkdir($backupDir, 0755, true);
+            }
+            
+            // Store uploaded file temporarily
+            $tempPath = $backupDir . '/temp_restore_' . time() . '.sql';
+            $file->move($backupDir, basename($tempPath));
+            
+            \Log::info("Uploaded file saved to: {$tempPath}");
+
+            // Verify file was uploaded successfully
+            if (!file_exists($tempPath)) {
+                throw new \Exception("Failed to save uploaded file");
+            }
+
+            if (filesize($tempPath) === 0) {
+                throw new \Exception("Uploaded file is empty");
+            }
+
+            // Get table count before restore
+            $tablesBefore = $this->getTableCount();
+            
+            // Execute restore
+            $this->executeRestore($tempPath);
+
+            // Verify restore by checking tables exist
+            $tablesAfter = $this->getTableCount();
+            \Log::info("Tables before restore: {$tablesBefore}, after restore: {$tablesAfter}");
+
+            // Delete temporary file
+            if (file_exists($tempPath)) {
+                unlink($tempPath);
+                \Log::info("Temporary restore file cleaned up");
+            }
+
+            \Log::info("Database restore completed successfully from uploaded file: {$originalName}");
+
+            return redirect()
+                ->route('settings.database-backup')
+                ->with('success', "✅ Database restored successfully from: {$originalName}. Restored {$tablesAfter} tables.");
+
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            // Re-throw validation exceptions so Laravel handles them properly
+            throw $e;
+        } catch (\Exception $e) {
+            \Log::error('Database upload restore failed: ' . $e->getMessage());
+            \Log::error('Stack trace: ' . $e->getTraceAsString());
+            
+            // Clean up temp file on error
+            if ($tempPath && file_exists($tempPath)) {
+                unlink($tempPath);
+                \Log::info("Temporary restore file cleaned up after error");
+            }
+
+            return redirect()
+                ->route('settings.database-backup')
+                ->with('error', 'Failed to restore from uploaded file: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Get table count for the current database driver
+     */
+    private function getTableCount()
+    {
+        $driver = config('database.default');
+        $connection = config("database.connections.{$driver}.driver");
+        
+        if ($connection === 'sqlite') {
+            $tables = \DB::select("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
+            return count($tables);
+        } else {
+            // MySQL and other databases
+            return count(\DB::select('SHOW TABLES'));
+        }
+    }
+
+    /**
+     * Execute database restore from SQL file
+     */
+    private function executeRestore($sqlFilePath)
+    {
+        if (!file_exists($sqlFilePath)) {
+            throw new \Exception("SQL file not found: {$sqlFilePath}");
+        }
+
+        if (filesize($sqlFilePath) === 0) {
+            throw new \Exception("SQL file is empty");
+        }
+
+        // Get database configuration
+        $dbConfig = config('database.connections.' . config('database.default'));
+        $driver = $dbConfig['driver'] ?? 'mysql';
+        
+        \Log::info("Starting database restore from: {$sqlFilePath} (Driver: {$driver})");
+
+        // Handle SQLite differently
+        if ($driver === 'sqlite') {
+            \Log::info("Using SQLite restore method");
+            $this->executeLaravelRestore($sqlFilePath);
+            \Log::info("Database restored successfully using SQLite method");
+            return;
+        }
+
+        // MySQL restore logic
+        $database = $dbConfig['database'];
+        $username = $dbConfig['username'];
+        $password = $dbConfig['password'];
+        $host = $dbConfig['host'];
+        $port = $dbConfig['port'] ?? '3306';
+
+        // Try to find mysql client
+        $mysqlPath = $this->findMysql();
+
+        if ($mysqlPath) {
+            \Log::info("Using mysql command line client for restore: {$mysqlPath}");
+            
+            // Use mysql command line client
+            $command = sprintf(
+                '"%s" --user=%s --password=%s --host=%s --port=%s --force %s < "%s" 2>&1',
+                $mysqlPath,
+                escapeshellarg($username),
+                escapeshellarg($password),
+                escapeshellarg($host),
+                escapeshellarg($port),
+                escapeshellarg($database),
+                $sqlFilePath
+            );
+
+            exec($command, $output, $returnCode);
+
+            if ($returnCode !== 0) {
+                $errorOutput = implode("\n", $output);
+                \Log::warning("mysql command failed with return code {$returnCode}. Output: " . $errorOutput);
+                \Log::info("Falling back to Laravel execution method");
+                
+                // mysql command failed, fallback to Laravel execution
+                try {
+                    $this->executeLaravelRestore($sqlFilePath);
+                    \Log::info("Database restored successfully using Laravel method (fallback)");
+                } catch (\Exception $e) {
+                    \Log::error("Laravel restore method also failed: " . $e->getMessage());
+                    throw new \Exception("Database restore failed. MySQL error: {$errorOutput}. Laravel fallback error: " . $e->getMessage());
+                }
+            } else {
+                \Log::info("Database restored successfully using mysql command");
+            }
+        } else {
+            \Log::info("mysql command not found, using Laravel execution method");
+            // mysql command not found, use Laravel execution
+            $this->executeLaravelRestore($sqlFilePath);
+            \Log::info("Database restored successfully using Laravel method");
+        }
+    }
+
+    /**
+     * Find mysql executable
+     */
+    private function findMysql()
+    {
+        // Common XAMPP paths on Windows
+        $possiblePaths = [
+            'C:\\xampp\\mysql\\bin\\mysql.exe',
+            'C:\\xampp\\mysql\\bin\\mysql',
+            'mysql.exe', // Check system PATH
+            'mysql',     // Check system PATH
+        ];
+
+        foreach ($possiblePaths as $path) {
+            // For paths without full directory, check if command exists in PATH
+            if (strpos($path, '\\') === false && strpos($path, '/') === false) {
+                $testCommand = sprintf('where %s 2>nul', $path);
+                exec($testCommand, $output, $returnCode);
+                if ($returnCode === 0 && !empty($output)) {
+                    return trim($output[0]);
+                }
+            } else {
+                // For full paths, check if file exists
+                if (file_exists($path)) {
+                    return $path;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Execute restore using Laravel (fallback method)
+     */
+    private function executeLaravelRestore($sqlFilePath)
+    {
+        // Read SQL file
+        $sql = file_get_contents($sqlFilePath);
+        
+        if (empty($sql)) {
+            throw new \Exception('SQL file is empty');
+        }
+
+        // Parse SQL file properly to handle multi-line statements
+        $statements = $this->parseSqlFile($sql);
+        
+        // Get database driver
+        $dbConfig = config('database.connections.' . config('database.default'));
+        $driver = $dbConfig['driver'] ?? 'mysql';
+        $isSqlite = ($driver === 'sqlite');
+
+        try {
+            // Disable foreign key checks (database-specific)
+            if ($isSqlite) {
+                \DB::statement('PRAGMA foreign_keys = OFF');
+            } else {
+                \DB::statement('SET FOREIGN_KEY_CHECKS=0');
+                \DB::statement('SET SQL_MODE="NO_AUTO_VALUE_ON_ZERO"');
+                \DB::statement('SET AUTOCOMMIT=0');
+            }
+            
+            \Log::info("Restoring database: " . count($statements) . " statements to execute");
+            
+            $executedCount = 0;
+            foreach ($statements as $statement) {
+                $trimmed = trim($statement);
+                if (!empty($trimmed)) {
+                    try {
+                        \DB::statement($trimmed);
+                        $executedCount++;
+                    } catch (\Exception $e) {
+                        // Log the error but continue with other statements
+                        \Log::warning("Failed to execute statement: " . substr($trimmed, 0, 100) . "... Error: " . $e->getMessage());
+                        // For critical errors (table creation, etc), throw exception
+                        if (stripos($trimmed, 'CREATE TABLE') !== false || stripos($trimmed, 'DROP TABLE') !== false) {
+                            throw $e;
+                        }
+                    }
+                }
+            }
+            
+            // Commit all changes (database-specific)
+            if (!$isSqlite) {
+                \DB::statement('COMMIT');
+            }
+            
+            // Re-enable foreign key checks
+            if ($isSqlite) {
+                \DB::statement('PRAGMA foreign_keys = ON');
+            } else {
+                \DB::statement('SET FOREIGN_KEY_CHECKS=1');
+            }
+            
+            \Log::info("Database restore completed: {$executedCount} statements executed successfully");
+            
+        } catch (\Exception $e) {
+            if (!$isSqlite) {
+                \DB::statement('ROLLBACK');
+                \DB::statement('SET FOREIGN_KEY_CHECKS=1');
+            } else {
+                \DB::statement('PRAGMA foreign_keys = ON');
+            }
+            throw new \Exception('Failed to execute SQL: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Parse SQL file into individual statements
+     * Handles multi-line statements, comments, and delimiters properly
+     */
+    private function parseSqlFile($sql)
+    {
+        $statements = [];
+        $currentStatement = '';
+        $inString = false;
+        $stringChar = '';
+        $inComment = false;
+        $commentType = '';
+        
+        $lines = explode("\n", $sql);
+        
+        foreach ($lines as $line) {
+            $line = rtrim($line);
+            
+            // Skip empty lines
+            if (empty($line)) {
+                continue;
+            }
+            
+            // Handle single-line comments
+            if (!$inString && (substr($line, 0, 2) === '--' || substr($line, 0, 1) === '#')) {
+                continue;
+            }
+            
+            // Handle multi-line comment start
+            if (!$inString && substr($line, 0, 2) === '/*') {
+                $inComment = true;
+                $commentType = 'multi';
+            }
+            
+            // Handle multi-line comment end
+            if ($inComment && strpos($line, '*/') !== false) {
+                $inComment = false;
+                continue;
+            }
+            
+            // Skip if in comment
+            if ($inComment) {
+                continue;
+            }
+            
+            // Process the line character by character
+            $len = strlen($line);
+            for ($i = 0; $i < $len; $i++) {
+                $char = $line[$i];
+                $nextChar = ($i + 1 < $len) ? $line[$i + 1] : '';
+                
+                // Handle string start/end
+                if (($char === '"' || $char === "'") && ($i === 0 || $line[$i - 1] !== '\\')) {
+                    if (!$inString) {
+                        $inString = true;
+                        $stringChar = $char;
+                    } elseif ($char === $stringChar) {
+                        $inString = false;
+                        $stringChar = '';
+                    }
+                }
+                
+                $currentStatement .= $char;
+                
+                // Check for statement end (semicolon outside of string)
+                if ($char === ';' && !$inString) {
+                    $stmt = trim($currentStatement);
+                    if (!empty($stmt) && $stmt !== ';') {
+                        $statements[] = $stmt;
+                    }
+                    $currentStatement = '';
+                }
+            }
+            
+            // Add newline to preserve formatting for multi-line statements
+            if (!empty($currentStatement)) {
+                $currentStatement .= "\n";
+            }
+        }
+        
+        // Add any remaining statement
+        $finalStmt = trim($currentStatement);
+        if (!empty($finalStmt) && $finalStmt !== ';') {
+            $statements[] = $finalStmt;
+        }
+        
+        return $statements;
     }
 
     // =========================================================================

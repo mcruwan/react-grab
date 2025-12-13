@@ -394,30 +394,196 @@ class LegacySurveyData extends Model
             return collect();
         }
 
-        // Split university name into words for better matching
-        $searchWords = array_filter(explode(' ', $this->university_name));
+        $query = University::query()
+            ->select('universities.*')
+            ->selectRaw('(SELECT COUNT(*) FROM university_rankings WHERE university_rankings.university_id = universities.id) as rankings_count');
         
-        $query = University::query();
-        
-        // Country filter (exact match if provided)
+        // Country filter with flexible matching (handles both ISO codes and full names)
         if ($this->country) {
-            $query->where('country', $this->country);
-        }
-        
-        // Search by name
-        if (count($searchWords) > 0) {
-            $query->where(function ($q) use ($searchWords) {
-                foreach ($searchWords as $word) {
-                    if (strlen($word) > 2) { // Only use words longer than 2 characters
-                        $q->orWhere('name', 'like', "%{$word}%");
-                    }
-                }
+            $query->where(function($q) {
+                // Match both ISO code and full country name
+                $q->where('country', $this->country)
+                  ->orWhere('country', $this->getCountryISOCode($this->country))
+                  ->orWhere('country', $this->getCountryFullName($this->country));
             });
-        } else {
-            $query->where('name', 'like', "%{$this->university_name}%");
         }
         
-        return $query->limit(10)->get();
+        // Use full name match with wildcards (better than OR logic on individual words)
+        $query->where('name', 'like', "%{$this->university_name}%");
+        
+        // Order by: universities with rankings first, then by name
+        $query->orderByRaw('(SELECT COUNT(*) FROM university_rankings WHERE university_rankings.university_id = universities.id) DESC')
+              ->orderBy('name');
+        
+        $results = $query->limit(10)->get();
+        
+        // If no exact matches found, try a more flexible word-based search with AND logic
+        if ($results->isEmpty()) {
+            $query = University::query()
+                ->select('universities.*')
+                ->selectRaw('(SELECT COUNT(*) FROM university_rankings WHERE university_rankings.university_id = universities.id) as rankings_count');
+            
+            if ($this->country) {
+                $query->where(function($q) {
+                    $q->where('country', $this->country)
+                      ->orWhere('country', $this->getCountryISOCode($this->country))
+                      ->orWhere('country', $this->getCountryFullName($this->country));
+                });
+            }
+            
+            // Split into significant words (longer than 2 chars, exclude common words)
+            $commonWords = ['of', 'the', 'and', 'for', 'in', 'at', 'to', 'a', 'an'];
+            $searchWords = array_filter(
+                explode(' ', $this->university_name),
+                fn($word) => strlen($word) > 2 && !in_array(strtolower($word), $commonWords)
+            );
+            
+            // Use AND logic: university name must contain ALL significant words
+            if (count($searchWords) > 0) {
+                foreach ($searchWords as $word) {
+                    $query->where('name', 'like', "%{$word}%");
+                }
+                
+                // Order by: universities with rankings first, then by name
+                $query->orderByRaw('(SELECT COUNT(*) FROM university_rankings WHERE university_rankings.university_id = universities.id) DESC')
+                      ->orderBy('name');
+                      
+                $results = $query->limit(10)->get();
+            }
+        }
+        
+        return $results;
+    }
+
+    /**
+     * Get ISO country code from full name.
+     *
+     * @param string $country
+     * @return string|null
+     */
+    private function getCountryISOCode(?string $country): ?string
+    {
+        if (!$country) {
+            return null;
+        }
+
+        // Common country name to ISO code mappings
+        $countryMap = [
+            'India' => 'IN',
+            'United States' => 'US',
+            'United Kingdom' => 'GB',
+            'China' => 'CN',
+            'Australia' => 'AU',
+            'Canada' => 'CA',
+            'Germany' => 'DE',
+            'France' => 'FR',
+            'Japan' => 'JP',
+            'South Korea' => 'KR',
+            'Brazil' => 'BR',
+            'Russia' => 'RU',
+            'Italy' => 'IT',
+            'Spain' => 'ES',
+            'Mexico' => 'MX',
+            'Indonesia' => 'ID',
+            'Netherlands' => 'NL',
+            'Saudi Arabia' => 'SA',
+            'Turkey' => 'TR',
+            'Switzerland' => 'CH',
+            'Poland' => 'PL',
+            'Belgium' => 'BE',
+            'Sweden' => 'SE',
+            'Argentina' => 'AR',
+            'Norway' => 'NO',
+            'Austria' => 'AT',
+            'UAE' => 'AE',
+            'United Arab Emirates' => 'AE',
+            'Ireland' => 'IE',
+            'Denmark' => 'DK',
+            'Singapore' => 'SG',
+            'Malaysia' => 'MY',
+            'Hong Kong' => 'HK',
+            'Pakistan' => 'PK',
+            'Egypt' => 'EG',
+            'South Africa' => 'ZA',
+            'New Zealand' => 'NZ',
+            'Philippines' => 'PH',
+            'Finland' => 'FI',
+            'Chile' => 'CL',
+            'Greece' => 'GR',
+            'Portugal' => 'PT',
+            'Czech Republic' => 'CZ',
+            'Romania' => 'RO',
+            'Vietnam' => 'VN',
+            'Bangladesh' => 'BD',
+            'Thailand' => 'TH',
+        ];
+
+        return $countryMap[$country] ?? null;
+    }
+
+    /**
+     * Get full country name from ISO code.
+     *
+     * @param string $code
+     * @return string|null
+     */
+    private function getCountryFullName(?string $code): ?string
+    {
+        if (!$code) {
+            return null;
+        }
+
+        // ISO code to country name mappings
+        $codeMap = [
+            'IN' => 'India',
+            'US' => 'United States',
+            'GB' => 'United Kingdom',
+            'CN' => 'China',
+            'AU' => 'Australia',
+            'CA' => 'Canada',
+            'DE' => 'Germany',
+            'FR' => 'France',
+            'JP' => 'Japan',
+            'KR' => 'South Korea',
+            'BR' => 'Brazil',
+            'RU' => 'Russia',
+            'IT' => 'Italy',
+            'ES' => 'Spain',
+            'MX' => 'Mexico',
+            'ID' => 'Indonesia',
+            'NL' => 'Netherlands',
+            'SA' => 'Saudi Arabia',
+            'TR' => 'Turkey',
+            'CH' => 'Switzerland',
+            'PL' => 'Poland',
+            'BE' => 'Belgium',
+            'SE' => 'Sweden',
+            'AR' => 'Argentina',
+            'NO' => 'Norway',
+            'AT' => 'Austria',
+            'AE' => 'United Arab Emirates',
+            'IE' => 'Ireland',
+            'DK' => 'Denmark',
+            'SG' => 'Singapore',
+            'MY' => 'Malaysia',
+            'HK' => 'Hong Kong',
+            'PK' => 'Pakistan',
+            'EG' => 'Egypt',
+            'ZA' => 'South Africa',
+            'NZ' => 'New Zealand',
+            'PH' => 'Philippines',
+            'FI' => 'Finland',
+            'CL' => 'Chile',
+            'GR' => 'Greece',
+            'PT' => 'Portugal',
+            'CZ' => 'Czech Republic',
+            'RO' => 'Romania',
+            'VN' => 'Vietnam',
+            'BD' => 'Bangladesh',
+            'TH' => 'Thailand',
+        ];
+
+        return $codeMap[$code] ?? null;
     }
 
     /**
