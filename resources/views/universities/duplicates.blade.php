@@ -417,32 +417,18 @@ function duplicatesManager() {
 
     <!-- Results -->
     <div x-show="!loading && (exactGroups.length > 0 || groups.length > 0)">
-        <!-- Summary -->
+        <!-- Summary - Simple version at top -->
         <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mb-6">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center">
-                    <svg class="w-5 h-5 text-blue-600 dark:text-blue-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
-                    <span class="text-sm font-medium text-blue-800 dark:text-blue-300">
-                        Found <span x-text="exactGroups.length + groups.length"></span> group(s) of duplicates
-                        <template x-if="exactGroups.length > 0">
-                            <span> - <span class="font-bold" x-text="exactGroups.length"></span> exact match(es)</span>
-                        </template>
-                    </span>
-                </div>
-                
-                <!-- Bulk Merge Button -->
-                <template x-if="getReadyGroupsCount() >= 2">
-                    <button @click="bulkMerge()" 
-                            :disabled="bulkMerging"
-                            class="bg-purple-600 hover:bg-purple-700 dark:bg-purple-500 dark:hover:bg-purple-600 text-white px-6 py-2 rounded-lg text-sm font-bold transition-colors shadow-lg disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                        </svg>
-                        <span>Bulk Merge (<span x-text="getReadyGroupsCount()"></span> Groups)</span>
-                    </button>
-                </template>
+            <div class="flex items-center">
+                <svg class="w-5 h-5 text-blue-600 dark:text-blue-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span class="text-sm font-medium text-blue-800 dark:text-blue-300">
+                    Found <span x-text="exactGroups.length + groups.length"></span> group(s) of duplicates
+                    <template x-if="exactGroups.length > 0">
+                        <span> - <span class="font-bold" x-text="exactGroups.length"></span> exact match(es)</span>
+                    </template>
+                </span>
             </div>
         </div>
 
@@ -743,24 +729,82 @@ function duplicatesManager() {
         <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">Try adjusting the similarity threshold to find more potential matches.</p>
     </div>
 
-    <!-- Floating Bulk Merge Button (appears when scrolling) -->
-    <div x-show="getReadyGroupsCount() >= 2 && !bulkMerging && !loading" 
+    <!-- Floating Bottom Bar - Compact -->
+    <div x-show="!loading && (exactGroups.length > 0 || groups.length > 0)" 
          x-cloak
-         class="fixed bottom-8 right-8 z-40"
+         class="fixed bottom-0 left-0 right-0 z-40 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 shadow-2xl"
          style="display: none;">
-        <button @click="bulkMerge()" 
-                class="bg-purple-600 hover:bg-purple-700 dark:bg-purple-500 dark:hover:bg-purple-600 text-white px-8 py-4 rounded-full text-base font-bold transition-all shadow-2xl hover:shadow-3xl hover:scale-105 inline-flex items-center gap-3 animate-pulse">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-            </svg>
-            <div class="text-left">
-                <div class="text-sm opacity-90">Bulk Merge</div>
-                <div class="text-lg font-bold">
-                    <span x-text="getReadyGroupsCount()"></span> Groups Ready
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2">
+            <div class="flex items-center justify-between gap-3">
+                <!-- Left: Summary Info -->
+                <div class="flex items-center gap-4 flex-1">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                        <span class="text-xs font-semibold text-gray-900 dark:text-white">
+                            <span x-text="exactGroups.length + groups.length"></span> Groups
+                            <span class="text-gray-500 dark:text-gray-400" x-show="exactGroups.length > 0">
+                                (<span x-text="exactGroups.length"></span> exact)
+                            </span>
+                        </span>
+                    </div>
+                    
+                    <div class="h-6 w-px bg-gray-300 dark:bg-gray-600"></div>
+                    
+                    <!-- Ready Groups Count -->
+                    <div class="flex items-center gap-2">
+                        <template x-if="getReadyGroupsCount() > 0">
+                            <svg class="w-4 h-4 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </template>
+                        <template x-if="getReadyGroupsCount() === 0">
+                            <svg class="w-4 h-4 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </template>
+                        <span class="text-xs font-semibold" 
+                             :class="getReadyGroupsCount() > 0 ? 'text-green-700 dark:text-green-400' : 'text-gray-600 dark:text-gray-400'">
+                            <span x-text="getReadyGroupsCount()"></span> Ready
+                        </span>
+                    </div>
+                </div>
+                
+                <!-- Right: Action Buttons -->
+                <div class="flex items-center gap-2">
+                    <!-- Individual Merge Info -->
+                    <template x-if="getReadyGroupsCount() === 1">
+                        <span class="text-xs text-gray-500 dark:text-gray-400">
+                            Scroll to merge
+                        </span>
+                    </template>
+                    
+                    <!-- Bulk Merge Button -->
+                    <template x-if="getReadyGroupsCount() >= 2">
+                        <button @click="bulkMerge()" 
+                                :disabled="bulkMerging"
+                                class="bg-purple-600 hover:bg-purple-700 dark:bg-purple-500 dark:hover:bg-purple-600 text-white px-4 py-1.5 rounded-md text-xs font-bold transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                            </svg>
+                            <span>Bulk Merge (<span x-text="getReadyGroupsCount()"></span>)</span>
+                        </button>
+                    </template>
+                    
+                    <!-- No Groups Ready -->
+                    <template x-if="getReadyGroupsCount() === 0">
+                        <span class="text-xs text-gray-500 dark:text-gray-400 italic">
+                            Select primary to enable merging
+                        </span>
+                    </template>
                 </div>
             </div>
-        </button>
+        </div>
     </div>
+    
+    <!-- Add bottom padding to page content so floating bar doesn't cover content -->
+    <div x-show="!loading && (exactGroups.length > 0 || groups.length > 0)" class="h-12"></div>
 
     <!-- Bulk Merge Progress Modal -->
     <div x-show="showBulkProgress" 
