@@ -26,3 +26,6 @@ Thumbs.db
 database.sqlite
 database.sqlite.backup
 /storage/app/backups/*.sql
+
+# Temporary research files
+qs_*.html
