@@ -1269,13 +1269,18 @@ PROMPT;
         $formattedGroups = [];
         foreach ($duplicateGroups as $group) {
             $formattedGroups[] = collect($group)->map(function($uni) {
+                $countryCode = $uni->country;
+                $countryName = $countryCode ? (academic_options('countries')[$countryCode] ?? $countryCode) : null;
+                
                 return [
                     'id' => $uni->id,
                     'name' => $uni->name,
-                    'country' => $uni->country,
+                    'country' => $countryName,
+                    'country_code' => $countryCode,
                     'city' => $uni->city,
                     'status' => $uni->status,
                     'academics_count' => $uni->academics_count,
+                    'created_at' => $uni->created_at->format('Y-m-d H:i:s'),
                     'rankings' => $uni->rankings->map(function($r) {
                         return [
                             'id' => $r->id,

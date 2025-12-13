@@ -331,7 +331,10 @@ function duplicatesManager() {
                                     <div class="mt-2 grid grid-cols-2 gap-4 text-sm">
                                         <div>
                                             <span class="text-gray-600 dark:text-gray-400">Country:</span>
-                                            <span class="text-gray-900 dark:text-white ml-1" x-text="uni.country"></span>
+                                            <span class="text-gray-900 dark:text-white ml-1">
+                                                <span x-text="uni.country"></span>
+                                                <span class="text-gray-500 dark:text-gray-400" x-show="uni.country_code">(<span x-text="uni.country_code"></span>)</span>
+                                            </span>
                                         </div>
                                         <div>
                                             <span class="text-gray-600 dark:text-gray-400">City:</span>
@@ -344,6 +347,10 @@ function duplicatesManager() {
                                         <div>
                                             <span class="text-gray-600 dark:text-gray-400">Status:</span>
                                             <span class="text-gray-900 dark:text-white ml-1 capitalize" x-text="uni.status"></span>
+                                        </div>
+                                        <div class="col-span-2">
+                                            <span class="text-gray-600 dark:text-gray-400">Created:</span>
+                                            <span class="text-gray-900 dark:text-white ml-1 font-medium" x-text="uni.created_at"></span>
                                         </div>
                                     </div>
 
@@ -517,6 +524,7 @@ function duplicatesManager() {
 
 </div>
 @endsection
+
 
 
 
