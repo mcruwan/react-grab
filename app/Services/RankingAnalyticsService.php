@@ -780,6 +780,60 @@ class RankingAnalyticsService
     ];
 
     /**
+     * Verified QS Vote Weighting Rules
+     * Source: https://support.qs.com/hc/en-gb/articles/4405952675346 and 4407794203410
+     * These are OFFICIAL rules that affect how votes are weighted
+     */
+    public const QS_VOTE_WEIGHTING_RULES = [
+        'academic_reputation' => [
+            'regional_familiarity' => [
+                'rule' => 'Votes from respondents familiar with the region are weighted HIGHER',
+                'implication' => 'Target academics who have experience/connections in the university\'s region',
+                'strategy' => 'Prioritize academics who have worked, studied, or collaborated in your region',
+            ],
+            'faculty_knowledge' => [
+                'rule' => 'Votes from academics expressing knowledge of a SINGLE specific discipline are weighted HIGHER',
+                'implication' => 'Specialists are more valuable than generalists',
+                'strategy' => 'Target academics with focused expertise in specific subject areas rather than broad generalists',
+            ],
+            'domestic_competition' => [
+                'rule' => 'Institutions in larger countries with more recognized universities face more domestic competition',
+                'implication' => 'Domestic votes are adjusted for country size and competition',
+                'strategy' => 'For international votes, focus on smaller countries with fewer competing institutions',
+            ],
+            'self_nomination_excluded' => [
+                'rule' => 'Academics cannot vote for their own institution',
+                'implication' => 'Only external academics count',
+                'strategy' => 'Focus 100% on academics from other institutions',
+            ],
+        ],
+        'employer_reputation' => [
+            'regional_familiarity' => [
+                'rule' => 'Votes from employers familiar with the region are weighted HIGHER',
+                'implication' => 'Target employers who recruit or operate in the university\'s region',
+                'strategy' => 'Prioritize employers with regional offices or recruitment activities in your area',
+            ],
+            'discipline_focus' => [
+                'rule' => 'Votes from employers expressing knowledge in FEWER disciplines are weighted HIGHER',
+                'implication' => 'Industry-specific employers are more valuable than conglomerates',
+                'strategy' => 'Target employers focused on specific industries aligned with your programs',
+            ],
+            'nomination_limit' => [
+                'rule' => 'Employers can nominate up to 10 institutions',
+                'implication' => 'Getting on an employer\'s top 10 list is crucial',
+                'strategy' => 'Build strong, memorable relationships with fewer employers rather than shallow outreach to many',
+            ],
+        ],
+        'key_insights' => [
+            'Focus on QUALITY over quantity - specialist votes count more than generalist votes',
+            'Regional familiarity matters - voters who know your region are weighted higher',
+            'International votes are weighted 5.67x higher for AR (85% vs 15% split)',
+            'Recency matters - most recent 3 years count at full weight',
+            'Build relationships with focused experts in specific disciplines',
+        ],
+    ];
+
+    /**
      * Employer voter profile criteria for database filtering
      * NOTE: These are BEST PRACTICE RECOMMENDATIONS for targeting employers.
      * QS does not publish specific criteria for employer survey eligibility.

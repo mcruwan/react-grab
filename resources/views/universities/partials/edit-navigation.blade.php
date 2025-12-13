@@ -5,7 +5,7 @@
             <h2 class="text-xl font-bold text-gray-900 dark:text-white">
                 {{ $university->name }}
             </h2>
-            <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ $university->city }}, {{ $university->country }}</p>
+            <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ $university->country ? (academic_options('countries')[$university->country] ?? $university->country) : 'N/A' }}</p>
         </div>
 
         <nav class="space-y-2">

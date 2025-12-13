@@ -213,6 +213,7 @@ class UniversityRankingController extends Controller
             'academicCriteria' => RankingAnalyticsService::ACADEMIC_PROFILE_CRITERIA,
             'employerCriteria' => RankingAnalyticsService::EMPLOYER_PROFILE_CRITERIA,
             'conferenceGuide' => RankingAnalyticsService::CONFERENCE_JOURNAL_GUIDE,
+            'voteWeightingRules' => RankingAnalyticsService::QS_VOTE_WEIGHTING_RULES,
         ]);
     }
 }

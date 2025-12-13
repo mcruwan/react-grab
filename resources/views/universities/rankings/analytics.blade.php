@@ -49,8 +49,73 @@
             </div>
         </div>
     @else
+        <!-- Layout Container with Navigation -->
+        <div class="flex gap-6 relative">
+            <!-- Left Navigation Sidebar -->
+            <nav class="hidden lg:block w-64 flex-shrink-0">
+                <div class="sticky top-4" style="height: calc(100vh - 2rem);">
+                    <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden flex flex-col h-full">
+                        <div class="p-4 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
+                            <h3 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider">Navigation</h3>
+                        </div>
+                        <div class="overflow-y-auto p-4 custom-scrollbar" style="flex: 1; min-height: 0;">
+                        <ul class="space-y-1 text-sm">
+                            <li><a href="#executive-summary" class="nav-link block px-3 py-2 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">Executive Summary</a></li>
+                            <li><a href="#ranking-progression" class="nav-link block px-3 py-2 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">Ranking Progression</a></li>
+                            <li><a href="#performance-by-lens" class="nav-link block px-3 py-2 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">Performance by Lens</a></li>
+                            <li><a href="#metric-analysis" class="nav-link block px-3 py-2 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">Metric Analysis</a></li>
+                            <li><a href="#strengths-weaknesses" class="nav-link block px-3 py-2 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">Strengths & Weaknesses</a></li>
+                            <li><a href="#improvement-priorities" class="nav-link block px-3 py-2 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">Improvement Priorities</a></li>
+                            <li><a href="#recommendations" class="nav-link block px-3 py-2 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">Recommendations</a></li>
+                            <li><a href="#year-over-year" class="nav-link block px-3 py-2 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">Year-over-Year</a></li>
+                            <li class="pt-2 mt-2 border-t border-gray-200 dark:border-gray-700">
+                                <a href="#reputation-analytics" class="nav-link block px-3 py-2 rounded-md text-purple-700 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-colors font-medium">Reputation Analytics</a>
+                                <ul class="ml-3 mt-1 space-y-1">
+                                    <li><a href="#reputation-overview" class="nav-link block px-3 py-1.5 rounded-md text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-xs">Overview</a></li>
+                                    <li><a href="#vote-strategy" class="nav-link block px-3 py-1.5 rounded-md text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-xs">Vote Strategy</a></li>
+                                    <li><a href="#regional-strategy" class="nav-link block px-3 py-1.5 rounded-md text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-xs">Regional Strategy</a></li>
+                                    <li><a href="#vote-impact" class="nav-link block px-3 py-1.5 rounded-md text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-xs">Vote Impact</a></li>
+                                    <li><a href="#vote-decay" class="nav-link block px-3 py-1.5 rounded-md text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-xs">Vote Decay</a></li>
+                                    <li><a href="#trajectory" class="nav-link block px-3 py-1.5 rounded-md text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-xs">Trajectory</a></li>
+                                    <li><a href="#benchmarks" class="nav-link block px-3 py-1.5 rounded-md text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-xs">Benchmarks</a></li>
+                                    <li><a href="#faculty-coverage" class="nav-link block px-3 py-1.5 rounded-md text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-xs">Faculty Coverage</a></li>
+                                    <li><a href="#reputation-recommendations" class="nav-link block px-3 py-1.5 rounded-md text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-xs">Action Plan</a></li>
+                                </ul>
+                            </li>
+                            <li class="pt-2 mt-2 border-t border-gray-200 dark:border-gray-700">
+                                <a href="#targeting-outreach" class="nav-link block px-3 py-2 rounded-md text-indigo-700 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors font-medium">Targeting & Outreach</a>
+                                <ul class="ml-3 mt-1 space-y-1">
+                                    <li><a href="#hub-planner" class="nav-link block px-3 py-1.5 rounded-md text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-xs">QS Hub Planner</a></li>
+                                    <li><a href="#country-matrix" class="nav-link block px-3 py-1.5 rounded-md text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-xs">Country Matrix</a></li>
+                                    <li><a href="#vote-weighting-rules" class="nav-link block px-3 py-1.5 rounded-md text-yellow-600 dark:text-yellow-400 hover:bg-yellow-50 dark:hover:bg-yellow-900/20 transition-colors text-xs font-medium">⚡ Vote Rules</a></li>
+                                    <li><a href="#academic-criteria" class="nav-link block px-3 py-1.5 rounded-md text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-xs">Academic Criteria</a></li>
+                                    <li><a href="#employer-criteria" class="nav-link block px-3 py-1.5 rounded-md text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-xs">Employer Criteria</a></li>
+                                    <li><a href="#conference-guide" class="nav-link block px-3 py-1.5 rounded-md text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-xs">Conferences</a></li>
+                                    <li><a href="#action-checklist" class="nav-link block px-3 py-1.5 rounded-md text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-xs">Checklist</a></li>
+                                </ul>
+                            </li>
+                            <li class="pt-2 mt-2 border-t border-gray-200 dark:border-gray-700">
+                                <a href="#survey-process" class="nav-link block px-3 py-2 rounded-md text-cyan-700 dark:text-cyan-400 hover:bg-cyan-50 dark:hover:bg-cyan-900/20 transition-colors font-medium">Survey & Other Indicators</a>
+                                <ul class="ml-3 mt-1 space-y-1">
+                                    <li><a href="#survey-questions" class="nav-link block px-3 py-1.5 rounded-md text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-xs">Survey Questions</a></li>
+                                    <li><a href="#score-calculation" class="nav-link block px-3 py-1.5 rounded-md text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-xs">Score Calculation</a></li>
+                                    <li><a href="#citations-improvement" class="nav-link block px-3 py-1.5 rounded-md text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors text-xs font-medium">Citations (20%)</a></li>
+                                    <li><a href="#other-indicators" class="nav-link block px-3 py-1.5 rounded-md text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-xs">Other Indicators</a></li>
+                                </ul>
+                            </li>
+                            <li class="pt-2 mt-2 border-t border-gray-200 dark:border-gray-700">
+                                <a href="#methodology" class="nav-link block px-3 py-2 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">Methodology Reference</a>
+                            </li>
+                        </ul>
+                        </div><!-- End scrollable wrapper -->
+                    </div><!-- End nav card -->
+                </div><!-- End sticky wrapper -->
+            </nav>
+
+            <!-- Main Content -->
+            <div class="flex-1 min-w-0">
         <!-- Section 1: Executive Summary -->
-        <div class="mb-8">
+        <div id="executive-summary" class="mb-8 scroll-mt-20">
             <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Executive Summary</h2>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <!-- World Ranking Card -->
@@ -152,7 +217,7 @@
 
         <!-- Section 2: Ranking Progression Charts -->
         @if(count($analytics['progression']) > 1)
-        <div class="mb-8">
+        <div id="ranking-progression" class="mb-8 scroll-mt-20">
             <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Ranking Progression</h2>
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <!-- World Ranking Chart -->
@@ -176,7 +241,7 @@
         @endif
 
         <!-- Section 3: Performance by Lens -->
-        <div class="mb-8">
+        <div id="performance-by-lens" class="mb-8 scroll-mt-20">
             <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Performance by QS Lens</h2>
             <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">QS groups indicators into 5 performance lenses. Focus on high-weight lenses for maximum impact.</p>
             
@@ -224,7 +289,7 @@
         </div>
 
         <!-- Section 4: Individual Metric Details -->
-        <div class="mb-8">
+        <div id="metric-analysis" class="mb-8 scroll-mt-20">
             <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Individual Metric Analysis</h2>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 @foreach($analytics['metricDetails'] as $metricKey => $metric)
@@ -286,7 +351,7 @@
         </div>
 
         <!-- Section 5: Strengths & Weaknesses -->
-        <div class="mb-8">
+        <div id="strengths-weaknesses" class="mb-8 scroll-mt-20">
             <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Strengths & Weaknesses</h2>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <!-- Strengths -->
@@ -349,7 +414,7 @@
 
         <!-- Section 6: Improvement Priorities -->
         @if(!empty($analytics['improvementPriorities']))
-        <div class="mb-8">
+        <div id="improvement-priorities" class="mb-8 scroll-mt-20">
             <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-2">Improvement Priority Matrix</h2>
             <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Ranked by potential impact: Priority = (100 - Score) × Weight</p>
             
@@ -412,7 +477,7 @@
 
         <!-- Section 7: Strategic Recommendations -->
         @if(!empty($analytics['recommendations']))
-        <div class="mb-8">
+        <div id="recommendations" class="mb-8 scroll-mt-20">
             <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Strategic Recommendations</h2>
             <div class="space-y-4">
                 @foreach($analytics['recommendations'] as $recommendation)
@@ -448,7 +513,7 @@
 
         <!-- Section 8: Year-over-Year Comparison -->
         @if(!empty($analytics['yearComparison']))
-        <div class="mb-8">
+        <div id="year-over-year" class="mb-8 scroll-mt-20">
             <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Year-over-Year Comparison</h2>
             <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
                 <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
@@ -520,7 +585,7 @@
         {{-- ============================================== --}}
         @if(!empty($reputationAnalytics) && ($reputationAnalytics['hasReputationData'] ?? false))
         
-        <div class="my-12 border-t-4 border-purple-500 dark:border-purple-600 pt-8">
+        <div id="reputation-analytics" class="my-12 border-t-4 border-purple-500 dark:border-purple-600 pt-8 scroll-mt-20">
             <div class="flex items-center mb-6">
                 <div class="bg-purple-600 dark:bg-purple-500 rounded-lg p-3 mr-4">
                     <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -535,7 +600,7 @@
 
             {{-- Reputation Summary Cards --}}
             @if($reputationAnalytics['summary'])
-            <div class="mb-8">
+            <div id="reputation-overview" class="mb-8 scroll-mt-20">
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Reputation Impact Overview</h3>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     {{-- Academic Reputation Card --}}
@@ -618,7 +683,7 @@
 
             {{-- Domestic vs International Strategy --}}
             @if($reputationAnalytics['domesticInternationalAnalysis'])
-            <div class="mb-8">
+            <div id="vote-strategy" class="mb-8 scroll-mt-20">
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Domestic vs International Vote Strategy</h3>
                 <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
                     <div class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-gray-200 dark:divide-gray-700">
@@ -732,7 +797,7 @@
 
             {{-- Regional Strategy --}}
             @if(!empty($reputationAnalytics['regionalStrategy']['strategies']))
-            <div class="mb-8">
+            <div id="regional-strategy" class="mb-8 scroll-mt-20">
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">Regional Engagement Strategy</h3>
                 <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
                     University Location: <span class="font-medium text-gray-700 dark:text-gray-300">{{ $reputationAnalytics['regionalStrategy']['universityCountry'] }}</span>
@@ -815,7 +880,7 @@
 
             {{-- Vote Impact Simulator --}}
             @if(!empty($reputationAnalytics['voteImpactSimulator']))
-            <div class="mb-8">
+            <div id="vote-impact" class="mb-8 scroll-mt-20">
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">Vote Impact Simulator</h3>
                 <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Estimate the impact of score improvements on your overall ranking</p>
                 
@@ -935,7 +1000,7 @@
 
             {{-- Vote Decay Projection --}}
             @if(!empty($reputationAnalytics['voteDecayProjection']['projections']))
-            <div class="mb-8">
+            <div id="vote-decay" class="mb-8 scroll-mt-20">
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">Vote Decay & Freshness Analysis</h3>
                 <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">QS survey votes decay over time - understanding this helps plan continuous engagement</p>
                 
@@ -997,7 +1062,7 @@
 
             {{-- Reputation Trajectory --}}
             @if(!empty($reputationAnalytics['reputationTrajectory']))
-            <div class="mb-8">
+            <div id="trajectory" class="mb-8 scroll-mt-20">
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Reputation Trajectory Analysis</h3>
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     {{-- Academic Reputation Trajectory --}}
@@ -1086,7 +1151,7 @@
 
             {{-- Benchmark Comparison --}}
             @if($reputationAnalytics['benchmarkComparison'])
-            <div class="mb-8">
+            <div id="benchmarks" class="mb-8 scroll-mt-20">
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Performance Tier Benchmarks</h3>
                 <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
                     <div class="overflow-x-auto">
@@ -1187,7 +1252,7 @@
 
             {{-- Faculty Area Analysis --}}
             @if(!empty($reputationAnalytics['facultyAreaAnalysis']['areas']))
-            <div class="mb-8">
+            <div id="faculty-coverage" class="mb-8 scroll-mt-20">
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">Faculty Area Coverage</h3>
                 <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">{{ $reputationAnalytics['facultyAreaAnalysis']['insight'] }}</p>
                 
@@ -1216,7 +1281,7 @@
 
             {{-- Strategic Recommendations --}}
             @if(!empty($reputationAnalytics['strategicRecommendations']))
-            <div class="mb-8">
+            <div id="reputation-recommendations" class="mb-8 scroll-mt-20">
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Strategic Reputation Recommendations</h3>
                 <div class="space-y-4">
                     @foreach($reputationAnalytics['strategicRecommendations'] as $rec)
@@ -1277,7 +1342,7 @@
 
             {{-- Action Plan Timeline --}}
             @if(!empty($reputationAnalytics['actionPlan']))
-            <div class="mb-8">
+            <div id="implementation-roadmap" class="mb-8 scroll-mt-20">
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Implementation Roadmap</h3>
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     @foreach(['immediate', 'shortTerm', 'mediumTerm', 'longTerm'] as $phase)
@@ -1326,7 +1391,7 @@
         {{-- ============================================== --}}
         @if(!empty($targetingAnalytics))
         
-        <div class="my-12 border-t-4 border-indigo-500 dark:border-indigo-600 pt-8">
+        <div id="targeting-outreach" class="my-12 border-t-4 border-indigo-500 dark:border-indigo-600 pt-8 scroll-mt-20">
             <div class="flex items-center justify-between mb-6">
                 <div class="flex items-center">
                     <div class="bg-indigo-600 dark:bg-indigo-500 rounded-lg p-3 mr-4">
@@ -1350,7 +1415,7 @@
 
             {{-- QS Hub Outreach Planner --}}
             @if(!empty($targetingAnalytics['voteVolumeEstimates']))
-            <div class="mb-8">
+            <div id="hub-planner" class="mb-8 scroll-mt-20">
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">QS Hub Outreach Planner</h3>
                 <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
                     Based on official QS Hub limits: <span class="font-medium text-indigo-600 dark:text-indigo-400">max 400 contacts per survey type</span>
@@ -1485,7 +1550,7 @@
 
             {{-- Country Targeting Matrix --}}
             @if(!empty($targetingAnalytics['countryTargeting']['countries']))
-            <div class="mb-8">
+            <div id="country-matrix" class="mb-8 scroll-mt-20">
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">Country Targeting Matrix</h3>
                 <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
                     {{ $targetingAnalytics['countryTargeting']['totalCountries'] }} countries | 
@@ -1555,9 +1620,98 @@
             </div>
             @endif
 
+            {{-- QS Vote Weighting Rules - IMPORTANT --}}
+            @if(!empty($voteWeightingRules))
+            <div id="vote-weighting-rules" class="mb-8 scroll-mt-20">
+                <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+                    <span class="inline-flex items-center">
+                        <svg class="w-5 h-5 mr-2 text-yellow-500" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                        </svg>
+                        QS Vote Weighting Rules (Verified)
+                    </span>
+                </h3>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
+                    These are <strong>official QS rules</strong> that affect how votes are weighted. Understanding these is crucial for effective targeting.
+                </p>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    {{-- Academic Reputation Rules --}}
+                    <div class="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-xl border border-blue-200 dark:border-blue-800 p-5">
+                        <h4 class="font-semibold text-blue-800 dark:text-blue-200 mb-4 flex items-center">
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                            </svg>
+                            Academic Reputation Rules
+                        </h4>
+                        <div class="space-y-4">
+                            @foreach($voteWeightingRules['academic_reputation'] as $key => $rule)
+                            <div class="bg-white/60 dark:bg-gray-800/60 rounded-lg p-3">
+                                <div class="flex items-start">
+                                    <span class="flex-shrink-0 inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-bold mr-2">✓</span>
+                                    <div>
+                                        <p class="text-sm font-medium text-gray-900 dark:text-white">{{ $rule['rule'] }}</p>
+                                        <p class="text-xs text-blue-700 dark:text-blue-300 mt-1">
+                                            <strong>Strategy:</strong> {{ $rule['strategy'] }}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    {{-- Employer Reputation Rules --}}
+                    <div class="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 rounded-xl border border-green-200 dark:border-green-800 p-5">
+                        <h4 class="font-semibold text-green-800 dark:text-green-200 mb-4 flex items-center">
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                            </svg>
+                            Employer Reputation Rules
+                        </h4>
+                        <div class="space-y-4">
+                            @foreach($voteWeightingRules['employer_reputation'] as $key => $rule)
+                            <div class="bg-white/60 dark:bg-gray-800/60 rounded-lg p-3">
+                                <div class="flex items-start">
+                                    <span class="flex-shrink-0 inline-flex items-center justify-center w-6 h-6 rounded-full bg-green-600 text-white text-xs font-bold mr-2">✓</span>
+                                    <div>
+                                        <p class="text-sm font-medium text-gray-900 dark:text-white">{{ $rule['rule'] }}</p>
+                                        <p class="text-xs text-green-700 dark:text-green-300 mt-1">
+                                            <strong>Strategy:</strong> {{ $rule['strategy'] }}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Key Insights Summary --}}
+                <div class="bg-gradient-to-r from-amber-50 to-yellow-50 dark:from-amber-900/20 dark:to-yellow-900/20 rounded-xl border border-amber-200 dark:border-amber-800 p-5">
+                    <h4 class="font-semibold text-amber-800 dark:text-amber-200 mb-3 flex items-center">
+                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                        </svg>
+                        Key Strategic Insights
+                    </h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                        @foreach($voteWeightingRules['key_insights'] as $insight)
+                        <div class="flex items-start">
+                            <svg class="w-4 h-4 text-amber-600 dark:text-amber-400 mr-2 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                            </svg>
+                            <span class="text-sm text-gray-700 dark:text-gray-300">{{ $insight }}</span>
+                        </div>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+            @endif
+
             {{-- Academic Profile Criteria --}}
             @if(!empty($targetingAnalytics['academicProfileCriteria']))
-            <div class="mb-8">
+            <div id="academic-criteria" class="mb-8 scroll-mt-20">
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Academic Voter Profile Criteria</h3>
                 <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Use these criteria to filter your academic contact database for optimal targeting.</p>
                 
@@ -1672,7 +1826,7 @@
 
             {{-- Employer Profile Criteria --}}
             @if(!empty($targetingAnalytics['employerProfileCriteria']))
-            <div class="mb-8">
+            <div id="employer-criteria" class="mb-8 scroll-mt-20">
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Employer Voter Profile Criteria</h3>
                 <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Use these criteria to filter your employer contact database.</p>
                 
@@ -1727,7 +1881,7 @@
 
             {{-- Conference & Journal Guide --}}
             @if(!empty($targetingAnalytics['conferenceJournalGuide']))
-            <div class="mb-8">
+            <div id="conference-guide" class="mb-8 scroll-mt-20">
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Conference & Journal Guide by Faculty</h3>
                 
                 <div class="space-y-4">
@@ -1793,7 +1947,7 @@
 
             {{-- Outreach Checklist --}}
             @if(!empty($targetingAnalytics['outreachChecklist']))
-            <div class="mb-8">
+            <div id="action-checklist" class="mb-8 scroll-mt-20">
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Outreach Action Checklist</h3>
                 
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -1890,8 +2044,340 @@
         </div>
         @endif
 
+        <!-- Survey Process & Other Indicators Section -->
+        <div id="survey-process" class="my-12 border-t-4 border-cyan-500 dark:border-cyan-600 pt-8 scroll-mt-20">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900 dark:text-white">Survey Process & Other Indicators</h2>
+                    <p class="text-gray-600 dark:text-gray-400 mt-1">Understanding the full QS methodology and how to improve across all indicators</p>
+                </div>
+            </div>
+
+            {{-- Survey Questions & Process --}}
+            <div id="survey-questions" class="mb-8 scroll-mt-20">
+                <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Official Survey Questions</h3>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    {{-- Academic Survey --}}
+                    <div class="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 rounded-xl border border-blue-200 dark:border-blue-800 p-6">
+                        <h4 class="font-semibold text-blue-900 dark:text-blue-200 mb-4 flex items-center">
+                            <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                            </svg>
+                            Academic Survey (30% Weight)
+                        </h4>
+                        <div class="bg-white/60 dark:bg-gray-800/60 rounded-lg p-4 mb-4">
+                            <p class="text-sm text-gray-500 dark:text-gray-400 mb-1">Survey Question:</p>
+                            <p class="text-blue-800 dark:text-blue-200 font-medium italic">"Which universities are demonstrating academic excellence in your field?"</p>
+                        </div>
+                        <div class="space-y-3 text-sm">
+                            <div class="flex justify-between">
+                                <span class="text-gray-600 dark:text-gray-400">Annual Responses:</span>
+                                <span class="font-semibold text-gray-900 dark:text-white">150,000+</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600 dark:text-gray-400">Nomination Limit:</span>
+                                <span class="font-semibold text-gray-900 dark:text-white">10 domestic + unlimited intl.</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600 dark:text-gray-400">Rolling Period:</span>
+                                <span class="font-semibold text-gray-900 dark:text-white">5 years</span>
+                            </div>
+                        </div>
+                        <div class="mt-4 pt-4 border-t border-blue-200 dark:border-blue-700">
+                            <p class="text-xs font-medium text-blue-700 dark:text-blue-300 mb-2">Respondent Process:</p>
+                            <ol class="text-xs text-gray-600 dark:text-gray-400 space-y-1">
+                                <li>1. Identify faculty area expertise</li>
+                                <li>2. Indicate familiar regions</li>
+                                <li>3. Nominate institutions</li>
+                                <li>4. Weights applied based on familiarity</li>
+                            </ol>
+                        </div>
+                    </div>
+
+                    {{-- Employer Survey --}}
+                    <div class="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 rounded-xl border border-green-200 dark:border-green-800 p-6">
+                        <h4 class="font-semibold text-green-900 dark:text-green-200 mb-4 flex items-center">
+                            <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                            </svg>
+                            Employer Survey (15% Weight)
+                        </h4>
+                        <div class="bg-white/60 dark:bg-gray-800/60 rounded-lg p-4 mb-4">
+                            <p class="text-sm text-gray-500 dark:text-gray-400 mb-1">Survey Question:</p>
+                            <p class="text-green-800 dark:text-green-200 font-medium italic">"From which universities do you recruit the best graduates?"</p>
+                        </div>
+                        <div class="space-y-3 text-sm">
+                            <div class="flex justify-between">
+                                <span class="text-gray-600 dark:text-gray-400">Annual Responses:</span>
+                                <span class="font-semibold text-gray-900 dark:text-white">99,000+</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600 dark:text-gray-400">Nomination Limit:</span>
+                                <span class="font-semibold text-gray-900 dark:text-white">Up to 10 institutions</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600 dark:text-gray-400">Rolling Period:</span>
+                                <span class="font-semibold text-gray-900 dark:text-white">5 years</span>
+                            </div>
+                        </div>
+                        <div class="mt-4 pt-4 border-t border-green-200 dark:border-green-700">
+                            <p class="text-xs font-medium text-green-700 dark:text-green-300 mb-2">Eligible Respondents:</p>
+                            <ul class="text-xs text-gray-600 dark:text-gray-400 space-y-1">
+                                <li>• HR Directors and Managers</li>
+                                <li>• Talent Acquisition professionals</li>
+                                <li>• Graduate recruitment specialists</li>
+                                <li>• C-suite executives in hiring</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Score Calculation Process --}}
+            <div id="score-calculation" class="mb-8 scroll-mt-20">
+                <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Score Calculation Process</h3>
+                <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        {{-- AR Calculation Steps --}}
+                        <div>
+                            <h4 class="font-medium text-gray-900 dark:text-white mb-3">Academic Reputation (AR) Calculation</h4>
+                            <ol class="space-y-2">
+                                <li class="flex items-start text-sm">
+                                    <span class="flex-shrink-0 w-6 h-6 bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400 rounded-full flex items-center justify-center text-xs font-bold mr-2">1</span>
+                                    <span class="text-gray-600 dark:text-gray-400">Collect nominations from academic survey</span>
+                                </li>
+                                <li class="flex items-start text-sm">
+                                    <span class="flex-shrink-0 w-6 h-6 bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400 rounded-full flex items-center justify-center text-xs font-bold mr-2">2</span>
+                                    <span class="text-gray-600 dark:text-gray-400">Apply year weights (100/100/100/50/25)</span>
+                                </li>
+                                <li class="flex items-start text-sm">
+                                    <span class="flex-shrink-0 w-6 h-6 bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400 rounded-full flex items-center justify-center text-xs font-bold mr-2">3</span>
+                                    <span class="text-gray-600 dark:text-gray-400">Apply regional familiarity weights</span>
+                                </li>
+                                <li class="flex items-start text-sm">
+                                    <span class="flex-shrink-0 w-6 h-6 bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400 rounded-full flex items-center justify-center text-xs font-bold mr-2">4</span>
+                                    <span class="text-gray-600 dark:text-gray-400">Apply faculty knowledge weights</span>
+                                </li>
+                                <li class="flex items-start text-sm">
+                                    <span class="flex-shrink-0 w-6 h-6 bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400 rounded-full flex items-center justify-center text-xs font-bold mr-2">5</span>
+                                    <span class="text-gray-600 dark:text-gray-400">Calculate domestic weighted count</span>
+                                </li>
+                                <li class="flex items-start text-sm">
+                                    <span class="flex-shrink-0 w-6 h-6 bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400 rounded-full flex items-center justify-center text-xs font-bold mr-2">6</span>
+                                    <span class="text-gray-600 dark:text-gray-400">Calculate international weighted count</span>
+                                </li>
+                                <li class="flex items-start text-sm">
+                                    <span class="flex-shrink-0 w-6 h-6 bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400 rounded-full flex items-center justify-center text-xs font-bold mr-2">7</span>
+                                    <span class="text-gray-600 dark:text-gray-400">Combine with 15%/85% split</span>
+                                </li>
+                                <li class="flex items-start text-sm">
+                                    <span class="flex-shrink-0 w-6 h-6 bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400 rounded-full flex items-center justify-center text-xs font-bold mr-2">8</span>
+                                    <span class="text-gray-600 dark:text-gray-400">Z-score normalize to 0-100 scale</span>
+                                </li>
+                            </ol>
+                        </div>
+
+                        {{-- Normalization Info --}}
+                        <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
+                            <h4 class="font-medium text-gray-900 dark:text-white mb-3">Final Score Aggregation</h4>
+                            <div class="space-y-4">
+                                <div>
+                                    <p class="text-sm text-gray-500 dark:text-gray-400 mb-1">Normalization Method:</p>
+                                    <p class="text-gray-900 dark:text-white font-medium">Z-score normalization with transformation</p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-500 dark:text-gray-400 mb-1">Scale:</p>
+                                    <p class="text-gray-900 dark:text-white font-medium">0-100</p>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-500 dark:text-gray-400 mb-1">Outlier Handling:</p>
+                                    <p class="text-gray-900 dark:text-white font-medium">Transformation techniques minimize outlier impact</p>
+                                </div>
+                                <div class="pt-3 border-t border-gray-200 dark:border-gray-600">
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                                        <strong>Process:</strong> Each indicator score is calculated → weighted by indicator weight → summed for overall score → institutions ranked by overall score
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Citations per Faculty (20% - Often Overlooked!) --}}
+            <div id="citations-improvement" class="mb-8 scroll-mt-20">
+                <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                    Citations per Faculty Improvement (20% Weight)
+                    <span class="ml-2 px-2 py-1 bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 text-xs rounded-full">HIGH IMPACT</span>
+                </h3>
+                <div class="bg-gradient-to-br from-red-50 to-orange-50 dark:from-red-900/20 dark:to-orange-900/20 rounded-xl border border-red-200 dark:border-red-800 p-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        {{-- Methodology --}}
+                        <div class="bg-white/60 dark:bg-gray-800/60 rounded-lg p-4">
+                            <h4 class="font-semibold text-gray-900 dark:text-white mb-3">Methodology</h4>
+                            <dl class="space-y-2 text-sm">
+                                <div>
+                                    <dt class="text-gray-500 dark:text-gray-400">Database:</dt>
+                                    <dd class="font-medium text-gray-900 dark:text-white">Scopus (Elsevier)</dd>
+                                </div>
+                                <div>
+                                    <dt class="text-gray-500 dark:text-gray-400">Period:</dt>
+                                    <dd class="font-medium text-gray-900 dark:text-white">5-year window</dd>
+                                </div>
+                                <div>
+                                    <dt class="text-gray-500 dark:text-gray-400">Calculation:</dt>
+                                    <dd class="font-medium text-gray-900 dark:text-white">Total citations ÷ Faculty count</dd>
+                                </div>
+                                <div>
+                                    <dt class="text-gray-500 dark:text-gray-400">Self-citations:</dt>
+                                    <dd class="font-medium text-amber-600 dark:text-amber-400">Included but monitored</dd>
+                                </div>
+                            </dl>
+                        </div>
+
+                        {{-- Improvement Strategies --}}
+                        <div class="lg:col-span-2 bg-white/60 dark:bg-gray-800/60 rounded-lg p-4">
+                            <h4 class="font-semibold text-gray-900 dark:text-white mb-3">Improvement Strategies</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <p class="text-xs font-medium text-red-700 dark:text-red-300 mb-2">Publication Quality</p>
+                                    <ul class="text-sm text-gray-600 dark:text-gray-400 space-y-1">
+                                        <li>• Target high-impact Scopus-indexed journals</li>
+                                        <li>• Focus on Q1/Q2 journals in field</li>
+                                        <li>• Ensure all research is Scopus-indexed</li>
+                                        <li>• Publish in international journals</li>
+                                    </ul>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-medium text-red-700 dark:text-red-300 mb-2">Citation Growth</p>
+                                    <ul class="text-sm text-gray-600 dark:text-gray-400 space-y-1">
+                                        <li>• International research collaborations</li>
+                                        <li>• Open access publishing when possible</li>
+                                        <li>• Present at major conferences</li>
+                                        <li>• Engage with research communities</li>
+                                    </ul>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-medium text-red-700 dark:text-red-300 mb-2">Faculty Management</p>
+                                    <ul class="text-sm text-gray-600 dark:text-gray-400 space-y-1">
+                                        <li>• Recruit highly-cited researchers</li>
+                                        <li>• Support faculty publishing efforts</li>
+                                        <li>• Accurate faculty count reporting</li>
+                                    </ul>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-medium text-red-700 dark:text-red-300 mb-2">Avoid</p>
+                                    <ul class="text-sm text-gray-600 dark:text-gray-400 space-y-1">
+                                        <li>• Excessive self-citation (monitored)</li>
+                                        <li>• Predatory journals (not indexed)</li>
+                                        <li>• Local-only publications</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Other Indicators Improvement --}}
+            <div id="other-indicators" class="mb-8 scroll-mt-20">
+                <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Other Indicators Improvement Strategies</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {{-- Faculty/Student Ratio --}}
+                    <div class="bg-purple-50 dark:bg-purple-900/20 rounded-xl border border-purple-200 dark:border-purple-800 p-5">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="font-semibold text-purple-900 dark:text-purple-200">Faculty/Student Ratio</h4>
+                            <span class="text-lg font-bold text-purple-600 dark:text-purple-400">10%</span>
+                        </div>
+                        <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Measures teaching resources relative to students</p>
+                        <ul class="text-sm text-gray-700 dark:text-gray-300 space-y-1">
+                            <li>• Hire more full-time faculty</li>
+                            <li>• Optimize student enrollment</li>
+                            <li>• Convert part-time to FTE correctly</li>
+                            <li>• Accurate staff classification</li>
+                        </ul>
+                    </div>
+
+                    {{-- International Faculty --}}
+                    <div class="bg-orange-50 dark:bg-orange-900/20 rounded-xl border border-orange-200 dark:border-orange-800 p-5">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="font-semibold text-orange-900 dark:text-orange-200">International Faculty</h4>
+                            <span class="text-lg font-bold text-orange-600 dark:text-orange-400">5%</span>
+                        </div>
+                        <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Proportion of international academic staff</p>
+                        <ul class="text-sm text-gray-700 dark:text-gray-300 space-y-1">
+                            <li>• Global recruitment campaigns</li>
+                            <li>• Competitive compensation</li>
+                            <li>• International research partnerships</li>
+                            <li>• Visiting scholar programs</li>
+                        </ul>
+                    </div>
+
+                    {{-- International Students --}}
+                    <div class="bg-orange-50 dark:bg-orange-900/20 rounded-xl border border-orange-200 dark:border-orange-800 p-5">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="font-semibold text-orange-900 dark:text-orange-200">International Students</h4>
+                            <span class="text-lg font-bold text-orange-600 dark:text-orange-400">5%</span>
+                        </div>
+                        <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Proportion of international students</p>
+                        <ul class="text-sm text-gray-700 dark:text-gray-300 space-y-1">
+                            <li>• International marketing</li>
+                            <li>• Scholarships for int'l students</li>
+                            <li>• Exchange program expansion</li>
+                            <li>• Regional recruitment offices</li>
+                        </ul>
+                    </div>
+
+                    {{-- International Research Network --}}
+                    <div class="bg-orange-50 dark:bg-orange-900/20 rounded-xl border border-orange-200 dark:border-orange-800 p-5">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="font-semibold text-orange-900 dark:text-orange-200">Research Network</h4>
+                            <span class="text-lg font-bold text-orange-600 dark:text-orange-400">5%</span>
+                        </div>
+                        <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Scopus-measured global collaboration</p>
+                        <ul class="text-sm text-gray-700 dark:text-gray-300 space-y-1">
+                            <li>• International co-authorship</li>
+                            <li>• Joint research projects</li>
+                            <li>• Global research consortiums</li>
+                            <li>• Cross-border funding applications</li>
+                        </ul>
+                    </div>
+
+                    {{-- Employment Outcomes --}}
+                    <div class="bg-green-50 dark:bg-green-900/20 rounded-xl border border-green-200 dark:border-green-800 p-5">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="font-semibold text-green-900 dark:text-green-200">Employment Outcomes</h4>
+                            <span class="text-lg font-bold text-green-600 dark:text-green-400">5%</span>
+                        </div>
+                        <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Graduate employment & alumni impact</p>
+                        <ul class="text-sm text-gray-700 dark:text-gray-300 space-y-1">
+                            <li>• Career services investment</li>
+                            <li>• Industry partnerships</li>
+                            <li>• Internship programs</li>
+                            <li>• Alumni tracking systems</li>
+                        </ul>
+                    </div>
+
+                    {{-- Sustainability --}}
+                    <div class="bg-teal-50 dark:bg-teal-900/20 rounded-xl border border-teal-200 dark:border-teal-800 p-5">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="font-semibold text-teal-900 dark:text-teal-200">Sustainability</h4>
+                            <span class="text-lg font-bold text-teal-600 dark:text-teal-400">5%</span>
+                        </div>
+                        <p class="text-xs text-gray-600 dark:text-gray-400 mb-3">Environmental & social sustainability</p>
+                        <ul class="text-sm text-gray-700 dark:text-gray-300 space-y-1">
+                            <li>• Carbon reduction initiatives</li>
+                            <li>• Sustainability curriculum</li>
+                            <li>• Green campus operations</li>
+                            <li>• SDG-aligned research</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- QS Methodology Reference -->
-        <div class="mt-8 bg-gray-50 dark:bg-gray-900/50 rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+        <div id="methodology" class="mt-8 bg-gray-50 dark:bg-gray-900/50 rounded-lg border border-gray-200 dark:border-gray-700 p-6 scroll-mt-20">
             <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-3">QS Methodology Reference</h3>
             <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">The QS World University Rankings use 9 weighted indicators grouped into 5 performance lenses.</p>
             <div class="grid grid-cols-2 md:grid-cols-5 gap-4 text-center">
@@ -1917,14 +2403,88 @@
                 </div>
             </div>
         </div>
+            </div><!-- End Main Content -->
+        </div><!-- End Flex Container -->
     @endif
 </div>
+
+<!-- Smooth Scrolling CSS -->
+<style>
+html {
+    scroll-behavior: smooth;
+}
+
+.nav-link.active {
+    @apply bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 font-medium;
+}
+
+/* Custom Scrollbar Styling */
+.custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #CBD5E1 transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background-color: #CBD5E1;
+    border-radius: 3px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background-color: #94A3B8;
+}
+
+.dark .custom-scrollbar {
+    scrollbar-color: #4B5563 transparent;
+}
+
+.dark .custom-scrollbar::-webkit-scrollbar-thumb {
+    background-color: #4B5563;
+}
+
+.dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background-color: #6B7280;
+}
+</style>
 
 @if($analytics['hasData'])
 <!-- Chart.js for visualizations -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // Navigation active state on scroll
+    const navLinks = document.querySelectorAll('.nav-link');
+    const sections = document.querySelectorAll('[id]');
+    
+    function updateActiveNav() {
+        let current = '';
+        sections.forEach(section => {
+            const sectionTop = section.offsetTop;
+            const sectionHeight = section.clientHeight;
+            if (window.pageYOffset >= (sectionTop - 100)) {
+                current = section.getAttribute('id');
+            }
+        });
+        
+        navLinks.forEach(link => {
+            link.classList.remove('active', 'bg-blue-100', 'dark:bg-blue-900/30', 'text-blue-700', 'dark:text-blue-300', 'font-medium');
+            if (link.getAttribute('href') === '#' + current) {
+                link.classList.add('active', 'bg-blue-100', 'dark:bg-blue-900/30', 'text-blue-700', 'dark:text-blue-300', 'font-medium');
+            }
+        });
+    }
+    
+    window.addEventListener('scroll', updateActiveNav);
+    updateActiveNav(); // Initial call
+    
+
     const isDarkMode = document.documentElement.classList.contains('dark');
     const textColor = isDarkMode ? '#9CA3AF' : '#6B7280';
     const gridColor = isDarkMode ? '#374151' : '#E5E7EB';

@@ -177,6 +177,17 @@ Route::middleware('auth')->group(function () {
         // Version History
         Route::get('/version', [SettingsController::class, 'showVersion'])->name('version');
 
+        // Ranking Methodologies
+        Route::prefix('methodologies')->name('methodologies.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\RankingMethodologyController::class, 'index'])->name('index');
+            Route::get('/{methodology}', [\App\Http\Controllers\RankingMethodologyController::class, 'show'])->name('show');
+            Route::get('/{methodology}/json', [\App\Http\Controllers\RankingMethodologyController::class, 'json'])->name('json');
+            Route::get('/{methodology}/text', [\App\Http\Controllers\RankingMethodologyController::class, 'text'])->name('text');
+            Route::get('/{methodology}/section/{section}', [\App\Http\Controllers\RankingMethodologyController::class, 'section'])->name('section')->where('section', '.*');
+            Route::get('/{methodology}/indicators', [\App\Http\Controllers\RankingMethodologyController::class, 'indicators'])->name('indicators');
+        });
+        Route::get('/methodologies-search', [\App\Http\Controllers\RankingMethodologyController::class, 'search'])->name('methodologies.search');
+
         // System Settings
         Route::get('/system', [SettingsController::class, 'systemSettings'])->name('system');
         Route::post('/system', [SettingsController::class, 'saveSystemSettings'])->name('system.save');
