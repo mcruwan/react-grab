@@ -1229,77 +1229,94 @@ PROMPT;
      */
     public function findDuplicates(Request $request)
     {
-        $threshold = $request->get('threshold', 80); // Similarity threshold percentage
-        
-        $universities = University::withCount('academics')
-            ->with(['rankings.provider'])
-            ->orderBy('name')
-            ->get();
-        
-        $duplicateGroups = [];
-        $processed = []; // Track which universities have been grouped
-        
-        foreach ($universities as $i => $uni1) {
-            if (in_array($uni1->id, $processed)) continue;
+        try {
+            // Increase time limit for large datasets
+            set_time_limit(300); // 5 minutes
             
-            $group = [$uni1];
-            $normalizedName1 = $this->normalizeName($uni1->name);
+            $threshold = $request->get('threshold', 80); // Similarity threshold percentage
             
-            foreach ($universities as $j => $uni2) {
-                if ($i >= $j || in_array($uni2->id, $processed)) continue;
+            $universities = University::withCount('academics')
+                ->with(['rankings.provider'])
+                ->orderBy('name')
+                ->get();
+            
+            $duplicateGroups = [];
+            $processed = []; // Track which universities have been grouped
+            
+            foreach ($universities as $i => $uni1) {
+                if (in_array($uni1->id, $processed)) continue;
                 
-                $normalizedName2 = $this->normalizeName($uni2->name);
+                $group = [$uni1];
+                $normalizedName1 = $this->normalizeName($uni1->name);
                 
-                // Calculate similarity
-                similar_text($normalizedName1, $normalizedName2, $percent);
+                foreach ($universities as $j => $uni2) {
+                    if ($i >= $j || in_array($uni2->id, $processed)) continue;
+                    
+                    $normalizedName2 = $this->normalizeName($uni2->name);
+                    
+                    // Calculate similarity
+                    similar_text($normalizedName1, $normalizedName2, $percent);
+                    
+                    if ($percent >= $threshold) {
+                        $group[] = $uni2;
+                        $processed[] = $uni2->id;
+                    }
+                }
                 
-                if ($percent >= $threshold) {
-                    $group[] = $uni2;
-                    $processed[] = $uni2->id;
+                if (count($group) > 1) {
+                    $duplicateGroups[] = $group;
+                    $processed[] = $uni1->id;
                 }
             }
             
-            if (count($group) > 1) {
-                $duplicateGroups[] = $group;
-                $processed[] = $uni1->id;
+            // Format for JSON response
+            $formattedGroups = [];
+            $countries = academic_options('countries') ?? [];
+            
+            foreach ($duplicateGroups as $group) {
+                $formattedGroups[] = collect($group)->map(function($uni) use ($countries) {
+                    $countryCode = $uni->country;
+                    $countryName = $countryCode ? ($countries[$countryCode] ?? $countryCode) : null;
+                    
+                    return [
+                        'id' => $uni->id,
+                        'name' => $uni->name,
+                        'country' => $countryName,
+                        'country_code' => $countryCode,
+                        'city' => $uni->city,
+                        'status' => $uni->status,
+                        'academics_count' => $uni->academics_count,
+                        'created_at' => $uni->created_at ? $uni->created_at->format('Y-m-d H:i:s') : null,
+                        'rankings' => $uni->rankings->map(function($r) {
+                            return [
+                                'id' => $r->id,
+                                'provider' => $r->provider ? $r->provider->code : 'unknown',
+                                'provider_name' => $r->provider ? $r->provider->name : 'Unknown',
+                                'year' => $r->year,
+                                'world_ranking' => $r->world_ranking,
+                                'overall_score' => $r->overall_score,
+                            ];
+                        }),
+                    ];
+                });
             }
+            
+            return response()->json([
+                'success' => true,
+                'groups' => $formattedGroups,
+                'total_groups' => count($formattedGroups),
+            ]);
+            
+        } catch (\Exception $e) {
+            \Log::error('Find duplicates failed: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to find duplicates: ' . $e->getMessage(),
+            ], 500);
         }
-        
-        // Format for JSON response
-        $formattedGroups = [];
-        foreach ($duplicateGroups as $group) {
-            $formattedGroups[] = collect($group)->map(function($uni) {
-                $countryCode = $uni->country;
-                $countryName = $countryCode ? (academic_options('countries')[$countryCode] ?? $countryCode) : null;
-                
-                return [
-                    'id' => $uni->id,
-                    'name' => $uni->name,
-                    'country' => $countryName,
-                    'country_code' => $countryCode,
-                    'city' => $uni->city,
-                    'status' => $uni->status,
-                    'academics_count' => $uni->academics_count,
-                    'created_at' => $uni->created_at->format('Y-m-d H:i:s'),
-                    'rankings' => $uni->rankings->map(function($r) {
-                        return [
-                            'id' => $r->id,
-                            'provider' => $r->provider->code,
-                            'provider_name' => $r->provider->name,
-                            'year' => $r->year,
-                            'world_ranking' => $r->world_ranking,
-                            'overall_score' => $r->overall_score,
-                        ];
-                    }),
-                ];
-            });
-        }
-        
-        return response()->json([
-            'success' => true,
-            'groups' => $formattedGroups,
-            'total_groups' => count($formattedGroups),
-        ]);
     }
 
     /**
