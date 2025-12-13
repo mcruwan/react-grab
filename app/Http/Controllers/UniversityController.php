@@ -1242,6 +1242,7 @@ PROMPT;
                 ->get();
             
             $duplicateGroups = [];
+            $exactDuplicateGroups = [];
             $processed = []; // Track which universities have been grouped
             
             foreach ($universities as $i => $uni1) {
@@ -1249,33 +1250,44 @@ PROMPT;
                 
                 $group = [$uni1];
                 $normalizedName1 = $this->normalizeName($uni1->name);
+                $isExactMatch = false;
                 
                 foreach ($universities as $j => $uni2) {
                     if ($i >= $j || in_array($uni2->id, $processed)) continue;
                     
                     $normalizedName2 = $this->normalizeName($uni2->name);
                     
-                    // Calculate similarity
-                    similar_text($normalizedName1, $normalizedName2, $percent);
-                    
-                    if ($percent >= $threshold) {
+                    // Check for 100% exact match first
+                    if ($normalizedName1 === $normalizedName2) {
                         $group[] = $uni2;
                         $processed[] = $uni2->id;
+                        $isExactMatch = true;
+                    } else {
+                        // Calculate similarity for non-exact matches
+                        similar_text($normalizedName1, $normalizedName2, $percent);
+                        
+                        if ($percent >= $threshold) {
+                            $group[] = $uni2;
+                            $processed[] = $uni2->id;
+                        }
                     }
                 }
                 
                 if (count($group) > 1) {
-                    $duplicateGroups[] = $group;
+                    if ($isExactMatch) {
+                        $exactDuplicateGroups[] = $group;
+                    } else {
+                        $duplicateGroups[] = $group;
+                    }
                     $processed[] = $uni1->id;
                 }
             }
             
             // Format for JSON response
-            $formattedGroups = [];
             $countries = academic_options('countries') ?? [];
             
-            foreach ($duplicateGroups as $group) {
-                $formattedGroups[] = collect($group)->map(function($uni) use ($countries) {
+            $formatGroup = function($group) use ($countries) {
+                return collect($group)->map(function($uni) use ($countries) {
                     $countryCode = $uni->country;
                     $countryName = $countryCode ? ($countries[$countryCode] ?? $countryCode) : null;
                     
@@ -1300,11 +1312,23 @@ PROMPT;
                         }),
                     ];
                 });
+            };
+            
+            $formattedExactGroups = [];
+            foreach ($exactDuplicateGroups as $group) {
+                $formattedExactGroups[] = $formatGroup($group);
+            }
+            
+            $formattedGroups = [];
+            foreach ($duplicateGroups as $group) {
+                $formattedGroups[] = $formatGroup($group);
             }
             
             return response()->json([
                 'success' => true,
+                'exact_groups' => $formattedExactGroups,
                 'groups' => $formattedGroups,
+                'total_exact_groups' => count($formattedExactGroups),
                 'total_groups' => count($formattedGroups),
             ]);
             
