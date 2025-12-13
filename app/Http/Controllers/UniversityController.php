@@ -1230,8 +1230,9 @@ PROMPT;
     public function findDuplicates(Request $request)
     {
         try {
-            // Increase time limit for large datasets
-            set_time_limit(300); // 5 minutes
+            // Set execution time limit from environment or default to 600 seconds (10 minutes)
+            $maxExecutionTime = env('PHP_MAX_EXECUTION_TIME', 600);
+            set_time_limit((int)$maxExecutionTime);
             
             $threshold = $request->get('threshold', 80); // Similarity threshold percentage
             
