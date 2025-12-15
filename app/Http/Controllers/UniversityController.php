@@ -343,11 +343,13 @@ class UniversityController extends Controller
                 return response()->json([]);
             }
             
-            $universities = University::select(['id', 'name', 'city', 'country', 'type', 'qs_world_ranking'])
-                ->where('name', 'like', "%{$search}%")
-                ->orWhere('city', 'like', "%{$search}%")
-                ->orderByRaw('CASE WHEN qs_world_ranking IS NULL THEN 1 ELSE 0 END')
-                ->orderBy('qs_world_ranking', 'asc')
+            $universities = University::select(['id', 'name', 'city', 'country', 'type'])
+                ->where(function($query) use ($search) {
+                    $query->where('name', 'like', "%{$search}%")
+                        ->orWhere('city', 'like', "%{$search}%")
+                        ->orWhere('country', 'like', "%{$search}%");
+                })
+                ->orderBy('name', 'asc')
                 ->limit(20)
                 ->get()
                 ->map(function($university) {
