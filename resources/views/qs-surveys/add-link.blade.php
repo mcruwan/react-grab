@@ -121,7 +121,9 @@
                                            x-model="addLinkUrl"
                                            required
                                            placeholder="https://qsnetwork.az1.qualtrics.com/jfe/form/..."
-                                           class="w-full px-4 py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+                                           class="w-full px-4 py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
+                                           :class="{ 'border-red-500 focus:ring-red-500 focus:border-red-500': addLinkUrlError }">
+                                    <p x-show="addLinkUrlError" x-html="addLinkUrlError" class="mt-2 text-xs text-red-600 dark:text-red-400"></p>
                                 </div>
                                 
                                 <div class="grid grid-cols-2 gap-4">
@@ -273,7 +275,9 @@
                                            x-model="addLinkUrl"
                                            required
                                            placeholder="https://qsnetwork.az1.qualtrics.com/jfe/form/..."
-                                           class="w-full px-4 py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+                                           class="w-full px-4 py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
+                                           :class="{ 'border-red-500 focus:ring-red-500 focus:border-red-500': addLinkUrlError }">
+                                    <p x-show="addLinkUrlError" x-html="addLinkUrlError" class="mt-2 text-xs text-red-600 dark:text-red-400"></p>
                                 </div>
                                 
                                 <div class="grid grid-cols-2 gap-4">
@@ -761,6 +765,7 @@ function addLinkPage() {
         addLinkSimilarUniversities: [],
         addLinkExistingParticipation: null,
         addLinkUrl: '',
+        addLinkUrlError: '',
         addLinkReceivedDate: new Date().toISOString().split('T')[0],
         addLinkStatus: 'active',
         addLinkNotes: '',
@@ -782,6 +787,7 @@ function addLinkPage() {
             this.addLinkSimilarUniversities = [];
             this.addLinkExistingParticipation = null;
             this.addLinkUrl = '';
+            this.addLinkUrlError = '';
             this.addLinkReceivedDate = new Date().toISOString().split('T')[0];
             this.addLinkStatus = 'active';
             this.addLinkNotes = '';
@@ -850,7 +856,12 @@ function addLinkPage() {
                 return;
             }
             
+            if (this.addLinkSubmitting) {
+                return; // Prevent multiple submissions
+            }
+            
             this.addLinkSubmitting = true;
+            this.addLinkUrlError = ''; // Clear previous errors
             
             const payload = {
                 source: this.addLinkSource,
@@ -885,12 +896,22 @@ function addLinkPage() {
                 
                 const data = await response.json();
                 
-                if (data.success) {
+                if (response.ok && data.success) {
                     this.addLinkSuccessMessage = data.message || 'Survey link added successfully!';
                     this.addLinkSuccessData = data;
                     this.addLinkStep = 'success';
                 } else {
-                    alert(data.message || 'An error occurred');
+                    // Handle validation errors (422) or other errors
+                    if (data.errors) {
+                        // Display validation errors
+                        let errorMessage = '';
+                        for (const [field, messages] of Object.entries(data.errors)) {
+                            errorMessage += messages.join('\n') + '\n';
+                        }
+                        alert(errorMessage.trim());
+                    } else {
+                        alert(data.message || 'An error occurred. Please try again.');
+                    }
                 }
             } catch (error) {
                 console.error('Submit error:', error);
