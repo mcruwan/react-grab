@@ -177,12 +177,18 @@ class Academic extends Model
     public function scopeSearch($query, $search)
     {
         if ($search) {
-            return $query->whereRaw('MATCH(given_name, family_name) AGAINST(? IN BOOLEAN MODE)', [$search])
-                ->orWhere('given_name', 'like', "%{$search}%")
-                ->orWhere('family_name', 'like', "%{$search}%")
-                ->orWhereHas('emails', function($q) use ($search) {
-                    $q->where('email', 'like', "%{$search}%");
-                });
+            return $query->where(function($q) use ($search) {
+                // Only use FULLTEXT search if the search term doesn't contain special characters
+                if (!preg_match('/[@#$%^&*()]/', $search)) {
+                    $q->whereRaw('MATCH(given_name, family_name) AGAINST(? IN BOOLEAN MODE)', [$search]);
+                }
+                
+                $q->orWhere('given_name', 'like', "%{$search}%")
+                  ->orWhere('family_name', 'like', "%{$search}%")
+                  ->orWhereHas('emails', function($emailQuery) use ($search) {
+                      $emailQuery->where('email', 'like', "%{$search}%");
+                  });
+            });
         }
         return $query;
     }
