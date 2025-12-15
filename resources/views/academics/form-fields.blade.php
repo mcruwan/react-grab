@@ -316,12 +316,35 @@
 </div>
 
 <!-- Section 5: Subject Expertise (Separate Card with Dynamic Filtering) -->
+@php
+    $oldSubject1 = old('specific_subject_1');
+    $oldSubject2 = old('specific_subject_2');
+    $subject1 = $oldSubject1 ?: ($academic->specific_subject_1 ?? null);
+    $subject2 = $oldSubject2 ?: ($academic->specific_subject_2 ?? null);
+    
+    // Convert display names to keys if needed (fix for legacy data)
+    $allSubjects = academic_options('specific_subjects');
+    $reverseMap = array_flip($allSubjects); // display name => key
+    
+    // If subject1 or subject2 are display names, convert to keys
+    if ($subject1 && !array_key_exists($subject1, $allSubjects)) {
+        $subject1 = $reverseMap[$subject1] ?? $subject1;
+    }
+    if ($subject2 && !array_key_exists($subject2, $allSubjects)) {
+        $subject2 = $reverseMap[$subject2] ?? $subject2;
+    }
+    
+    $initialSubjects = array_values(array_filter([$subject1, $subject2]));
+@endphp
 <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-6 mb-6" x-data="{
     selectedCategories: @js(old('broad_subject_categories', $academic->broad_subject_categories ?? [])),
-    selectedSubjects: @js(old('specific_subject_1') ? [old('specific_subject_1'), old('specific_subject_2')] : ($academic ? [$academic->specific_subject_1, $academic->specific_subject_2] : [])),
+    selectedSubjects: @js($initialSubjects),
     subjectSearch: '',
     subjectsByCategory: @js(academic_options('specific_subjects_by_category')),
     allSubjects: @js(academic_options('specific_subjects')),
+    init() {
+        // Component initialized
+    },
     get filteredSubjects() {
         let subjects = {};
         
@@ -352,13 +375,18 @@
     toggleSubject(key) {
         const index = this.selectedSubjects.indexOf(key);
         if (index > -1) {
+            // Remove the subject
             this.selectedSubjects.splice(index, 1);
         } else if (this.selectedSubjects.length < 2) {
+            // Add the subject
             this.selectedSubjects.push(key);
         }
     },
     isSubjectSelected(key) {
         return this.selectedSubjects.includes(key);
+    },
+    getSelectedCount() {
+        return this.selectedSubjects.length;
     }
 }">
     <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Subject Expertise</h2>
@@ -415,10 +443,26 @@
         <input type="text" x-model="subjectSearch" placeholder="Search subjects..." 
             class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none mb-3 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
         
+        <!-- Currently Selected Subjects (Always Visible) - v2 CACHE BUSTER -->
+        <div x-show="selectedSubjects.length > 0" class="mb-3 p-4 bg-gradient-to-r from-green-50 to-blue-50 dark:from-green-900/20 dark:to-blue-900/20 border-2 border-green-500 dark:border-green-600 rounded-lg shadow-md">
+            <p class="text-sm font-bold text-green-800 dark:text-green-300 mb-3">✓ YOUR SELECTED SUBJECTS (<span x-text="selectedSubjects.length"></span>/2) - Click X to remove:</p>
+            <div class="flex flex-wrap gap-2">
+                <template x-for="subjectKey in selectedSubjects" :key="subjectKey">
+                    <button type="button" 
+                        @click="toggleSubject(subjectKey)"
+                        class="inline-flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-medium shadow transition-colors">
+                        <span x-text="allSubjects[subjectKey] || subjectKey" class="mr-2"></span>
+                        <span class="text-lg">✕</span>
+                    </button>
+                </template>
+            </div>
+            <p class="text-xs text-green-700 dark:text-green-400 mt-2">Click the X button to remove a subject and make room for new selections</p>
+        </div>
+
         <!-- Subject Count -->
         <div class="flex items-center justify-between mb-2">
             <p class="text-sm text-gray-600 dark:text-gray-400">
-                Selected: <span class="font-semibold" x-text="selectedSubjects.filter(s => s).length"></span> / 2
+                Selected: <span class="font-semibold" x-text="getSelectedCount()"></span> / 2
             </p>
             <p class="text-xs text-gray-500 dark:text-gray-400" x-show="Object.keys(filteredSubjects).length > 0">
                 Showing <span x-text="Object.keys(filteredSubjects).length"></span> subjects
@@ -435,13 +479,14 @@
             </div>
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-2" x-show="Object.keys(filteredSubjects).length > 0">
-                <template x-for="(label, key) in filteredSubjects" :key="key">
-                    <label class="inline-flex items-center p-2 rounded hover:bg-white dark:hover:bg-gray-700 cursor-pointer transition-colors">
+                <template x-for="(label, key) in filteredSubjects">
+                    <label class="inline-flex items-center p-2 rounded hover:bg-white dark:hover:bg-gray-700 cursor-pointer transition-colors"
+                        :class="{ 'opacity-50 cursor-not-allowed': !isSubjectSelected(key) && getSelectedCount() >= 2 }">
                         <input type="checkbox" 
                             :value="key"
-                            x-bind:checked="isSubjectSelected(key)"
-                            @click="toggleSubject(key)"
-                            :disabled="!isSubjectSelected(key) && selectedSubjects.filter(s => s).length >= 2"
+                            :checked="isSubjectSelected(key)"
+                            @change="toggleSubject(key)"
+                            :disabled="!isSubjectSelected(key) && getSelectedCount() >= 2"
                             class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 disabled:opacity-50 disabled:cursor-not-allowed bg-white dark:bg-gray-700">
                         <span class="ml-2 text-sm text-gray-700 dark:text-gray-300" x-text="label"></span>
                     </label>

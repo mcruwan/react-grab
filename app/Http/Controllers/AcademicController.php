@@ -301,6 +301,13 @@ class AcademicController extends Controller
      */
     public function update(Request $request, Academic $academic)
     {
+        // Debug logging
+        \Illuminate\Support\Facades\Log::info('Academic Update Started', [
+            'academic_id' => $academic->id,
+            'request_data' => $request->except(['_token', '_method', 'profile_photo']),
+            'has_file' => $request->hasFile('profile_photo'),
+        ]);
+
         // Check if user is Manager (view-only access)
         if (auth()->user()->isManager()) {
             return redirect()->route('academics.show', $academic)
@@ -328,6 +335,11 @@ class AcademicController extends Controller
             // Update academic
             $academic->update($validated);
 
+            \Illuminate\Support\Facades\Log::info('Academic Updated Successfully', [
+                'academic_id' => $academic->id,
+                'changed_fields' => $academic->getChanges(),
+            ]);
+
             // Sync emails
             if (isset($validated['emails'])) {
                 $this->syncEmails($academic, $validated['emails']);
@@ -341,6 +353,11 @@ class AcademicController extends Controller
                 ->with('success', 'Academic updated successfully.');
         } catch (\Exception $e) {
             DB::rollBack();
+            \Illuminate\Support\Facades\Log::error('Academic Update Failed', [
+                'academic_id' => $academic->id,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
             return back()->withInput()->withErrors(['error' => 'Failed to update academic: ' . $e->getMessage()]);
         }
     }
