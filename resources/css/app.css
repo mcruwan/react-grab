@@ -11,3 +11,15 @@
 }
 
 @variant dark (&:where(.dark, .dark *));
+
+/* Hide scrollbar but maintain scroll functionality */
+.hide-scrollbar {
+    -ms-overflow-style: none !important;  /* IE and Edge */
+    scrollbar-width: none !important;  /* Firefox */
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+    display: none !important;  /* Chrome, Safari and Opera */
+    width: 0 !important;
+    height: 0 !important;
+}

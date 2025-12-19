@@ -18,42 +18,95 @@ class UniversityController extends Controller
      */
     public function index(Request $request)
     {
+        $sessionPrefix = 'universities_index_';
+        $filterKeys = [
+            'search', 'region', 'country', 'type', 'status', 
+            'data_completeness', 'ranking_provider', 'surveys', 
+            'ranking_min', 'ranking_max', 'include_deleted',
+            'sort', 'direction', 'per_page'
+        ];
+
+        // Reset filters if requested
+        if ($request->has('clear_filters')) {
+            foreach ($filterKeys as $key) {
+                session()->forget($sessionPrefix . $key);
+            }
+            session()->save();
+            return redirect()->route('universities.index');
+        }
+
+        // Handle persistent filters in session
+        // If the request has any filter keys in the query string, we update the session.
+        foreach ($filterKeys as $key) {
+            if ($request->query->has($key)) {
+                $value = $request->query($key);
+                if ($key === 'include_deleted') {
+                    $value = $request->boolean($key);
+                }
+                
+                if ($value === '' || $value === null || (is_array($value) && empty($value))) {
+                    session()->forget($sessionPrefix . $key);
+                } else {
+                    session([$sessionPrefix . $key => $value]);
+                }
+            } elseif (session()->has($sessionPrefix . $key)) {
+                // If query doesn't have it but session does, inject it into the request
+                // so components like x-active-filters and request() calls work.
+                $request->query->set($key, session($sessionPrefix . $key));
+            }
+        }
+        session()->save();
+
+        // Get values from request (which now contains session values if they were missing)
+        $search = $request->query('search');
+        $region = $request->query('region');
+        $country = $request->query('country');
+        $type = $request->query('type');
+        $status = $request->query('status');
+        $data_completeness = $request->query('data_completeness', []);
+        $ranking_provider = $request->query('ranking_provider');
+        $surveys = $request->query('surveys', []);
+        $ranking_min = $request->query('ranking_min');
+        $ranking_max = $request->query('ranking_max');
+        $include_deleted = $request->boolean('include_deleted');
+        $sortField = $request->query('sort', 'name');
+        $sortDirection = $request->query('direction', 'asc');
+        $perPage = $request->query('per_page', 25);
+
         $query = University::withCount('academics')
             ->with(['rankings.provider']);
 
         // Apply filters
-        if ($request->filled('search')) {
-            $query->search($request->search);
+        if (!empty($search)) {
+            $query->search($search);
         }
 
-        if ($request->filled('region')) {
-            $regionCountries = get_countries_by_region($request->region);
+        if (!empty($region)) {
+            $regionCountries = get_countries_by_region($region);
             $query->whereIn('country', $regionCountries);
         }
 
-        if ($request->filled('country')) {
-            $query->where('country', $request->country);
+        if (!empty($country)) {
+            $query->where('country', $country);
         }
 
-        if ($request->filled('type')) {
-            $query->where('type', $request->type);
+        if (!empty($type)) {
+            $query->where('type', $type);
         }
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
+        if (!empty($status)) {
+            $query->where('status', $status);
         }
 
         // Filter by data completeness (multi-select)
-        if ($request->filled('data_completeness')) {
-            $completenessLevels = is_array($request->data_completeness) 
-                ? $request->data_completeness 
-                : [$request->data_completeness];
+        if (!empty($data_completeness)) {
+            $completenessLevels = (array)$data_completeness;
             $query->byDataCompleteness($completenessLevels);
         }
 
         // Filter by ranking provider
-        if ($request->filled('ranking_provider')) {
-            if ($request->ranking_provider === 'no_qs') {
+        if (!empty($ranking_provider)) {
+            if ($ranking_provider === 'no_qs') {
                 // Filter universities without QS rankings
                 $query->whereDoesntHave('rankings', function($q) {
                     $q->whereHas('provider', function($providerQuery) {
@@ -61,24 +114,21 @@ class UniversityController extends Controller
                     });
                 });
             } else {
-                $query->whereHas('rankings.provider', function($q) use ($request) {
-                    $q->where('code', $request->ranking_provider);
+                $query->whereHas('rankings.provider', function($q) use ($ranking_provider) {
+                    $q->where('code', $ranking_provider);
                 });
             }
         }
 
         // Filter by QS Survey participation (multi-select)
-        if ($request->filled('surveys')) {
-            $surveyIds = is_array($request->surveys) 
-                ? $request->surveys 
-                : [$request->surveys];
+        if (!empty($surveys)) {
+            $surveyIds = (array)$surveys;
             
             // Remove duplicates and ensure integers
             $surveyIds = array_unique(array_map('intval', array_filter($surveyIds)));
             
             if (!empty($surveyIds)) {
                 // Find universities that have academics who participated in the selected surveys
-                // Use whereIn with a subquery for better performance and accuracy
                 $query->whereIn('id', function($subquery) use ($surveyIds) {
                     $subquery->select('university_id')
                         ->from('academics')
@@ -93,28 +143,15 @@ class UniversityController extends Controller
             }
         }
 
-        // NOTE: Ranking filters temporarily disabled - rankings moved to separate table
-        // TODO: Implement ranking filters using the university_rankings relationship
-        if ($request->filled('ranking_min') || $request->filled('ranking_max')) {
-            // Placeholder: Could implement subquery to filter by latest QS ranking
-        }
-
         // Include deleted if requested
-        if ($request->boolean('include_deleted')) {
+        if ($include_deleted) {
             $query->withTrashed();
         }
 
         // Sorting
-        $sortField = $request->get('sort', 'name');
-        $sortDirection = $request->get('direction', 'asc');
         $query->orderBy($sortField, $sortDirection);
 
-        // Per page selection (native Laravel pagination)
-        // Validate per_page to prevent memory exhaustion attacks
-        $validated = $request->validate([
-            'per_page' => 'nullable|integer|min:1|max:200'
-        ]);
-        $perPage = $validated['per_page'] ?? 25;
+        // Execute query
         $universities = $query->paginate($perPage)->withQueryString();
 
         // Get filter options
@@ -127,12 +164,11 @@ class UniversityController extends Controller
             return \App\Models\RankingProvider::whereHas('rankings')->orderBy('name')->get();
         });
 
-        // Calculate statistics (cached for 5 minutes to reduce database load)
+        // Calculate statistics
         $activeUniversitiesCount = Cache::remember('universities_active_count', 300, function() {
             return University::where('status', 'active')->count();
         });
         
-        // NOTE: Using UniversityRanking model for QS ranked count now
         $qsRankedUniversitiesCount = Cache::remember('universities_qs_ranked_count', 300, function() {
             return \App\Models\UniversityRanking::whereHas('provider', function($q) {
                 $q->where('code', 'qs');
@@ -146,10 +182,18 @@ class UniversityController extends Controller
         // Get QS regions
         $regions = get_qs_regions();
 
-        // Get all QS surveys for filter dropdown
+        // Get all QS surveys
         $qsSurveys = QsSurvey::orderBy('year', 'desc')->orderBy('name')->get();
 
-        return view('universities.index', compact('universities', 'countries', 'regions', 'rankingProviders', 'qsSurveys', 'activeUniversitiesCount', 'qsRankedUniversitiesCount', 'universitiesWithAcademicsCount'));
+        return view('universities.index', compact(
+            'universities', 'countries', 'regions', 'rankingProviders', 
+            'qsSurveys', 'activeUniversitiesCount', 'qsRankedUniversitiesCount', 
+            'universitiesWithAcademicsCount',
+            'search', 'region', 'country', 'type', 'status', 
+            'data_completeness', 'ranking_provider', 'surveys', 
+            'ranking_min', 'ranking_max', 'include_deleted',
+            'sortField', 'sortDirection', 'perPage'
+        ));
     }
 
     /**
@@ -381,6 +425,30 @@ class UniversityController extends Controller
      */
     public function instantSearch(Request $request)
     {
+        $sessionPrefix = 'universities_index_';
+        $filterKeys = [
+            'search', 'region', 'country', 'type', 'status', 
+            'data_completeness', 'ranking_provider', 'surveys', 
+            'ranking_min', 'ranking_max', 'include_deleted',
+            'sort', 'direction', 'per_page'
+        ];
+
+        // Update session from query parameters (if present)
+        foreach ($filterKeys as $key) {
+            if ($request->query->has($key)) {
+                $value = $request->query($key);
+                if ($key === 'include_deleted') {
+                    $value = $request->boolean($key);
+                }
+                if ($value === '' || $value === null || (is_array($value) && empty($value))) {
+                    session()->forget($sessionPrefix . $key);
+                } else {
+                    session([$sessionPrefix . $key => $value]);
+                }
+            }
+        }
+        session()->save();
+
         $search = $request->get('search', '');
         $perPage = $request->get('per_page', 25);
         

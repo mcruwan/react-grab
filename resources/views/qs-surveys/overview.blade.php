@@ -30,10 +30,23 @@
                 </div>
 
                 <!-- Statistics Cards -->
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 mb-6">
                     <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-4">
                         <dt class="text-xs text-gray-500 dark:text-gray-400 mb-1">Total Participants</dt>
                         <dd class="text-2xl font-bold text-gray-900 dark:text-white">{{ $qsSurvey->participations->count() }}</dd>
+                    </div>
+                    <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-4">
+                        <dt class="text-xs text-gray-500 dark:text-gray-400 mb-1">Unique Universities</dt>
+                        <dd class="text-2xl font-bold text-indigo-600 dark:text-indigo-400">{{ $uniqueUniversitiesCount }}</dd>
+                        @if($universityTypeBreakdown->count() > 0)
+                            <div class="mt-1 flex flex-wrap gap-x-2 gap-y-0.5">
+                                @foreach($universityTypeBreakdown as $type)
+                                    <span class="text-[10px] text-gray-500 dark:text-gray-400">
+                                        {{ ucfirst(str_replace('_', ' ', $type->type ?: 'unknown')) }}: {{ $type->count }}
+                                    </span>
+                                @endforeach
+                            </div>
+                        @endif
                     </div>
                     <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-4">
                         <dt class="text-xs text-gray-500 dark:text-gray-400 mb-1">Completed</dt>
@@ -86,6 +99,10 @@
     </div>
 </div>
 @endsection
+
+
+
+
 
 
 

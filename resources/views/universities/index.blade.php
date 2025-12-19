@@ -11,7 +11,7 @@ function universityListData() {
         showModal: false,
         loadingModal: false,
         universityData: null,
-        searchQuery: '{{ request('search') }}',
+        searchQuery: '{{ $search ?? '' }}',
         universities: {!! json_encode($universities->map(function($u) {
             $rankingProviders = $u->rankings->pluck('provider.code')->unique();
             return [
@@ -56,24 +56,24 @@ function universityListData() {
             this.loading = true;
             const params = new URLSearchParams({
                 search: this.searchQuery,
-                per_page: {{ request('per_page', 25) }},
-                @if(request('region')) region: '{{ request('region') }}', @endif
-                @if(request('country')) country: '{{ request('country') }}', @endif
-                @if(request('type')) type: '{{ request('type') }}', @endif
-                @if(request('status')) status: '{{ request('status') }}', @endif
-                @if(request('ranking_provider')) ranking_provider: '{{ request('ranking_provider') }}', @endif
-                @if(request('data_completeness'))
-                    @foreach(request('data_completeness') as $level)
+                per_page: {{ $perPage ?? 25 }},
+                @if($region) region: '{{ $region }}', @endif
+                @if($country) country: '{{ $country }}', @endif
+                @if($type) type: '{{ $type }}', @endif
+                @if($status) status: '{{ $status }}', @endif
+                @if($ranking_provider) ranking_provider: '{{ $ranking_provider }}', @endif
+                @if(!empty($data_completeness))
+                    @foreach($data_completeness as $level)
                         'data_completeness[]': '{{ $level }}',
                     @endforeach
                 @endif
-                @if(request('surveys'))
-                    @foreach(request('surveys') as $surveyId)
+                @if(!empty($surveys))
+                    @foreach($surveys as $surveyId)
                         'surveys[]': '{{ $surveyId }}',
                     @endforeach
                 @endif
-                @if(request('sort')) sort: '{{ request('sort') }}', @endif
-                @if(request('direction')) direction: '{{ request('direction') }}', @endif
+                @if($sortField) sort: '{{ $sortField }}', @endif
+                @if($sortDirection) direction: '{{ $sortDirection }}', @endif
             });
             
             try {
@@ -125,6 +125,35 @@ function universityListData() {
     }
 }
 </script>
+    @php
+        $activeFilterCount = 0;
+        if($region) $activeFilterCount++;
+        if($country) $activeFilterCount++;
+        if($type) $activeFilterCount++;
+        if($status) $activeFilterCount++;
+        if(!empty($data_completeness)) $activeFilterCount += count($data_completeness);
+        if(!empty($surveys)) $activeFilterCount += count($surveys);
+        if($ranking_provider) $activeFilterCount++;
+        if($ranking_min) $activeFilterCount++;
+        if($ranking_max) $activeFilterCount++;
+        
+        // Count active filters per group
+        $basicFiltersCount = 0;
+        if($region) $basicFiltersCount++;
+        if($country) $basicFiltersCount++;
+        if($type) $basicFiltersCount++;
+        if($status) $basicFiltersCount++;
+        
+        $dataFiltersCount = !empty($data_completeness) ? count($data_completeness) : 0;
+        
+        $rankingFiltersCount = 0;
+        if($ranking_provider) $rankingFiltersCount++;
+        if($ranking_min) $rankingFiltersCount++;
+        if($ranking_max) $rankingFiltersCount++;
+        
+        $surveyFiltersCount = !empty($surveys) ? count($surveys) : 0;
+    @endphp
+
     <!-- Combined Header and Filters Bar -->
     <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm mb-6 sticky top-0 z-50">
         <div @click="showFilters = !showFilters" class="p-4 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors gap-4 bg-white dark:bg-gray-800">
@@ -139,6 +168,11 @@ function universityListData() {
             <div class="flex items-center gap-3 flex-shrink-0">
                 <div class="flex items-center gap-2">
                     <span class="text-lg font-semibold text-gray-900 dark:text-white whitespace-nowrap">Filters</span>
+                    @if($activeFilterCount > 0)
+                        <span class="flex items-center justify-center bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 text-xs font-bold px-2 py-0.5 rounded-full border border-blue-200 dark:border-blue-800">
+                            {{ $activeFilterCount }}
+                        </span>
+                    @endif
                     <svg x-show="!showFilters" class="w-5 h-5 flex-shrink-0 text-gray-700 dark:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                     </svg>
@@ -148,25 +182,14 @@ function universityListData() {
                 </div>
                 <!-- Per Page Selector -->
                 <form method="GET" action="{{ route('universities.index') }}" class="flex items-center gap-2" @click.stop>
-                    <!-- Preserve all existing query parameters -->
-                    @foreach(request()->except(['per_page', 'page']) as $key => $value)
-                        @if(is_array($value))
-                            @foreach($value as $item)
-                                <input type="hidden" name="{{ $key }}[]" value="{{ $item }}">
-                            @endforeach
-                        @else
-                            <input type="hidden" name="{{ $key }}" value="{{ $value }}">
-                        @endif
-                    @endforeach
-                    
                     <select name="per_page" id="per_page" 
                             onchange="this.form.submit()"
                             class="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
-                        <option value="10" {{ request('per_page', 25) == 10 ? 'selected' : '' }}>10</option>
-                        <option value="25" {{ request('per_page', 25) == 25 ? 'selected' : '' }}>25</option>
-                        <option value="50" {{ request('per_page', 25) == 50 ? 'selected' : '' }}>50</option>
-                        <option value="100" {{ request('per_page', 25) == 100 ? 'selected' : '' }}>100</option>
-                        <option value="200" {{ request('per_page', 25) == 200 ? 'selected' : '' }}>200</option>
+                        <option value="10" {{ $perPage == 10 ? 'selected' : '' }}>10</option>
+                        <option value="25" {{ $perPage == 25 ? 'selected' : '' }}>25</option>
+                        <option value="50" {{ $perPage == 50 ? 'selected' : '' }}>50</option>
+                        <option value="100" {{ $perPage == 100 ? 'selected' : '' }}>100</option>
+                        <option value="200" {{ $perPage == 200 ? 'selected' : '' }}>200</option>
                     </select>
                 </form>
                 @if(!auth()->user()->isManager())
@@ -195,37 +218,9 @@ function universityListData() {
             </div>
         </div>
         
-        <div x-show="showFilters" x-transition class="border-t border-gray-200 dark:border-gray-700">
-            @php
-                $activeFilterCount = 0;
-                if(request('region')) $activeFilterCount++;
-                if(request('country')) $activeFilterCount++;
-                if(request('type')) $activeFilterCount++;
-                if(request('status')) $activeFilterCount++;
-                if(request('data_completeness')) $activeFilterCount += count(request('data_completeness'));
-                if(request('surveys')) $activeFilterCount += count(request('surveys'));
-                if(request('ranking_provider')) $activeFilterCount++;
-                if(request('ranking_min')) $activeFilterCount++;
-                if(request('ranking_max')) $activeFilterCount++;
-                
-                // Count active filters per group
-                $basicFiltersCount = 0;
-                if(request('region')) $basicFiltersCount++;
-                if(request('country')) $basicFiltersCount++;
-                if(request('type')) $basicFiltersCount++;
-                if(request('status')) $basicFiltersCount++;
-                
-                $dataFiltersCount = request('data_completeness') ? count(request('data_completeness')) : 0;
-                
-                $rankingFiltersCount = 0;
-                if(request('ranking_provider')) $rankingFiltersCount++;
-                if(request('ranking_min')) $rankingFiltersCount++;
-                if(request('ranking_max')) $rankingFiltersCount++;
-                
-                $surveyFiltersCount = request('surveys') ? count(request('surveys')) : 0;
-            @endphp
+        <div>
             
-            <!-- Active Filters Summary -->
+            <!-- Active Filters Summary (Always visible if filters exist) -->
             <x-active-filters :filters="[
                 ['key' => 'region', 'label' => 'Region', 'options' => $regions],
                 ['key' => 'country', 'label' => 'Country'],
@@ -238,7 +233,8 @@ function universityListData() {
                 ['key' => 'ranking_max', 'label' => 'Max Rank'],
             ]" />
             
-            <form method="GET" action="{{ route('universities.index') }}" class="p-6">
+            <div x-show="showFilters" x-transition class="border-t border-gray-200 dark:border-gray-700">
+                <form method="GET" action="{{ route('universities.index') }}" class="p-6">
                 <!-- Basic Filters Group -->
                 <x-filter-group 
                     title="Location & Classification" 
@@ -384,6 +380,7 @@ function universityListData() {
                 </div>
             </form>
         </div>
+    </div>
     </div>
 
     <!-- Instant Search Bar -->

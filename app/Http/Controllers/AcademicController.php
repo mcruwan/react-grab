@@ -21,33 +21,109 @@ class AcademicController extends Controller
      */
     public function index(Request $request)
     {
+        $sessionPrefix = 'academics_index_';
+        $filterKeys = [
+            'search', 'university_id', 'country', 'status', 
+            'regional_knowledge_main', 'broad_subject_categories', 
+            'years_min', 'years_max', 'research', 'teaching', 
+            'administration', 'consent_status', 'surveys', 'include_deleted',
+            'sort', 'direction', 'per_page'
+        ];
+
+        // Reset filters if requested
+        if ($request->has('clear_filters')) {
+            foreach ($filterKeys as $key) {
+                $request->session()->forget($sessionPrefix . $key);
+            }
+            $request->session()->save();
+            return redirect()->route('academics.index');
+        }
+
+        // Define which keys are filters (to distinguish from pagination/sorting)
+        $checkboxKeys = ['research', 'teaching', 'administration', 'include_deleted'];
+        
+        // Handle persistent filters in session
+        // If the request has any filter keys in the query string, we update the session.
+        $hasAnyFilterInQuery = false;
+        foreach ($filterKeys as $key) {
+            if ($request->query->has($key)) {
+                $hasAnyFilterInQuery = true;
+                $value = $request->query($key);
+                
+                if (in_array($key, $checkboxKeys)) {
+                    $value = $request->boolean($key);
+                }
+                
+                if ($value === '' || $value === null || (is_array($value) && empty($value))) {
+                    $request->session()->forget($sessionPrefix . $key);
+                } else {
+                    $request->session()->put($sessionPrefix . $key, $value);
+                }
+            } elseif ($request->session()->has($sessionPrefix . $key)) {
+                // Inject from session into request query so components and request() calls work
+                $request->query->set($key, $request->session()->get($sessionPrefix . $key));
+            }
+        }
+        
+        // Special case for checkbox clearing: if we are submitting the filter form (detected by presence of any filter key),
+        // but a checkbox is missing from the query string, it means it was unchecked.
+        if ($hasAnyFilterInQuery) {
+            foreach ($checkboxKeys as $key) {
+                if (!$request->query->has($key)) {
+                    $request->session()->forget($sessionPrefix . $key);
+                    $request->query->remove($key);
+                }
+            }
+        }
+        
+        $request->session()->save();
+
+        // Retrieve values from request (which now contains session values)
+        $search = $request->query('search');
+        $university_id = $request->query('university_id');
+        $country = $request->query('country');
+        $status = $request->query('status');
+        $regional_knowledge_main = $request->query('regional_knowledge_main', []);
+        $broad_subject_categories = $request->query('broad_subject_categories', []);
+        $years_min = $request->query('years_min');
+        $years_max = $request->query('years_max');
+        $research = $request->boolean('research');
+        $teaching = $request->boolean('teaching');
+        $administration = $request->boolean('administration');
+        $consent_status = $request->query('consent_status');
+        $surveys = $request->query('surveys', []);
+        $include_deleted = $request->boolean('include_deleted');
+        $sortField = $request->query('sort', 'created_at');
+        $sortDirection = $request->query('direction', 'desc');
+        $perPage = $request->query('per_page', 25);
+
         $query = Academic::with(['university', 'emails']);
 
         // Search
-        if ($request->filled('search')) {
-            $query->search($request->search);
+        if (!empty($search)) {
+            $query->search($search);
         }
 
         // Filters
-        if ($request->filled('university_id')) {
-            $query->where('university_id', $request->university_id);
+        if (!empty($university_id)) {
+            $query->where('university_id', $university_id);
         }
 
-        if ($request->filled('country')) {
-            $query->where('country', $request->country);
+        if (!empty($country)) {
+            $query->where('country', $country);
         }
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
+        if (!empty($status)) {
+            $query->where('status', $status);
         }
 
-        if ($request->filled('regional_knowledge_main')) {
-            $query->whereIn('regional_knowledge_main', (array)$request->regional_knowledge_main);
+        if (!empty($regional_knowledge_main)) {
+            $query->whereIn('regional_knowledge_main', (array)$regional_knowledge_main);
         }
 
-        if ($request->filled('broad_subject_categories')) {
+        if (!empty($broad_subject_categories)) {
             // Filter by JSON array - find academics with ANY of the selected categories
-            $categories = (array)$request->broad_subject_categories;
+            $categories = (array)$broad_subject_categories;
             $query->where(function($q) use ($categories) {
                 foreach ($categories as $category) {
                     $q->orWhereJsonContains('broad_subject_categories', $category);
@@ -55,35 +131,33 @@ class AcademicController extends Controller
             });
         }
 
-        if ($request->filled('years_min')) {
-            $query->where('years_in_academia', '>=', $request->years_min);
+        if (!empty($years_min)) {
+            $query->where('years_in_academia', '>=', $years_min);
         }
 
-        if ($request->filled('years_max')) {
-            $query->where('years_in_academia', '<=', $request->years_max);
+        if (!empty($years_max)) {
+            $query->where('years_in_academia', '<=', $years_max);
         }
 
-        if ($request->boolean('research')) {
+        if ($research) {
             $query->where('research', true);
         }
 
-        if ($request->boolean('teaching')) {
+        if ($teaching) {
             $query->where('teaching', true);
         }
 
-        if ($request->boolean('administration')) {
+        if ($administration) {
             $query->where('administration', true);
         }
 
-        if ($request->filled('consent_status')) {
-            $query->where('consent_status', $request->consent_status);
+        if (!empty($consent_status)) {
+            $query->where('consent_status', $consent_status);
         }
 
         // Filter by QS Survey participation
-        if ($request->filled('surveys')) {
-            $surveyIds = is_array($request->surveys) 
-                ? $request->surveys 
-                : [$request->surveys];
+        if (!empty($surveys)) {
+            $surveyIds = (array)$surveys;
             
             // Find academics who participated in the selected surveys
             $query->whereHas('qsSurveyParticipations', function($q) use ($surveyIds) {
@@ -92,21 +166,14 @@ class AcademicController extends Controller
         }
 
         // Include deleted if requested
-        if ($request->boolean('include_deleted')) {
+        if ($include_deleted) {
             $query->withTrashed();
         }
 
         // Sorting
-        $sortField = $request->get('sort', 'created_at');
-        $sortDirection = $request->get('direction', 'desc');
         $query->orderBy($sortField, $sortDirection);
 
-        // Per page selection (native Laravel pagination)
-        // Validate per_page to prevent memory exhaustion attacks
-        $validated = $request->validate([
-            'per_page' => 'nullable|integer|min:1|max:200'
-        ]);
-        $perPage = $validated['per_page'] ?? 25;
+        // Execute query
         $academics = $query->paginate($perPage)->withQueryString();
 
         // Get filter options (cached for 1 hour)
@@ -135,7 +202,21 @@ class AcademicController extends Controller
         // Get QS Surveys for filter dropdown
         $qsSurveys = QsSurvey::orderBy('year', 'desc')->get();
 
-        return view('academics.index', compact('academics', 'countries', 'activeAcademicsCount', 'verifiedAcademicsCount', 'researchAcademicsCount', 'qsSurveys'));
+        // Get University name if university_id is set for filter label
+        $selectedUniversityName = null;
+        if (!empty($university_id)) {
+            $selectedUniversityName = University::where('id', $university_id)->value('name');
+        }
+
+        return view('academics.index', compact(
+            'academics', 'countries', 'activeAcademicsCount', 
+            'verifiedAcademicsCount', 'researchAcademicsCount', 'qsSurveys',
+            'search', 'university_id', 'country', 'status', 
+            'regional_knowledge_main', 'broad_subject_categories', 
+            'years_min', 'years_max', 'research', 'teaching', 
+            'administration', 'consent_status', 'surveys', 'include_deleted',
+            'sortField', 'sortDirection', 'perPage', 'selectedUniversityName'
+        ));
     }
 
     /**

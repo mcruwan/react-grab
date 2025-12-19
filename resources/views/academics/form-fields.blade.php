@@ -3,7 +3,10 @@
     <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Personal Information</h2>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Given Name *</label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Given Name *
+                <x-field-tooltip field="given_name" />
+            </label>
             <input type="text" name="given_name" value="{{ old('given_name', $academic->given_name ?? '') }}" required 
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
             @error('given_name')
@@ -12,7 +15,10 @@
         </div>
 
         <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Family Name *</label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Family Name *
+                <x-field-tooltip field="family_name" />
+            </label>
             <input type="text" name="family_name" value="{{ old('family_name', $academic->family_name ?? '') }}" required 
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
             @error('family_name')
@@ -31,7 +37,10 @@
         </div>
 
         <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Gender</label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Gender
+                <x-field-tooltip field="gender" />
+            </label>
             <select name="gender" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
                 <option value="">Select Gender</option>
                 @foreach(academic_options('genders') as $key => $label)
@@ -41,40 +50,106 @@
         </div>
 
         <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Country (Nationality/Residence) *</label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Country (Nationality/Residence) *
+                <x-field-tooltip field="country" />
+            </label>
             @php
                 $savedCountry = old('country', $academic->country ?? '');
+                $countries = academic_options('countries');
+                
+                // Fallback: if countries is empty, try to load directly from database
+                if (empty($countries)) {
+                    try {
+                        $countries = \App\Models\Country::active()
+                            ->ordered()
+                            ->pluck('name', 'code')
+                            ->toArray();
+                    } catch (\Exception $e) {
+                        $countries = [];
+                    }
+                }
+                
+                // Convert saved country to code if it's a name
+                // The database might have country names, but we need codes for the dropdown
+                $savedCountryCode = $savedCountry;
+                if (!empty($savedCountry) && !isset($countries[$savedCountry])) {
+                    // It's not a code, try to find the code by name
+                    foreach ($countries as $code => $name) {
+                        if (strcasecmp($savedCountry, $name) === 0) {
+                            $savedCountryCode = $code;
+                            break;
+                        }
+                    }
+                }
             @endphp
             <select name="country" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
                 <option value="">Select Country</option>
-                @foreach(academic_options('countries') as $code => $name)
-                    <option value="{{ $code }}" {{ $savedCountry == $code ? 'selected' : '' }}>{{ $name }}</option>
+                @foreach($countries as $code => $name)
+                    <option value="{{ $code }}" {{ $savedCountryCode == $code ? 'selected' : '' }}>{{ $name }}</option>
                 @endforeach
             </select>
             @if(config('app.debug'))
-                <p class="mt-1 text-xs text-gray-500">Debug: Saved value = "{{ $savedCountry }}"</p>
+                <p class="mt-1 text-xs text-gray-500">Debug Country: Saved = "{{ $savedCountry }}" | Code = "{{ $savedCountryCode }}" | Count = {{ count($countries) }}</p>
             @endif
             @error('country')
                 <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
             @enderror
         </div>
 
-        <div x-data="{ expertiseRegion: '{{ old('expertise_region', $academic->expertise_region ?? '') }}' }">
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Region of Higher Education Expertise *</label>
+        @php
+            $savedExpertiseRegion = old('expertise_region', $academic->expertise_region ?? '');
+            $expertiseRegions = academic_options('expertise_regions');
+            
+            // Fallback: if expertise_regions is empty, try to load directly from database
+            if (empty($expertiseRegions)) {
+                try {
+                    $expertiseRegions = \App\Models\Country::active()
+                        ->ordered()
+                        ->pluck('name', 'code')
+                        ->toArray();
+                } catch (\Exception $e) {
+                    $expertiseRegions = [];
+                }
+            }
+            
+            // Convert saved expertise_region to code if it's a name
+            $savedExpertiseRegionCode = $savedExpertiseRegion;
+            if (!empty($savedExpertiseRegion) && !isset($expertiseRegions[$savedExpertiseRegion])) {
+                // It's not a code, try to find the code by name
+                foreach ($expertiseRegions as $code => $name) {
+                    if (strcasecmp($savedExpertiseRegion, $name) === 0) {
+                        $savedExpertiseRegionCode = $code;
+                        break;
+                    }
+                }
+            }
+        @endphp
+        <div x-data="{ expertiseRegion: '{{ $savedExpertiseRegionCode }}' }">
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Region of Higher Education Expertise *
+                <x-field-tooltip field="expertise_region" />
+            </label>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Select the region with which you have greatest familiarity in terms of higher education and academic research</p>
             <select name="expertise_region" x-model="expertiseRegion" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
                 <option value="">Select Region/Territory</option>
-                @foreach(academic_options('expertise_regions') as $code => $name)
-                    <option value="{{ $code }}">{{ $name }}</option>
+                @foreach($expertiseRegions as $code => $name)
+                    <option value="{{ $code }}" {{ $savedExpertiseRegionCode == $code ? 'selected' : '' }}>{{ $name }}</option>
                 @endforeach
             </select>
+            @if(config('app.debug'))
+                <p class="mt-1 text-xs text-gray-500">Debug Expertise Region: Saved = "{{ $savedExpertiseRegion }}" | Code = "{{ $savedExpertiseRegionCode }}" | Count = {{ count($expertiseRegions) }}</p>
+            @endif
             @error('expertise_region')
                 <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
             @enderror
             
             <!-- Conditional State/Province for USA -->
             <div x-show="expertiseRegion === 'US'" x-cloak class="mt-3">
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">State/Territory *</label>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    State/Territory *
+                    <x-field-tooltip field="state_province" />
+                </label>
                 <select name="state_province" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
                     :required="expertiseRegion === 'US'">
                     <option value="">Select State/Territory</option>
@@ -86,7 +161,10 @@
             
             <!-- Conditional Province for China -->
             <div x-show="expertiseRegion === 'CN'" x-cloak class="mt-3">
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Province *</label>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Province *
+                    <x-field-tooltip field="state_province" />
+                </label>
                 <select name="state_province" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
                     :required="expertiseRegion === 'CN'">
                     <option value="">Select Province</option>
@@ -151,6 +229,7 @@
         <div class="md:col-span-2" x-data="universitySearch({{ old('university_id', $academic->university_id ?? 'null') }}, '{{ old('university_search', $academic->university->name ?? '') }}')">
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 University <span class="text-gray-400 text-xs">(Optional)</span>
+                <x-field-tooltip field="university_id" />
             </label>
             <div class="relative">
                 <input type="text" 
@@ -230,19 +309,28 @@
         </div>
 
         <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Department</label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Department
+                <x-field-tooltip field="department" />
+            </label>
             <input type="text" name="department" value="{{ old('department', $academic->department ?? '') }}" 
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
         </div>
 
         <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Job Title</label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Job Title
+                <x-field-tooltip field="job_title" />
+            </label>
             <input type="text" name="job_title" value="{{ old('job_title', $academic->job_title ?? '') }}" 
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
         </div>
 
         <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Job Classification *</label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Job Classification *
+                <x-field-tooltip field="job_classification" />
+            </label>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Select the classification that best describes your current position</p>
             <select name="job_classification" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
                 <option value="">Select Classification</option>
@@ -256,7 +344,10 @@
         </div>
 
         <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Academic Rank (Internal)</label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Academic Rank (Internal)
+                <x-field-tooltip field="academic_rank" />
+            </label>
             <select name="academic_rank" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
                 <option value="">Select Rank</option>
                 @foreach(academic_options('academic_ranks') as $key => $label)
@@ -266,7 +357,10 @@
         </div>
 
         <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Years in Academia</label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Years in Academia
+                <x-field-tooltip field="years_in_academia" />
+            </label>
             <input type="number" name="years_in_academia" value="{{ old('years_in_academia', $academic->years_in_academia ?? '') }}" min="0" max="70" 
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
         </div>
@@ -287,7 +381,10 @@
     <!-- Regional Knowledge - Hierarchical -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Regional Knowledge *</label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Regional Knowledge *
+                <x-field-tooltip field="regional_knowledge_main" />
+            </label>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Select your regional area of knowledge</p>
             <select name="regional_knowledge_main" x-model="mainRegion" required 
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
@@ -302,7 +399,10 @@
         </div>
 
         <div x-show="mainRegion && Object.keys(availableSubRegions).length > 0">
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Sub-Region</label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Sub-Region
+                <x-field-tooltip field="regional_knowledge_sub" />
+            </label>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Specify if there is a sub-region with which you have particularly detailed knowledge</p>
             <select name="regional_knowledge_sub" 
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
@@ -394,7 +494,10 @@
     
     <!-- Broad Subject Categories - Multiple Selection (Max 2) -->
     <div class="mb-6">
-        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Broad Subject Categories *</label>
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            Broad Subject Categories *
+            <x-field-tooltip field="broad_subject_categories" />
+        </label>
         <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Select up to <strong>2</strong> broad subject categories with which you are most familiar. Specific subjects will be filtered based on your selection.</p>
         
         <!-- Selection Counter -->
@@ -436,7 +539,10 @@
 
     <!-- Specific Subjects - Dynamically Filtered with Max 2 -->
     <div>
-        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Specific Subjects *</label>
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            Specific Subjects *
+            <x-field-tooltip field="specific_subject_1" />
+        </label>
         <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Please specify UP TO TWO SUBJECT areas with which you have most familiarity</p>
         
         <!-- Search Box -->
@@ -528,7 +634,10 @@
             return this.selectedSubSpecs[subjectKey] && this.selectedSubSpecs[subjectKey].includes(specKey);
         }
     }" x-show="selectedSubjects.filter(s => s && hasSubSpecs(s)).length > 0">
-        <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-3">Sub-Specializations</h3>
+        <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-3">
+            Sub-Specializations
+            <x-field-tooltip field="subject_sub_specializations" />
+        </h3>
         <p class="text-xs text-gray-500 dark:text-gray-400 mb-4">Select your specific areas of expertise within each subject (optional)</p>
         
         <template x-for="subject in selectedSubjects.filter(s => s && hasSubSpecs(s))" :key="subject">
@@ -556,7 +665,10 @@
     <!-- Specialized In & Specialization Areas -->
     <div class="grid grid-cols-1 gap-4 mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
         <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Specialized In</label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Specialized In
+                <x-field-tooltip field="specialized_in" />
+            </label>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Additional areas of specialization (free text)</p>
             <textarea name="specialized_in" rows="3" placeholder="e.g., Public administration, marketing, data science..." 
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">{{ old('specialized_in', $academic->specialized_in ?? '') }}</textarea>
@@ -592,7 +704,10 @@
     <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Academic Identity</h2>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">ORCID iD</label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                ORCID iD
+                <x-field-tooltip field="orcid_id" />
+            </label>
             <input type="text" name="orcid_id" value="{{ old('orcid_id', $academic->orcid_id ?? '') }}" 
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
         </div>
@@ -610,13 +725,19 @@
         </div>
 
         <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Publications Count</label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Publications Count
+                <x-field-tooltip field="publications_count" />
+            </label>
             <input type="number" name="publications_count" value="{{ old('publications_count', $academic->publications_count ?? '') }}" min="0" 
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
         </div>
 
         <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">H-Index</label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                H-Index
+                <x-field-tooltip field="h_index" />
+            </label>
             <input type="number" name="h_index" value="{{ old('h_index', $academic->h_index ?? '') }}" min="0" 
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
         </div>
@@ -628,7 +749,10 @@
     <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Survey Management</h2>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Status *</label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Status *
+                <x-field-tooltip field="status" />
+            </label>
             <select name="status" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
                 @foreach(academic_options('academic_status') as $key => $label)
                     <option value="{{ $key }}" {{ old('status', $academic->status ?? 'active') == $key ? 'selected' : '' }}>{{ $label }}</option>
@@ -637,7 +761,10 @@
         </div>
 
         <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Consent Status *</label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Consent Status *
+                <x-field-tooltip field="consent_status" />
+            </label>
             <select name="consent_status" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
                 @foreach(academic_options('consent_status') as $key => $label)
                     <option value="{{ $key }}" {{ old('consent_status', $academic->consent_status ?? 'pending') == $key ? 'selected' : '' }}>{{ $label }}</option>
@@ -670,7 +797,10 @@
         </div>
 
         <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Social Engagement</label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Social Engagement
+                <x-field-tooltip field="social_engagement" />
+            </label>
             <div class="flex flex-wrap gap-4">
                 @foreach(academic_options('social_engagement') as $key => $label)
                     <label class="inline-flex items-center">

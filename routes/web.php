@@ -133,6 +133,12 @@ Route::middleware('auth')->group(function () {
         // Add Survey Link by Email Search
         Route::post('/{qsSurvey}/search-by-email', [QsSurveyController::class, 'searchByEmail'])->name('search-by-email');
         Route::post('/{qsSurvey}/add-survey-link', [QsSurveyController::class, 'addSurveyLinkFromSearch'])->name('add-survey-link');
+        
+        // Analytics Routes
+        Route::prefix('{qsSurvey}/analytics')->name('analytics.')->group(function () {
+            Route::get('/email-statistics', [QsSurveyController::class, 'emailStatistics'])->name('email-statistics');
+            Route::get('/universities', [QsSurveyController::class, 'universityAnalytics'])->name('universities');
+        });
     });
     
     // Settings Management (Super Admin Only)

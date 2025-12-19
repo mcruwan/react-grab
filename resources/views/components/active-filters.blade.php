@@ -11,14 +11,14 @@
         $params = request()->all();
         
         if ($filterValue === null) {
-            // Remove entire filter
-            unset($params[$filterKey]);
+            // Set to empty string to trigger session clear in controller
+            $params[$filterKey] = '';
         } else {
             // Remove specific value from array filter
             if (isset($params[$filterKey]) && is_array($params[$filterKey])) {
                 $params[$filterKey] = array_filter($params[$filterKey], fn($v) => $v != $filterValue);
                 if (empty($params[$filterKey])) {
-                    unset($params[$filterKey]);
+                    $params[$filterKey] = ''; // Trigger clear for the array
                 }
             }
         }
@@ -76,7 +76,7 @@
 @endphp
 
 @if(!empty($activeFilters))
-    <div class="bg-blue-50 dark:bg-blue-900/10 border border-blue-200 dark:border-blue-800 p-4 mb-4">
+    <div class="bg-blue-50 dark:bg-blue-900/10 p-4">
         <div class="flex items-center justify-between flex-wrap gap-3">
             <div class="flex items-center flex-wrap gap-2">
                 <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Active Filters:</span>
@@ -93,7 +93,7 @@
                 @endforeach
             </div>
             
-            <a href="{{ $baseUrl }}" 
+            <a href="{{ $baseUrl }}?clear_filters=1" 
                class="inline-flex items-center gap-2 px-4 py-1.5 bg-red-600 hover:bg-red-700 dark:bg-red-500 dark:hover:bg-red-600 text-white text-sm font-medium rounded-lg transition-colors">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>

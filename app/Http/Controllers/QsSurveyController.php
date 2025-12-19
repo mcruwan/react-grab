@@ -93,13 +93,47 @@ class QsSurveyController extends Controller
      */
     public function show(Request $request, QsSurvey $qsSurvey)
     {
+        $sessionPrefix = "survey_{$qsSurvey->id}_participation_";
+        $filterKeys = ['search', 'yearFilter', 'statusFilter', 'urlFilter', 'countryFilter'];
+        
+        // Reset filters if requested
+        if ($request->has('clear_filters')) {
+            foreach ($filterKeys as $filter) {
+                $request->session()->forget($sessionPrefix . $filter);
+            }
+            $request->session()->save();
+            return redirect()->route('qs-surveys.show', $qsSurvey);
+        }
+
+        // Handle persistent filters in session - only if they are explicitly in the query string
+        foreach ($filterKeys as $filter) {
+            if ($request->query->has($filter)) {
+                $value = $request->query($filter);
+                if ($value === 'all' || $value === '' || $value === null) {
+                    $request->session()->forget($sessionPrefix . $filter);
+                } else {
+                    $request->session()->put($sessionPrefix . $filter, $value);
+                }
+            } elseif ($request->session()->has($sessionPrefix . $filter)) {
+                // Inject from session into request query
+                $request->query->set($filter, $request->session()->get($sessionPrefix . $filter));
+            }
+        }
+        $request->session()->save();
+
+        // Retrieve values from request (which now contains session values)
+        $search = $request->query('search');
+        $yearFilter = $request->query('yearFilter', 'all');
+        $statusFilter = $request->query('statusFilter', 'all');
+        $urlFilter = $request->query('urlFilter', 'all');
+        $countryFilter = $request->query('countryFilter', 'all');
+
         // Build query for participations
         $query = $qsSurvey->participations()
             ->with(['participant.university', 'surveyUrls']);
         
         // Search filter
-        if ($request->filled('search')) {
-            $search = $request->search;
+        if (!empty($search)) {
             $query->where(function($q) use ($search) {
                 // Search by academic name
                 $q->whereHas('participant', function($subQ) use ($search) {
@@ -120,15 +154,15 @@ class QsSurveyController extends Controller
         }
         
         // Year filter
-        if ($request->filled('yearFilter') && $request->yearFilter !== 'all') {
-            if ($request->yearFilter === 'current_only') {
+        if ($yearFilter !== 'all' && !empty($yearFilter)) {
+            if ($yearFilter === 'current_only') {
                 // Only participants from this year's survey (no previous year participations)
                 $query->whereDoesntHave('participant.participations', function($q) use ($qsSurvey) {
                     $q->whereHas('survey', function($subQ) use ($qsSurvey) {
                         $subQ->where('year', '<', $qsSurvey->year);
                     });
                 });
-            } elseif ($request->yearFilter === 'previous_years') {
+            } elseif ($yearFilter === 'previous_years') {
                 // Only participants with previous year participations
                 $query->whereHas('participant.participations', function($q) use ($qsSurvey) {
                     $q->whereHas('survey', function($subQ) use ($qsSurvey) {
@@ -139,28 +173,28 @@ class QsSurveyController extends Controller
         }
         
         // Status filter
-        if ($request->filled('statusFilter') && $request->statusFilter !== 'all') {
-            $query->where('status', $request->statusFilter);
+        if ($statusFilter !== 'all' && !empty($statusFilter)) {
+            $query->where('status', $statusFilter);
         }
         
         // URL filter
-        if ($request->filled('urlFilter') && $request->urlFilter !== 'all') {
-            if ($request->urlFilter === 'with_url') {
+        if ($urlFilter !== 'all' && !empty($urlFilter)) {
+            if ($urlFilter === 'with_url') {
                 $query->whereHas('surveyUrls');
-            } elseif ($request->urlFilter === 'without_url') {
+            } elseif ($urlFilter === 'without_url') {
                 $query->whereDoesntHave('surveyUrls');
             }
         }
         
         // Country filter
-        if ($request->filled('countryFilter') && $request->countryFilter !== 'all') {
-            $query->whereHas('participant.university', function($q) use ($request) {
-                $q->where('country', $request->countryFilter);
+        if ($countryFilter !== 'all' && !empty($countryFilter)) {
+            $query->whereHas('participant.university', function($q) use ($countryFilter) {
+                $q->where('country', $countryFilter);
             });
         }
         
         // Get paginated participations
-        $participations = $query->orderBy('created_at', 'desc')->paginate(20);
+        $participations = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
         
         // Get academic IDs that have participations in previous years
         $academicIdsWithPreviousYears = QsSurveyParticipation::where('participant_type', Academic::class)
@@ -180,7 +214,17 @@ class QsSurveyController extends Controller
             ->sort()
             ->values();
         
-        return view('qs-surveys.show', compact('qsSurvey', 'participations', 'academicIdsWithPreviousYears', 'countries'));
+        return view('qs-surveys.show', compact(
+            'qsSurvey', 
+            'participations', 
+            'academicIdsWithPreviousYears', 
+            'countries',
+            'search',
+            'yearFilter',
+            'statusFilter',
+            'urlFilter',
+            'countryFilter'
+        ));
     }
 
     /**
@@ -190,7 +234,25 @@ class QsSurveyController extends Controller
     {
         $qsSurvey->load(['participations.surveyUrls']);
         
-        return view('qs-surveys.overview', compact('qsSurvey'));
+        // Calculate unique universities participating in this survey
+        $uniqueUniversitiesCount = Academic::whereHas('qsSurveyParticipations', function($q) use ($qsSurvey) {
+            $q->where('qs_survey_id', $qsSurvey->id);
+        })
+        ->whereNotNull('university_id')
+        ->distinct('university_id')
+        ->count('university_id');
+
+        // Calculate breakdown by university type
+        $universityTypeBreakdown = DB::table('qs_survey_participations')
+            ->where('qs_survey_id', $qsSurvey->id)
+            ->where('participant_type', Academic::class)
+            ->join('academics', 'qs_survey_participations.participant_id', '=', 'academics.id')
+            ->join('universities', 'academics.university_id', '=', 'universities.id')
+            ->select('universities.type', DB::raw('count(distinct universities.id) as count'))
+            ->groupBy('universities.type')
+            ->get();
+        
+        return view('qs-surveys.overview', compact('qsSurvey', 'uniqueUniversitiesCount', 'universityTypeBreakdown'));
     }
 
     /**
@@ -2072,6 +2134,195 @@ class QsSurveyController extends Controller
         
         // Default to desktop
         return 'desktop';
+    }
+
+    /**
+     * Display email statistics for the survey.
+     */
+    public function emailStatistics(Request $request, QsSurvey $qsSurvey)
+    {
+        // Get all unique academic emails used in this survey
+        $participations = $qsSurvey->participations()
+            ->whereNotNull('academic_email_id')
+            ->pluck('academic_email_id')
+            ->unique();
+        
+        $academicEmails = \App\Models\AcademicEmail::whereIn('id', $participations)
+            ->get();
+
+        // Free email providers list (based on actual database analysis)
+        $freeProviders = [
+            'gmail.com',
+            'googlemail.com',
+            'yahoo.com',
+            'yahoo.co.uk',
+            'yahoo.co.jp',
+            'yahoo.fr',
+            'yahoo.de',
+            'yahoo.it',
+            'yahoo.es',
+            'yahoo.in',
+            'ymail.com',
+            'rocketmail.com',
+            'outlook.com',
+            'outlook.co.uk',
+            'outlook.fr',
+            'outlook.de',
+            'hotmail.com',
+            'hotmail.co.uk',
+            'hotmail.fr',
+            'hotmail.de',
+            'hotmail.it',
+            'hotmail.es',
+            'live.com',
+            'live.co.uk',
+            'msn.com',
+            'aol.com',
+            'aol.co.uk',
+            'aol.fr',
+            'aol.de',
+            'protonmail.com',
+            'proton.me',
+            'protonmail.ch',
+            'icloud.com',
+            'me.com',
+            'mac.com',
+            'mail.com',
+            'email.com',
+            'yandex.com',
+            'yandex.ru',
+            'zoho.com',
+            'gmx.com',
+            'gmx.de',
+            'gmx.co.uk',
+            'rediffmail.com',
+            'inbox.com',
+            'fastmail.com',
+            'tutanota.com',
+            'tutanota.de',
+            'mail.ru',
+            'qq.com',
+            '163.com',
+            '126.com',
+            'sina.com',
+            'sohu.com',
+        ];
+
+        // Group emails by domain
+        $providerStats = [];
+        $freeEmailCount = 0;
+        $universityEmailCount = 0;
+
+        foreach ($academicEmails as $email) {
+            $domain = strtolower(substr(strrchr($email->email, '@'), 1));
+            $isFree = false;
+
+            // Check if it's a free email provider
+            foreach ($freeProviders as $provider) {
+                if ($domain === $provider || str_ends_with($domain, '.' . $provider)) {
+                    $isFree = true;
+                    break;
+                }
+            }
+
+            if ($isFree) {
+                $freeEmailCount++;
+                // Use the actual domain name (e.g., 'gmail.com', 'mail.com')
+                if (!isset($providerStats[$domain])) {
+                    $providerStats[$domain] = 0;
+                }
+                $providerStats[$domain]++;
+            } else {
+                $universityEmailCount++;
+            }
+        }
+
+        // Sort providers by count (descending)
+        arsort($providerStats);
+
+        $stats = [
+            'free_email_count' => $freeEmailCount,
+            'university_email_count' => $universityEmailCount,
+            'total_emails' => $academicEmails->count(),
+            'provider_stats' => $providerStats,
+        ];
+
+        return view('qs-surveys.email-statistics', compact(
+            'qsSurvey',
+            'stats'
+        ));
+    }
+
+    /**
+     * Display university analytics for the survey.
+     */
+    public function universityAnalytics(Request $request, QsSurvey $qsSurvey)
+    {
+        // Handle persistent country filter in session
+        $sessionKey = "survey_{$qsSurvey->id}_university_country_filter";
+        
+        // Reset filters if requested
+        if ($request->has('clear_filters')) {
+            $request->session()->forget($sessionKey);
+            $request->session()->save();
+            return redirect()->route('qs-surveys.analytics.universities', $qsSurvey);
+        }
+        
+        // Handle persistent filters - only update if explicitly in query string
+        if ($request->query->has('country')) {
+            $value = $request->query('country');
+            if (empty($value)) {
+                $request->session()->forget($sessionKey);
+            } else {
+                $request->session()->put($sessionKey, $value);
+            }
+            $request->session()->save();
+        } elseif ($request->session()->has($sessionKey)) {
+            // Inject from session into request query
+            $request->query->set('country', $request->session()->get($sessionKey));
+        }
+
+        // Retrieve value from request (which now contains session value)
+        $country = $request->query('country');
+
+        // Get breakdown of universities participating in this survey
+        $query = DB::table('qs_survey_participations')
+            ->where('qs_survey_id', $qsSurvey->id)
+            ->where('participant_type', Academic::class)
+            ->join('academics', 'qs_survey_participations.participant_id', '=', 'academics.id')
+            ->join('universities', 'academics.university_id', '=', 'universities.id')
+            ->select(
+                'universities.id',
+                'universities.name',
+                'universities.country',
+                'universities.city',
+                'universities.type',
+                DB::raw('count(*) as participant_count'),
+                DB::raw('sum(case when qs_survey_participations.status = "completed" then 1 else 0 end) as completed_count'),
+                DB::raw('sum(case when qs_survey_participations.status = "in_progress" then 1 else 0 end) as in_progress_count'),
+                DB::raw('sum(case when qs_survey_participations.status = "pending" then 1 else 0 end) as pending_count')
+            )
+            ->groupBy('universities.id', 'universities.name', 'universities.country', 'universities.city', 'universities.type');
+
+        // Apply country filter if provided
+        if (!empty($country)) {
+            $query->where('universities.country', $country);
+        }
+
+        $universityStats = $query->orderBy('participant_count', 'desc')->get();
+
+        // Get unique countries for filter
+        $countries = DB::table('qs_survey_participations')
+            ->where('qs_survey_id', $qsSurvey->id)
+            ->where('participant_type', Academic::class)
+            ->join('academics', 'qs_survey_participations.participant_id', '=', 'academics.id')
+            ->join('universities', 'academics.university_id', '=', 'universities.id')
+            ->whereNotNull('universities.country')
+            ->distinct()
+            ->orderBy('universities.country')
+            ->pluck('universities.country');
+
+        return view('qs-surveys.analytics.universities', compact('qsSurvey', 'universityStats', 'countries', 'country'));
     }
 }
 

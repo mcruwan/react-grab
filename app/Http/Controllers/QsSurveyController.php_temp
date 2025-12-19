@@ -1,0 +1,68 @@
+    /**
+     * Display university analytics for the survey.
+     */
+    public function universityAnalytics(Request $request, QsSurvey $qsSurvey)
+    {
+        // Handle persistent country filter in session
+        $sessionKey = "survey_{$qsSurvey->id}_university_country_filter";
+        
+        if ($request->has('clear_filters')) {
+            session()->forget($sessionKey);
+            session()->save();
+            return redirect()->route('qs-surveys.analytics.universities', $qsSurvey);
+        }
+        
+        // Handle persistent filters - only update if explicitly in query string
+        if ($request->query->has('country')) {
+            $value = $request->query('country');
+            if ($value === '' || $value === null) {
+                session()->forget($sessionKey);
+            } else {
+                session([$sessionKey => $value]);
+            }
+            session()->save();
+        }
+
+        // Get value from request (priority) or session
+        $country = $request->query('country', session($sessionKey));
+
+        // Get breakdown of universities participating in this survey
+        $query = DB::table('qs_survey_participations')
+            ->where('qs_survey_id', $qsSurvey->id)
+            ->where('participant_type', Academic::class)
+            ->join('academics', 'qs_survey_participations.participant_id', '=', 'academics.id')
+            ->join('universities', 'academics.university_id', '=', 'universities.id')
+            ->select(
+                'universities.id',
+                'universities.name',
+                'universities.country',
+                'universities.city',
+                'universities.type',
+                DB::raw('count(*) as participant_count'),
+                DB::raw('sum(case when qs_survey_participations.status = "completed" then 1 else 0 end) as completed_count'),
+                DB::raw('sum(case when qs_survey_participations.status = "in_progress" then 1 else 0 end) as in_progress_count'),
+                DB::raw('sum(case when qs_survey_participations.status = "pending" then 1 else 0 end) as pending_count')
+            )
+            ->groupBy('universities.id', 'universities.name', 'universities.country', 'universities.city', 'universities.type');
+
+        // Apply country filter if provided
+        if (!empty($country)) {
+            $query->where('universities.country', $country);
+        }
+
+        $universityStats = $query->orderBy('participant_count', 'desc')->get();
+
+        // Get unique countries for filter
+        $countries = DB::table('qs_survey_participations')
+            ->where('qs_survey_id', $qsSurvey->id)
+            ->where('participant_type', Academic::class)
+            ->join('academics', 'qs_survey_participations.participant_id', '=', 'academics.id')
+            ->join('universities', 'academics.university_id', '=', 'universities.id')
+            ->whereNotNull('universities.country')
+            ->distinct()
+            ->orderBy('universities.country')
+            ->pluck('universities.country');
+
+        return view('qs-surveys.analytics.universities', compact('qsSurvey', 'universityStats', 'countries', 'country'));
+    }
+}

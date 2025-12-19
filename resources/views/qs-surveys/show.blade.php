@@ -21,7 +21,7 @@
                         <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Participations</h2>
                         <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
                             {{ $participations->total() }} {{ Str::plural('participant', $participations->total()) }}
-                            @if(request()->hasAny(['search', 'yearFilter', 'statusFilter', 'urlFilter', 'countryFilter']))
+                            @if($search || $yearFilter !== 'all' || $statusFilter !== 'all' || $urlFilter !== 'all' || $countryFilter !== 'all')
                                 (filtered)
                             @endif
                         </p>
@@ -36,7 +36,7 @@
                             </svg>
                             <input type="text" 
                                    name="search" 
-                                   value="{{ request('search') }}" 
+                                   value="{{ $search }}" 
                                    placeholder="Search by name, email, university, IP..." 
                                    class="pl-9 pr-4 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-full sm:w-64"
                                    @input.debounce.500ms="$el.form.submit()">
@@ -48,9 +48,9 @@
                             onchange="this.form.submit()"
                             class="w-full sm:w-auto px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none transition-colors"
                         >
-                            <option value="all" {{ request('yearFilter', 'all') === 'all' ? 'selected' : '' }}>All Years</option>
-                            <option value="current_only" {{ request('yearFilter') === 'current_only' ? 'selected' : '' }}>{{ $qsSurvey->year }} Only</option>
-                            <option value="previous_years" {{ request('yearFilter') === 'previous_years' ? 'selected' : '' }}>Previous Years</option>
+                            <option value="all" {{ $yearFilter === 'all' ? 'selected' : '' }}>All Years</option>
+                            <option value="current_only" {{ $yearFilter === 'current_only' ? 'selected' : '' }}>{{ $qsSurvey->year }} Only</option>
+                            <option value="previous_years" {{ $yearFilter === 'previous_years' ? 'selected' : '' }}>Previous Years</option>
                         </select>
                         
                         <!-- Status Filter -->
@@ -59,10 +59,10 @@
                             onchange="this.form.submit()" 
                             class="w-full sm:w-auto px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none transition-colors"
                         >
-                            <option value="all" {{ request('statusFilter', 'all') === 'all' ? 'selected' : '' }}>All Statuses</option>
-                            <option value="pending" {{ request('statusFilter') === 'pending' ? 'selected' : '' }}>Pending</option>
-                            <option value="in_progress" {{ request('statusFilter') === 'in_progress' ? 'selected' : '' }}>In Progress</option>
-                            <option value="completed" {{ request('statusFilter') === 'completed' ? 'selected' : '' }}>Completed</option>
+                            <option value="all" {{ $statusFilter === 'all' ? 'selected' : '' }}>All Statuses</option>
+                            <option value="pending" {{ $statusFilter === 'pending' ? 'selected' : '' }}>Pending</option>
+                            <option value="in_progress" {{ $statusFilter === 'in_progress' ? 'selected' : '' }}>In Progress</option>
+                            <option value="completed" {{ $statusFilter === 'completed' ? 'selected' : '' }}>Completed</option>
                         </select>
 
                         <!-- URL Filter -->
@@ -71,9 +71,9 @@
                             onchange="this.form.submit()" 
                             class="w-full sm:w-auto px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none transition-colors"
                         >
-                            <option value="all" {{ request('urlFilter', 'all') === 'all' ? 'selected' : '' }}>All URLs</option>
-                            <option value="with_url" {{ request('urlFilter') === 'with_url' ? 'selected' : '' }}>With URL</option>
-                            <option value="without_url" {{ request('urlFilter') === 'without_url' ? 'selected' : '' }}>Without URL</option>
+                            <option value="all" {{ $urlFilter === 'all' ? 'selected' : '' }}>All URLs</option>
+                            <option value="with_url" {{ $urlFilter === 'with_url' ? 'selected' : '' }}>With URL</option>
+                            <option value="without_url" {{ $urlFilter === 'without_url' ? 'selected' : '' }}>Without URL</option>
                         </select>
                         
                         <!-- Country Filter -->
@@ -82,13 +82,25 @@
                             onchange="this.form.submit()" 
                             class="w-full sm:w-auto px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none transition-colors"
                         >
-                            <option value="all" {{ request('countryFilter', 'all') === 'all' ? 'selected' : '' }}>All Countries</option>
+                            <option value="all" {{ $countryFilter === 'all' ? 'selected' : '' }}>All Countries</option>
                             @foreach($countries as $country)
-                                <option value="{{ $country }}" {{ request('countryFilter') === $country ? 'selected' : '' }}>
+                                <option value="{{ $country }}" {{ $countryFilter === $country ? 'selected' : '' }}>
                                     {{ config("academic_options.countries.{$country}", $country) }}
                                 </option>
                             @endforeach
                         </select>
+                        
+                        <!-- Reset Filters -->
+                        @if($search || $yearFilter !== 'all' || $statusFilter !== 'all' || $urlFilter !== 'all' || $countryFilter !== 'all')
+                            <a href="{{ route('qs-surveys.show', $qsSurvey) }}?clear_filters=1" 
+                               class="px-3 py-2 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors flex items-center justify-center gap-1"
+                               title="Clear all filters">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                </svg>
+                                Clear
+                            </a>
+                        @endif
                     </form>
                 </div>
             </div>
