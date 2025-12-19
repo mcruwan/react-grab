@@ -113,7 +113,10 @@
             <select name="country" id="field_country" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
                 <option value="">Select Country</option>
                 @foreach(academic_options('countries') as $code => $name)
-                    <option value="{{ $code }}" {{ old('country', $university->country ?? '') == $code ? 'selected' : '' }}>{{ $name }}</option>
+                    <option value="{{ $code }}" 
+                        {{ old('country', $university->country ?? '') == $code || strtolower(old('country', $university->country ?? '')) == strtolower($name) ? 'selected' : '' }}>
+                        {{ $name }}
+                    </option>
                 @endforeach
             </select>
             @error('country')
@@ -355,6 +358,14 @@ function universityAiLookup() {
                 });
 
                 const data = await response.json();
+                
+                // Debug logging
+                console.log('AI Lookup Response:', data);
+                if (data.data && data.data.research_output !== undefined) {
+                    console.log('Research Output in response:', data.data.research_output);
+                } else {
+                    console.warn('No research_output in AI response');
+                }
 
                 if (data.success && data.data) {
                     this.populateForm(data.data);
@@ -382,6 +393,9 @@ function universityAiLookup() {
         },
 
         populateForm(data) {
+            console.log('=== Starting populateForm ===');
+            console.log('All data received:', data);
+            
             const fields = [
                 'city', 'established_year', 'website_url', 'type', 'status',
                 'qs_world_ranking', 'qs_asia_ranking', 'qs_overall_score',
@@ -413,21 +427,42 @@ function universityAiLookup() {
 
             fields.forEach(field => {
                 const value = data[field];
+                
+                // Special logging for research_output
+                if (field === 'research_output') {
+                    console.log(`Processing research_output: value="${value}", type=${typeof value}`);
+                }
+                
                 if (value !== null && value !== undefined && value !== '') {
                     const element = document.getElementById('field_' + field);
+                    
+                    if (field === 'research_output') {
+                        console.log(`research_output element found:`, element);
+                        if (element) {
+                            console.log(`research_output element tagName: ${element.tagName}`);
+                            console.log(`research_output available options:`, Array.from(element.querySelectorAll('option')).map(o => o.value));
+                        }
+                    }
+                    
                     if (element) {
                         // Handle select elements
                         if (element.tagName === 'SELECT') {
                             const options = element.querySelectorAll('option');
                             let matched = false;
+                            
+                            // Try exact match first
                             for (const option of options) {
                                 if (option.value.toLowerCase() === String(value).toLowerCase()) {
                                     element.value = option.value;
                                     matched = true;
+                                    if (field === 'research_output') {
+                                        console.log(`✓ Exact match found for research_output: ${option.value}`);
+                                    }
                                     break;
                                 }
                             }
-                            // If no exact match, try partial match for type field
+                            
+                            // If no exact match, try partial match for specific fields
                             if (!matched && field === 'type') {
                                 const valueStr = String(value).toLowerCase();
                                 if (valueStr.includes('public')) {
@@ -438,6 +473,41 @@ function universityAiLookup() {
                                     element.value = 'private';
                                 }
                             }
+                            
+                            // If no exact match, try partial match for research_output field
+                            if (!matched && field === 'research_output') {
+                                console.log(`Trying partial match for research_output...`);
+                                const valueStr = String(value).toLowerCase().replace(/[_\s-]+/g, '');
+                                console.log(`Normalized value: "${valueStr}"`);
+                                
+                                // Map various AI response formats to enum values
+                                if (valueStr.includes('veryhigh') || valueStr === 'veryhigh') {
+                                    element.value = 'very_high';
+                                    matched = true;
+                                    console.log(`✓ Matched as very_high`);
+                                } else if (valueStr.includes('high') && !valueStr.includes('very')) {
+                                    element.value = 'high';
+                                    matched = true;
+                                    console.log(`✓ Matched as high`);
+                                } else if (valueStr.includes('medium') || valueStr.includes('moderate')) {
+                                    element.value = 'medium';
+                                    matched = true;
+                                    console.log(`✓ Matched as medium`);
+                                } else if (valueStr.includes('low')) {
+                                    element.value = 'low';
+                                    matched = true;
+                                    console.log(`✓ Matched as low`);
+                                }
+                            }
+                            
+                            // Log for debugging if it's research_output and we still didn't match
+                            if (field === 'research_output') {
+                                if (matched) {
+                                    console.log(`✓ Research output FINAL value set to: ${element.value}`);
+                                } else {
+                                    console.error(`✗ Could not match research_output value: "${value}"`);
+                                }
+                            }
                         } else {
                             element.value = value;
                         }
@@ -445,9 +515,15 @@ function universityAiLookup() {
                         // Trigger change event for any listeners
                         element.dispatchEvent(new Event('change', { bubbles: true }));
                         element.dispatchEvent(new Event('input', { bubbles: true }));
+                    } else if (field === 'research_output') {
+                        console.error(`✗ research_output element NOT FOUND with id: field_research_output`);
                     }
+                } else if (field === 'research_output') {
+                    console.warn(`research_output value is empty/null: value="${value}"`);
                 }
             });
+            
+            console.log('=== Finished populateForm ===');
         }
     };
 }

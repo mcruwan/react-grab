@@ -683,7 +683,7 @@ Return ONLY a valid JSON object with these exact fields (use null for unknown va
     "total_faculty": numeric count or null,
     "international_students_count": numeric count or null,
     "international_faculty_count": numeric count or null,
-    "research_output": "very_high" or "high" or "medium" or "low" or null,
+    "research_output": "very_high" or "high" or "medium" or "low" or null (assess based on publication volume, citations, research grants, and academic impact),
     "subject_strengths": "comma-separated list of strong subjects/programs",
     "affiliations": "academic associations and memberships",
     "accreditations": "official accreditations",
@@ -1096,13 +1096,86 @@ PROMPT;
                     $outputMap = [
                         'very_high' => 'very_high',
                         'very high' => 'very_high',
+                        'veryhigh' => 'very_high',
                         'high' => 'high',
                         'medium' => 'medium',
+                        'moderate' => 'medium',
                         'low' => 'low',
                     ];
                     $normalizedOutput = strtolower(trim($value));
+                    // Remove extra spaces, underscores, and hyphens for more flexible matching
+                    $normalizedOutput = preg_replace('/[\s_-]+/', ' ', $normalizedOutput);
+                    $normalizedOutput = trim($normalizedOutput);
+                    
                     if (isset($outputMap[$normalizedOutput])) {
                         $sanitized[$field] = $outputMap[$normalizedOutput];
+                    } elseif (strpos($normalizedOutput, 'very high') !== false || strpos($normalizedOutput, 'very-high') !== false) {
+                        $sanitized[$field] = 'very_high';
+                    } elseif (strpos($normalizedOutput, 'high') !== false && strpos($normalizedOutput, 'very') === false) {
+                        $sanitized[$field] = 'high';
+                    } elseif (strpos($normalizedOutput, 'medium') !== false || strpos($normalizedOutput, 'moderate') !== false) {
+                        $sanitized[$field] = 'medium';
+                    } elseif (strpos($normalizedOutput, 'low') !== false) {
+                        $sanitized[$field] = 'low';
+                    } else {
+                        // If we couldn't normalize, log it but still pass it to frontend for debugging
+                        \Log::warning("Could not normalize research_output value: {$value}");
+                        $sanitized[$field] = $value; // Pass through original value for frontend to handle
+                    }
+                } elseif ($field === 'country') {
+                    // Normalize country values - convert country names to country codes
+                    $countryValue = trim($value);
+                    $countries = config('academic_options.countries');
+                    
+                    // First, check if it's already a valid country code
+                    $upperCountryValue = strtoupper($countryValue);
+                    if (isset($countries[$upperCountryValue])) {
+                        $sanitized[$field] = $upperCountryValue;
+                    } else {
+                        // Try to find by country name (case-insensitive search)
+                        $normalizedCountryName = strtolower($countryValue);
+                        $found = false;
+                        
+                        // Exact match
+                        foreach ($countries as $code => $name) {
+                            if (strtolower($name) === $normalizedCountryName) {
+                                $sanitized[$field] = $code;
+                                $found = true;
+                                break;
+                            }
+                        }
+                        
+                        // If still not found, try with spaces removed for cases like "Vietnam" vs "Viet Nam"
+                        if (!$found) {
+                            $normalizedNoSpaces = str_replace(' ', '', $normalizedCountryName);
+                            foreach ($countries as $code => $name) {
+                                $nameNoSpaces = str_replace(' ', '', strtolower($name));
+                                if ($normalizedNoSpaces === $nameNoSpaces) {
+                                    $sanitized[$field] = $code;
+                                    $found = true;
+                                    break;
+                                }
+                            }
+                        }
+                        
+                        // If still not found, try partial match for common variations
+                        if (!$found) {
+                            foreach ($countries as $code => $name) {
+                                $normalizedName = strtolower($name);
+                                // Check if the AI response contains the country name or vice versa
+                                if (strpos($normalizedName, $normalizedCountryName) !== false || 
+                                    strpos($normalizedCountryName, $normalizedName) !== false) {
+                                    $sanitized[$field] = $code;
+                                    $found = true;
+                                    break;
+                                }
+                            }
+                        }
+                        
+                        // If still not found but we have a value, log it for debugging
+                        if (!$found) {
+                            \Log::warning("Could not map country name to code: {$countryValue}");
+                        }
                     }
                 } else {
                     $sanitized[$field] = is_string($value) ? trim($value) : $value;
