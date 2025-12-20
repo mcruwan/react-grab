@@ -3,6 +3,8 @@
 use App\Http\Controllers\AcademicController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EmployerController;
+use App\Http\Controllers\EmployerContactController;
 use App\Http\Controllers\QsSurveyController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\UniversityController;
@@ -90,6 +92,22 @@ Route::middleware('auth')->group(function () {
     Route::get('academics/{academic}/analyze-profile', [AcademicController::class, 'analyzeProfile'])->name('academics.analyze-profile');
     Route::post('academics/{academic}/complete-with-ai', [AcademicController::class, 'completeWithAi'])->name('academics.complete-with-ai');
     
+    // Employers Management
+    Route::resource('employers', EmployerController::class);
+    Route::get('employers/{employer}/quick-view', [EmployerController::class, 'quickView'])->name('employers.quick-view');
+    
+    // Employer Contacts Management
+    Route::resource('employer-contacts', EmployerContactController::class);
+    Route::get('employer-contacts/{employerContact}/quick-view', [EmployerContactController::class, 'quickView'])->name('employer-contacts.quick-view');
+    Route::post('employer-contacts/{employerContact}/emails', [EmployerContactController::class, 'addEmail'])
+        ->name('employer-contacts.emails.add');
+    Route::delete('employer-contacts/{employerContact}/emails/{email}', [EmployerContactController::class, 'removeEmail'])
+        ->name('employer-contacts.emails.remove');
+    Route::patch('employer-contacts/{employerContact}/emails/{email}/primary', [EmployerContactController::class, 'setPrimaryEmail'])
+        ->name('employer-contacts.emails.primary');
+    Route::post('employer-contacts/{id}/restore', [EmployerContactController::class, 'restore'])
+        ->name('employer-contacts.restore');
+    
     // QS Surveys Management
     Route::prefix('qs-surveys')->name('qs-surveys.')->group(function () {
         // Survey CRUD
@@ -115,6 +133,14 @@ Route::middleware('auth')->group(function () {
         Route::patch('/{qsSurvey}/participants/{participation}/status', [QsSurveyController::class, 'updateParticipantStatus'])->name('participants.status');
         Route::patch('/{qsSurvey}/participants/{participation}', [QsSurveyController::class, 'updateParticipant'])->name('participants.update');
         
+        // Isolated Academic Participant Management
+        Route::get('/{qsSurvey}/participants/add-academics', [QsSurveyController::class, 'addAcademicParticipantsForm'])->name('participants.add-academics');
+        Route::post('/{qsSurvey}/participants/store-academics', [QsSurveyController::class, 'storeAcademicParticipants'])->name('participants.store-academics');
+        
+        // Isolated Employer Participant Management
+        Route::get('/{qsSurvey}/participants/add-employers', [QsSurveyController::class, 'addEmployerParticipantsForm'])->name('participants.add-employers');
+        Route::post('/{qsSurvey}/participants/store-employers', [QsSurveyController::class, 'storeEmployerParticipants'])->name('participants.store-employers');
+        
         // Survey URL Management (multiple URLs per participant)
         Route::post('/{qsSurvey}/participants/{participation}/urls', [QsSurveyController::class, 'addSurveyUrl'])->name('participants.urls.add');
         Route::patch('/{qsSurvey}/participants/{participation}/urls/{surveyUrl}', [QsSurveyController::class, 'updateSurveyUrl'])->name('participants.urls.update');
@@ -126,6 +152,13 @@ Route::middleware('auth')->group(function () {
         Route::get('/academic/{academic}/page/{page}', [QsSurveyController::class, 'academicWizardPage'])->name('academic.page');
         Route::post('/academic/{academic}/complete', [QsSurveyController::class, 'completeAcademicSurvey'])->name('academic.complete');
         Route::post('/academic/{academic}/save-voting', [QsSurveyController::class, 'saveVotingData'])->name('academic.save-voting');
+        
+        // Employer Survey Wizard
+        Route::get('/employer/{employerContact}/start', [QsSurveyController::class, 'startEmployerSurvey'])->name('employer.start');
+        Route::post('/employer/{employerContact}/start-with-ip', [QsSurveyController::class, 'startEmployerSurveyWithIp'])->name('employer.start-with-ip');
+        Route::get('/employer/{employerContact}/page/{page}', [QsSurveyController::class, 'employerWizardPage'])->name('employer.page');
+        Route::post('/employer/{employerContact}/complete', [QsSurveyController::class, 'completeEmployerSurvey'])->name('employer.complete');
+        Route::post('/employer/{employerContact}/save-voting', [QsSurveyController::class, 'saveEmployerVotingData'])->name('employer.save-voting');
         
         // IP Address Check API
         Route::post('/{qsSurvey}/check-ip', [QsSurveyController::class, 'checkIpAddress'])->name('check-ip');
@@ -283,6 +316,8 @@ Route::middleware('auth')->group(function () {
 Route::middleware('auth')->prefix('api')->group(function () {
     Route::get('universities/search', [UniversityController::class, 'search'])->name('api.universities.search');
     Route::get('universities/instant-search', [UniversityController::class, 'instantSearch'])->name('api.universities.instant-search');
+    Route::get('employers/search', [EmployerController::class, 'search'])->name('api.employers.search');
+    Route::get('employer-contacts/search', [EmployerContactController::class, 'search'])->name('api.employer-contacts.search');
 });
 
 // Settings API routes (accessible to authenticated users for AI features)

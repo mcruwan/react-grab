@@ -43,8 +43,8 @@
             </a>
 
             {{-- Add Participants Section --}}
-            <a href="{{ route('qs-surveys.participants.add', $qsSurvey) }}"
-                class="block px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-700 dark:hover:text-blue-400 transition-colors {{ request()->routeIs('qs-surveys.participants.add') ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 font-medium' : '' }}">
+            <a href="{{ $qsSurvey->type === 'employer' ? route('qs-surveys.participants.add-employers', $qsSurvey) : route('qs-surveys.participants.add-academics', $qsSurvey) }}"
+                class="block px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-700 dark:hover:text-blue-400 transition-colors {{ request()->routeIs('qs-surveys.participants.add-academics') || request()->routeIs('qs-surveys.participants.add-employers') ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 font-medium' : '' }}">
                 <div class="flex items-center space-x-2">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>

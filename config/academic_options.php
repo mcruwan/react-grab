@@ -485,7 +485,7 @@ return [
     ],
 
     /**
-     * Social engagement options (Likert scale)
+     * Social engagement options (Likert scale) - Legacy single field
      */
     'social_engagement' => [
         'strongly_agree' => 'Strongly Agree',
@@ -493,6 +493,54 @@ return [
         'neutral' => 'Neutral',
         'disagree' => 'Disagree',
         'strongly_disagree' => 'Strongly Disagree',
+    ],
+
+    /**
+     * Education Level Focus (QS Survey Page 9)
+     * Determines if Business Schools page (10B) appears
+     */
+    'education_level_focus' => [
+        'undergraduate' => 'Undergraduate',
+        'masters' => 'Masters',
+        'doctoral' => 'Doctoral Degree (PhD, DBA)',
+        'executive' => 'Executive or Continuing Education',
+        'all' => 'All',
+        'other' => 'Other',
+    ],
+
+    /**
+     * Social Engagement Likert Scale (QS Survey Page 10A)
+     * 5-point scale for individual sustainability statements
+     */
+    'social_engagement_likert' => [
+        'strongly_disagree' => 'Strongly disagree',
+        'disagree' => 'Disagree',
+        'neutral' => 'Neither agree nor disagree',
+        'agree' => 'Agree',
+        'strongly_agree' => 'Strongly agree',
+    ],
+
+    /**
+     * Social Engagement Statements (QS Survey Page 10A)
+     * Field names mapped to statement text for QS Sustainability Rankings (5% weight)
+     */
+    'social_engagement_statements' => [
+        'social_climate_impact' => 'My university prioritizes minimizing its climate change impact in its day-to-day operations',
+        'social_disability_support' => 'My university has specific measures in place to support employees with disability',
+        'social_lgbt_equality' => 'My university is committed to supporting LGBT+ equality',
+        'social_gender_equality' => 'My university is committed to supporting gender equality',
+        'social_ethical_conduct' => 'My university acts ethically in its teaching, its research, and its contribution to society',
+        'social_positive_impact' => 'My university is committed to making a positive impact on society',
+    ],
+
+    /**
+     * Optional Survey Sections (QS Survey Page 11)
+     * Preferences for completing optional research sections
+     */
+    'optional_sections' => [
+        'optional_section_online_learning' => 'Online Learning',
+        'optional_section_student_flow' => 'Your view on global students\' flow',
+        'optional_section_student_experience' => 'Your experience as a student',
     ],
 
     /**

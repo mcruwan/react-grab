@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Academic;
+use App\Models\Employer;
+use App\Models\EmployerContact;
+use App\Models\EmployerContactEmail;
 use App\Models\QsSurvey;
 use App\Models\QsSurveyParticipation;
 use App\Models\University;
@@ -94,8 +97,8 @@ class QsSurveyController extends Controller
     public function show(Request $request, QsSurvey $qsSurvey)
     {
         $sessionPrefix = "survey_{$qsSurvey->id}_participation_";
-        $filterKeys = ['search', 'yearFilter', 'statusFilter', 'urlFilter', 'countryFilter'];
-        
+        $filterKeys = ['search', 'yearFilter', 'statusFilter', 'urlFilter', 'countryFilter', 'typeFilter'];
+
         // Reset filters if requested
         if ($request->has('clear_filters')) {
             foreach ($filterKeys as $filter) {
@@ -127,33 +130,36 @@ class QsSurveyController extends Controller
         $statusFilter = $request->query('statusFilter', 'all');
         $urlFilter = $request->query('urlFilter', 'all');
         $countryFilter = $request->query('countryFilter', 'all');
+        $typeFilter = $request->query('typeFilter', 'all');
 
         // Build query for participations
+        // Eager load relationships that work for both Academic and EmployerContact
         $query = $qsSurvey->participations()
-            ->with(['participant.university', 'surveyUrls']);
-        
+            ->with(['participant', 'surveyUrls']);
+
+        // Type filter (Academic vs Employer)
+        if ($typeFilter !== 'all' && !empty($typeFilter)) {
+            if ($typeFilter === 'academic') {
+                $query->where('participant_type', Academic::class);
+            } elseif ($typeFilter === 'employer') {
+                $query->where('participant_type', EmployerContact::class);
+            }
+        }
+
         // Search filter
         if (!empty($search)) {
             $query->where(function($q) use ($search) {
-                // Search by academic name
+                // Search by participant name (works for both Academic and EmployerContact)
                 $q->whereHas('participant', function($subQ) use ($search) {
                     $subQ->where('given_name', 'like', "%{$search}%")
                          ->orWhere('family_name', 'like', "%{$search}%");
-                })
-                // Search by academic email
-                ->orWhereHas('participant.emails', function($subQ) use ($search) {
-                    $subQ->where('email', 'like', "%{$search}%");
-                })
-                // Search by university name
-                ->orWhereHas('participant.university', function($subQ) use ($search) {
-                    $subQ->where('name', 'like', "%{$search}%");
                 })
                 // Search by IP address
                 ->orWhere('ip_address', 'like', "%{$search}%");
             });
         }
-        
-        // Year filter
+
+        // Year filter (only applicable for academics with previous participations)
         if ($yearFilter !== 'all' && !empty($yearFilter)) {
             if ($yearFilter === 'current_only') {
                 // Only participants from this year's survey (no previous year participations)
@@ -171,12 +177,12 @@ class QsSurveyController extends Controller
                 });
             }
         }
-        
+
         // Status filter
         if ($statusFilter !== 'all' && !empty($statusFilter)) {
             $query->where('status', $statusFilter);
         }
-        
+
         // URL filter
         if ($urlFilter !== 'all' && !empty($urlFilter)) {
             if ($urlFilter === 'with_url') {
@@ -185,17 +191,40 @@ class QsSurveyController extends Controller
                 $query->whereDoesntHave('surveyUrls');
             }
         }
-        
-        // Country filter
+
+        // Country filter - handles both Academic (via university) and EmployerContact (direct)
         if ($countryFilter !== 'all' && !empty($countryFilter)) {
-            $query->whereHas('participant.university', function($q) use ($countryFilter) {
-                $q->where('country', $countryFilter);
+            $query->where(function($q) use ($countryFilter) {
+                // Academic country (via university)
+                $q->where(function($subQ) use ($countryFilter) {
+                    $subQ->where('participant_type', Academic::class)
+                         ->whereHas('participant.university', function($uniQ) use ($countryFilter) {
+                             $uniQ->where('country', $countryFilter);
+                         });
+                })
+                // EmployerContact country (direct field)
+                ->orWhere(function($subQ) use ($countryFilter) {
+                    $subQ->where('participant_type', EmployerContact::class)
+                         ->whereHas('participant', function($contactQ) use ($countryFilter) {
+                             $contactQ->where('country', $countryFilter);
+                         });
+                });
             });
         }
-        
+
         // Get paginated participations
         $participations = $query->orderBy('created_at', 'desc')->paginate(20)->withQueryString();
-        
+
+        // Eager load relationships based on participant type using morphWith
+        $participations->load([
+            'participant' => function ($morphTo) {
+                $morphTo->morphWith([
+                    Academic::class => ['university'],
+                    EmployerContact::class => ['employer'],
+                ]);
+            }
+        ]);
+
         // Get academic IDs that have participations in previous years
         $academicIdsWithPreviousYears = QsSurveyParticipation::where('participant_type', Academic::class)
             ->whereHas('survey', function($q) use ($qsSurvey) {
@@ -203,27 +232,38 @@ class QsSurveyController extends Controller
             })
             ->pluck('participant_id')
             ->unique();
-        
-        // Get countries for filter dropdown
-        $countries = $qsSurvey->participations()
+
+        // Get countries for filter dropdown (from both academics and employer contacts)
+        $academicCountries = $qsSurvey->participations()
+            ->where('participant_type', Academic::class)
             ->with('participant.university')
             ->get()
             ->pluck('participant.university.country')
-            ->filter()
+            ->filter();
+
+        $employerCountries = $qsSurvey->participations()
+            ->where('participant_type', EmployerContact::class)
+            ->with('participant')
+            ->get()
+            ->pluck('participant.country')
+            ->filter();
+
+        $countries = $academicCountries->merge($employerCountries)
             ->unique()
             ->sort()
             ->values();
-        
+
         return view('qs-surveys.show', compact(
-            'qsSurvey', 
-            'participations', 
-            'academicIdsWithPreviousYears', 
+            'qsSurvey',
+            'participations',
+            'academicIdsWithPreviousYears',
             'countries',
             'search',
             'yearFilter',
             'statusFilter',
             'urlFilter',
-            'countryFilter'
+            'countryFilter',
+            'typeFilter'
         ));
     }
 
@@ -233,8 +273,8 @@ class QsSurveyController extends Controller
     public function overview(QsSurvey $qsSurvey)
     {
         $qsSurvey->load(['participations.surveyUrls']);
-        
-        // Calculate unique universities participating in this survey
+
+        // Calculate unique universities participating in this survey (academics only)
         $uniqueUniversitiesCount = Academic::whereHas('qsSurveyParticipations', function($q) use ($qsSurvey) {
             $q->where('qs_survey_id', $qsSurvey->id);
         })
@@ -242,7 +282,7 @@ class QsSurveyController extends Controller
         ->distinct('university_id')
         ->count('university_id');
 
-        // Calculate breakdown by university type
+        // Calculate breakdown by university type (academics only)
         $universityTypeBreakdown = DB::table('qs_survey_participations')
             ->where('qs_survey_id', $qsSurvey->id)
             ->where('participant_type', Academic::class)
@@ -251,8 +291,32 @@ class QsSurveyController extends Controller
             ->select('universities.type', DB::raw('count(distinct universities.id) as count'))
             ->groupBy('universities.type')
             ->get();
-        
-        return view('qs-surveys.overview', compact('qsSurvey', 'uniqueUniversitiesCount', 'universityTypeBreakdown'));
+
+        // Calculate participant type breakdown
+        $academicCount = $qsSurvey->participations()
+            ->where('participant_type', Academic::class)
+            ->count();
+
+        $employerCount = $qsSurvey->participations()
+            ->where('participant_type', EmployerContact::class)
+            ->count();
+
+        // Calculate unique employers participating in this survey
+        $uniqueEmployersCount = EmployerContact::whereHas('qsSurveyParticipations', function($q) use ($qsSurvey) {
+            $q->where('qs_survey_id', $qsSurvey->id);
+        })
+        ->whereNotNull('employer_id')
+        ->distinct('employer_id')
+        ->count('employer_id');
+
+        return view('qs-surveys.overview', compact(
+            'qsSurvey',
+            'uniqueUniversitiesCount',
+            'universityTypeBreakdown',
+            'academicCount',
+            'employerCount',
+            'uniqueEmployersCount'
+        ));
     }
 
     /**
@@ -359,7 +423,12 @@ class QsSurveyController extends Controller
     public function participants(QsSurvey $qsSurvey)
     {
         $participations = $qsSurvey->participations()
-            ->with('participant.university')
+            ->with(['participant' => function ($morphTo) {
+                $morphTo->morphWith([
+                    Academic::class => ['university'],
+                    EmployerContact::class => ['employer'],
+                ]);
+            }])
             ->orderBy('status')
             ->orderBy('created_at', 'desc')
             ->paginate(20);
@@ -368,9 +437,33 @@ class QsSurveyController extends Controller
     }
 
     /**
-     * Show form to add participants.
+     * Show form to add participants (dispatcher).
+     * Redirects to the appropriate isolated route based on survey type.
      */
     public function addParticipantsForm(QsSurvey $qsSurvey)
+    {
+        if ($qsSurvey->type === 'employer') {
+            return redirect()->route('qs-surveys.participants.add-employers', $qsSurvey);
+        }
+        return redirect()->route('qs-surveys.participants.add-academics', $qsSurvey);
+    }
+
+    /**
+     * Store new participants for a survey (dispatcher).
+     * Dispatches to the appropriate isolated method based on survey type.
+     */
+    public function storeParticipants(Request $request, QsSurvey $qsSurvey)
+    {
+        if ($qsSurvey->type === 'employer') {
+            return $this->storeEmployerParticipants($request, $qsSurvey);
+        }
+        return $this->storeAcademicParticipants($request, $qsSurvey);
+    }
+
+    /**
+     * Show form to add academic participants (isolated).
+     */
+    public function addAcademicParticipantsForm(QsSurvey $qsSurvey)
     {
         // Get academics not yet in this survey
         $existingIds = $qsSurvey->participations()
@@ -408,13 +501,13 @@ class QsSurveyController extends Controller
 
         $qsSurvey->load(['participations.surveyUrls']);
         
-        return view('qs-surveys.participants.add', compact('qsSurvey', 'availableAcademics', 'universities', 'academicsForJs'));
+        return view('qs-surveys.participants.add-academics', compact('qsSurvey', 'availableAcademics', 'universities', 'academicsForJs'));
     }
 
     /**
-     * Store new participants for a survey.
+     * Store new academic participants for a survey (isolated).
      */
-    public function storeParticipants(Request $request, QsSurvey $qsSurvey)
+    public function storeAcademicParticipants(Request $request, QsSurvey $qsSurvey)
     {
         $validated = $request->validate([
             'academic_ids' => 'required|array|min:1',
@@ -453,7 +546,91 @@ class QsSurveyController extends Controller
         }
 
         return redirect()->route('qs-surveys.show', $qsSurvey)
-            ->with('success', "{$count} participant(s) added successfully.");
+            ->with('success', "{$count} academic participant(s) added successfully.");
+    }
+
+    /**
+     * Show form to add employer contact participants (isolated).
+     */
+    public function addEmployerParticipantsForm(QsSurvey $qsSurvey)
+    {
+        // Get employer contacts not yet in this survey
+        $existingIds = $qsSurvey->participations()
+            ->where('participant_type', EmployerContact::class)
+            ->pluck('participant_id')
+            ->toArray();
+
+        $availableContacts = EmployerContact::whereNotIn('id', $existingIds)
+            ->with('employer')
+            ->orderBy('family_name')
+            ->orderBy('given_name')
+            ->get();
+
+        // Get employers for filter dropdown (only those that have contacts not in survey)
+        $employers = Employer::whereHas('contacts', function ($query) use ($existingIds) {
+            $query->whereNotIn('id', $existingIds);
+        })->orderBy('name')->get(['id', 'name']);
+
+        // Prepare contacts data for JavaScript filtering
+        $contactsForJs = $availableContacts->map(function ($c) {
+            return [
+                'id' => $c->id,
+                'name' => $c->given_name . ' ' . $c->family_name,
+                'email' => $c->primary_email,
+                'employer_id' => $c->employer_id,
+                'employer_name' => $c->employer?->name,
+                'country' => $c->country,
+                'industries' => $c->industries ?? [],
+                'hiring_decision_levels' => $c->hiring_decision_levels ?? [],
+                'recruitment_regions' => $c->recruitment_regions ?? [],
+            ];
+        })->values();
+
+        $qsSurvey->load(['participations.surveyUrls']);
+        
+        return view('qs-surveys.participants.add-employers', compact('qsSurvey', 'availableContacts', 'employers', 'contactsForJs'));
+    }
+
+    /**
+     * Store new employer contact participants for a survey (isolated).
+     */
+    public function storeEmployerParticipants(Request $request, QsSurvey $qsSurvey)
+    {
+        $validated = $request->validate([
+            'employer_contact_ids' => 'required|array|min:1',
+            'employer_contact_ids.*' => 'exists:employer_contacts,id',
+        ]);
+
+        $count = 0;
+        $addedIds = [];
+        foreach ($validated['employer_contact_ids'] as $contactId) {
+            // Check if already exists
+            $exists = QsSurveyParticipation::where([
+                'qs_survey_id' => $qsSurvey->id,
+                'participant_type' => EmployerContact::class,
+                'participant_id' => $contactId,
+            ])->exists();
+
+            if (!$exists) {
+                QsSurveyParticipation::create([
+                    'qs_survey_id' => $qsSurvey->id,
+                    'participant_type' => EmployerContact::class,
+                    'participant_id' => $contactId,
+                    'status' => 'pending',
+                    'current_page' => 1,
+                ]);
+                $addedIds[] = $contactId;
+                $count++;
+            }
+        }
+
+        // Log participants added
+        if ($count > 0) {
+            $this->activityLogger->logParticipantsAdded($qsSurvey, $count, $addedIds);
+        }
+
+        return redirect()->route('qs-surveys.show', $qsSurvey)
+            ->with('success', "{$count} employer contact(s) added successfully.");
     }
 
     /**
@@ -1294,6 +1471,644 @@ class QsSurveyController extends Controller
         return $academic->state_province;
     }
 
+    // =========================================================================
+    // EMPLOYER SURVEY WIZARD METHODS
+    // =========================================================================
+
+    /**
+     * Start the employer survey wizard for a specific employer contact.
+     */
+    public function startEmployerSurvey(EmployerContact $employerContact)
+    {
+        // Get active employer survey
+        $activeSurvey = QsSurvey::employer()->active()->first();
+        
+        if (!$activeSurvey) {
+            return redirect()->back()->with('error', 'No active QS Employer Survey available.');
+        }
+
+        // Capture system audit data
+        $systemData = $this->captureSystemAuditData(request());
+        
+        // Get or create participation
+        $participation = QsSurveyParticipation::firstOrCreate([
+            'qs_survey_id' => $activeSurvey->id,
+            'participant_type' => EmployerContact::class,
+            'participant_id' => $employerContact->id,
+        ], array_merge([
+            'status' => 'pending',
+            'current_page' => 1,
+        ], $systemData));
+
+        // If participation already exists, update system data
+        if (!$participation->wasRecentlyCreated) {
+            $participation->update($systemData);
+        }
+
+        // Start the participation if pending
+        if ($participation->isPending()) {
+            $participation->start();
+            
+            // Log survey started
+            $this->activityLogger->logSurveyStarted($activeSurvey, $employerContact);
+        }
+
+        // Redirect to the current page
+        return redirect()->route('qs-surveys.employer.page', [
+            'employerContact' => $employerContact,
+            'page' => $participation->current_page,
+        ]);
+    }
+
+    /**
+     * Start the employer survey wizard with IP address tracking.
+     */
+    public function startEmployerSurveyWithIp(Request $request, EmployerContact $employerContact)
+    {
+        $ipAddress = $request->input('ip_address');
+        $confirmed = $request->input('confirmed', false);
+
+        // Basic IP validation
+        if (!$ipAddress || !filter_var($ipAddress, FILTER_VALIDATE_IP)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Please enter a valid IP address.',
+            ], 422);
+        }
+
+        // Get active employer survey
+        $activeSurvey = QsSurvey::employer()->active()->first();
+        
+        if (!$activeSurvey) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No active QS Employer Survey available.',
+            ], 404);
+        }
+
+        // Check if IP is already used by someone else
+        $existingWithIp = QsSurveyParticipation::where('qs_survey_id', $activeSurvey->id)
+            ->where('ip_address', $ipAddress)
+            ->where('participant_id', '!=', $employerContact->id)
+            ->with('participant')
+            ->first();
+
+        // If IP is used by someone else and not confirmed, show warning
+        if ($existingWithIp && !$confirmed) {
+            $participant = $existingWithIp->participant;
+            $participantName = $participant ? ($participant->given_name . ' ' . $participant->family_name) : 'Unknown';
+            
+            return response()->json([
+                'success' => false,
+                'warning' => true,
+                'message' => "This IP address ({$ipAddress}) has already been used by: {$participantName}",
+                'participant_name' => $participantName,
+            ]);
+        }
+
+        // IP is new OR user confirmed - proceed with survey
+        $participation = QsSurveyParticipation::firstOrCreate([
+            'qs_survey_id' => $activeSurvey->id,
+            'participant_type' => EmployerContact::class,
+            'participant_id' => $employerContact->id,
+        ], [
+            'status' => 'pending',
+            'current_page' => 1,
+        ]);
+
+        // Capture system audit data
+        $systemData = $this->captureSystemAuditData($request);
+        $systemData['ip_address'] = $ipAddress; // Use provided IP
+        
+        // Update participation with system audit data
+        $participation->update($systemData);
+
+        // Start the participation if pending
+        if ($participation->isPending()) {
+            $participation->start();
+            
+            // Log survey started
+            $this->activityLogger->logSurveyStarted($activeSurvey, $employerContact, $ipAddress);
+        }
+
+        return response()->json([
+            'success' => true,
+            'redirect_url' => route('qs-surveys.employer.page', [
+                'employerContact' => $employerContact,
+                'page' => $participation->current_page,
+            ]),
+        ]);
+    }
+
+    /**
+     * Show a specific page of the employer survey wizard.
+     */
+    public function employerWizardPage(EmployerContact $employerContact, int $page)
+    {
+        // Validate page number
+        $page = max(1, min($page, QsSurveyParticipation::EMPLOYER_TOTAL_PAGES));
+
+        // Load employer contact with relationships
+        $employerContact->load(['employer', 'emails', 'graduatedFromUniversity']);
+
+        // Get active survey and participation
+        $activeSurvey = QsSurvey::employer()->active()->first();
+        
+        if (!$activeSurvey) {
+            return redirect()->route('employer-contacts.show', $employerContact)
+                ->with('error', 'No active QS Employer Survey available.');
+        }
+
+        $participation = QsSurveyParticipation::where([
+            'qs_survey_id' => $activeSurvey->id,
+            'participant_type' => EmployerContact::class,
+            'participant_id' => $employerContact->id,
+        ])->first();
+
+        if (!$participation) {
+            return redirect()->route('qs-surveys.employer.start', $employerContact);
+        }
+
+        // Update current page
+        $participation->goToPage($page);
+
+        // Prepare page-specific data
+        $pageData = $this->getEmployerPageData($employerContact, $page);
+
+        return view("qs-surveys.employer-wizard.page{$page}", [
+            'contact' => $employerContact,
+            'employer' => $employerContact->employer,
+            'participation' => $participation,
+            'survey' => $activeSurvey,
+            'currentPage' => $page,
+            'totalPages' => QsSurveyParticipation::EMPLOYER_TOTAL_PAGES,
+            'pageData' => $pageData,
+        ]);
+    }
+
+    /**
+     * Mark the employer survey as completed.
+     */
+    public function completeEmployerSurvey(EmployerContact $employerContact)
+    {
+        $activeSurvey = QsSurvey::employer()->active()->first();
+        
+        if (!$activeSurvey) {
+            return redirect()->route('employer-contacts.show', $employerContact)
+                ->with('error', 'No active QS Employer Survey available.');
+        }
+
+        $participation = QsSurveyParticipation::where([
+            'qs_survey_id' => $activeSurvey->id,
+            'participant_type' => EmployerContact::class,
+            'participant_id' => $employerContact->id,
+        ])->first();
+
+        if ($participation) {
+            $participation->complete();
+            
+            // Log survey completed
+            $this->activityLogger->logSurveyCompleted($activeSurvey, $participation);
+        }
+
+        return redirect()->route('employer-contacts.show', $employerContact)
+            ->with('success', 'QS Employer Survey marked as completed!');
+    }
+
+    /**
+     * Save voting data for employer survey.
+     */
+    public function saveEmployerVotingData(Request $request, EmployerContact $employerContact)
+    {
+        $validated = $request->validate([
+            'page' => 'required|integer|min:1|max:10',
+            'voting_type' => 'nullable|string',
+            'universities_voted' => 'nullable|array',
+            'universities_voted.*' => 'string',
+            'skills_ratings' => 'nullable|array',
+            'other_data' => 'nullable|array',
+        ]);
+
+        $activeSurvey = QsSurvey::employer()->active()->first();
+
+        if (!$activeSurvey) {
+            return response()->json(['success' => false, 'message' => 'No active survey'], 404);
+        }
+
+        $participation = QsSurveyParticipation::where([
+            'qs_survey_id' => $activeSurvey->id,
+            'participant_type' => EmployerContact::class,
+            'participant_id' => $employerContact->id,
+        ])->first();
+
+        if (!$participation) {
+            return response()->json(['success' => false, 'message' => 'Participation not found'], 404);
+        }
+
+        // Merge new voting data with existing
+        $existingVotingData = $participation->voting_data ?? [];
+        $pageKey = "page_{$validated['page']}";
+        
+        $existingVotingData[$pageKey] = [
+            'voting_type' => $validated['voting_type'] ?? null,
+            'universities_voted' => $validated['universities_voted'] ?? [],
+            'skills_ratings' => $validated['skills_ratings'] ?? [],
+            'other_data' => $validated['other_data'] ?? [],
+            'updated_at' => now()->toIso8601String(),
+        ];
+
+        $participation->update(['voting_data' => $existingVotingData]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Voting data saved successfully',
+        ]);
+    }
+
+    /**
+     * Get page-specific data for the employer wizard.
+     */
+    protected function getEmployerPageData(EmployerContact $contact, int $page): array
+    {
+        switch ($page) {
+            case 1:
+                return $this->getEmployerPage1Data($contact);
+            case 2:
+                return $this->getEmployerPage2Data($contact);
+            case 3:
+                return $this->getEmployerPage3Data($contact);
+            case 4:
+                return $this->getEmployerPage4Data($contact);
+            case 5:
+                return $this->getEmployerPage5Data($contact);
+            case 6:
+                return $this->getEmployerPage6Data($contact);
+            case 7:
+                return $this->getEmployerPage7Data($contact);
+            case 8:
+                return $this->getEmployerPage8Data($contact);
+            case 9:
+                return $this->getEmployerPage9Data($contact);
+            case 10:
+                return $this->getEmployerPage10Data($contact);
+            default:
+                return [];
+        }
+    }
+
+    /**
+     * Page 1: Personal & Company Details
+     */
+    protected function getEmployerPage1Data(EmployerContact $contact): array
+    {
+        return [
+            'fields' => [
+                'given_name' => [
+                    'label' => 'First Name',
+                    'value' => $contact->given_name,
+                    'required' => true,
+                ],
+                'family_name' => [
+                    'label' => 'Last Name',
+                    'value' => $contact->family_name,
+                    'required' => true,
+                ],
+                'email' => [
+                    'label' => 'Email Address',
+                    'value' => $contact->primary_email,
+                    'required' => true,
+                ],
+                'linkedin_url' => [
+                    'label' => 'LinkedIn Profile',
+                    'value' => $contact->linkedin_url,
+                    'required' => false,
+                ],
+                'company_name' => [
+                    'label' => 'Company/Organisation',
+                    'value' => $contact->employer?->name,
+                    'required' => true,
+                ],
+                'website_url' => [
+                    'label' => 'Organisation Website',
+                    'value' => $contact->employer?->website_url,
+                    'required' => false,
+                ],
+                'manages_staff' => [
+                    'label' => 'Manages or Supervises Staff?',
+                    'value' => $contact->manages_staff ? 'Yes' : ($contact->manages_staff === false ? 'No' : null),
+                    'required' => true,
+                ],
+                'country' => [
+                    'label' => 'Country/Territory',
+                    'value' => $contact->country ? (config("academic_options.countries.{$contact->country}") ?? $contact->country) : null,
+                    'required' => true,
+                ],
+                'state_province' => [
+                    'label' => 'State/Province',
+                    'value' => $this->getEmployerStateProvinceLabel($contact),
+                    'required' => false,
+                ],
+            ],
+            'contact' => $contact,
+        ];
+    }
+
+    /**
+     * Page 2: Education
+     */
+    protected function getEmployerPage2Data(EmployerContact $contact): array
+    {
+        return [
+            'fields' => [
+                'highest_education' => [
+                    'label' => 'Highest Educational Attainment',
+                    'value' => config("employer_options.education_levels.{$contact->highest_education}") ?? $contact->highest_education,
+                    'required' => true,
+                    'options' => config('employer_options.education_levels'),
+                ],
+                'graduated_from_university' => [
+                    'label' => 'University Graduated From',
+                    'value' => $contact->graduatedFromUniversity?->name,
+                    'required' => false,
+                ],
+                'masters_graduation_timing' => [
+                    'label' => 'Masters Degree Graduation Timing',
+                    'value' => config("employer_options.masters_graduation_timing.{$contact->masters_graduation_timing}") ?? $contact->masters_graduation_timing,
+                    'required' => false,
+                    'options' => config('employer_options.masters_graduation_timing'),
+                ],
+            ],
+            'contact' => $contact,
+        ];
+    }
+
+    /**
+     * Page 3: Industry & Organization
+     */
+    protected function getEmployerPage3Data(EmployerContact $contact): array
+    {
+        $industriesLabels = [];
+        if ($contact->industries) {
+            foreach ($contact->industries as $industry) {
+                $industriesLabels[] = config("employer_options.industries.{$industry}") ?? $industry;
+            }
+        }
+
+        return [
+            'fields' => [
+                'industries' => [
+                    'label' => 'Main Industry',
+                    'value' => $industriesLabels,
+                    'required' => true,
+                    'options' => config('employer_options.industries'),
+                    'is_array' => true,
+                ],
+                'organization_size' => [
+                    'label' => 'Organisation Size',
+                    'value' => config("employer_options.sizes.{$contact->employer?->organization_size}") ?? $contact->employer?->organization_size,
+                    'required' => true,
+                    'options' => config('employer_options.sizes'),
+                ],
+            ],
+            'contact' => $contact,
+        ];
+    }
+
+    /**
+     * Page 4: Hiring Profile
+     */
+    protected function getEmployerPage4Data(EmployerContact $contact): array
+    {
+        $hiringLevelsLabels = [];
+        if ($contact->hiring_decision_levels) {
+            foreach ($contact->hiring_decision_levels as $level) {
+                $hiringLevelsLabels[] = config("employer_options.hiring_decision_levels.{$level}") ?? $level;
+            }
+        }
+
+        $regionsLabels = [];
+        if ($contact->recruitment_regions) {
+            foreach ($contact->recruitment_regions as $region) {
+                $regionsLabels[] = config("employer_options.recruitment_regions.{$region}") ?? $region;
+            }
+        }
+
+        $programsLabels = [];
+        if ($contact->graduate_business_programs) {
+            foreach ($contact->graduate_business_programs as $program) {
+                $programsLabels[] = config("employer_options.graduate_business_programs.{$program}") ?? $program;
+            }
+        }
+
+        return [
+            'fields' => [
+                'hiring_decision_levels' => [
+                    'label' => 'Hiring Decision Levels',
+                    'value' => $hiringLevelsLabels,
+                    'required' => true,
+                    'options' => config('employer_options.hiring_decision_levels'),
+                    'is_array' => true,
+                ],
+                'recruitment_regions' => [
+                    'label' => 'Recruitment Regions',
+                    'value' => $regionsLabels,
+                    'required' => false,
+                    'options' => config('employer_options.recruitment_regions'),
+                    'is_array' => true,
+                ],
+                'graduate_business_programs' => [
+                    'label' => 'Graduate Business Programs',
+                    'value' => $programsLabels,
+                    'required' => false,
+                    'options' => config('employer_options.graduate_business_programs'),
+                    'is_array' => true,
+                ],
+            ],
+            'contact' => $contact,
+        ];
+    }
+
+    /**
+     * Page 5: Disciplines
+     */
+    protected function getEmployerPage5Data(EmployerContact $contact): array
+    {
+        $disciplinesLabels = [];
+        if ($contact->preferred_disciplines) {
+            foreach ($contact->preferred_disciplines as $discipline) {
+                // Check if it's a key like 'engineering' or a value
+                $label = config("academic_options.subjects.{$discipline}") ?? $discipline;
+                $disciplinesLabels[] = $label;
+            }
+        }
+
+        return [
+            'fields' => [
+                'preferred_disciplines' => [
+                    'label' => 'Preferred Disciplines for Hiring',
+                    'value' => $disciplinesLabels,
+                    'required' => false,
+                    'options' => config('academic_options.subjects'),
+                    'is_array' => true,
+                ],
+            ],
+            'contact' => $contact,
+        ];
+    }
+
+    /**
+     * Page 6: Hiring Functions
+     */
+    protected function getEmployerPage6Data(EmployerContact $contact): array
+    {
+        $functionsLabels = [];
+        if ($contact->hiring_functions) {
+            foreach ($contact->hiring_functions as $function) {
+                $functionsLabels[] = config("employer_options.hiring_functions.{$function}") ?? $function;
+            }
+        }
+
+        return [
+            'fields' => [
+                'hiring_functions' => [
+                    'label' => 'Hiring Functions',
+                    'value' => $functionsLabels,
+                    'required' => true,
+                    'options' => config('employer_options.hiring_functions'),
+                    'is_array' => true,
+                ],
+            ],
+            'contact' => $contact,
+        ];
+    }
+
+    /**
+     * Page 7: University Nominations (CORE VOTING)
+     */
+    protected function getEmployerPage7Data(EmployerContact $contact): array
+    {
+        return [
+            'instruction' => 'Please identify up to 10 universities/institutions from anywhere in the world which you consider to produce the best graduates.',
+            'max_nominations' => 10,
+            'contact' => $contact,
+        ];
+    }
+
+    /**
+     * Page 8: Skills Assessment
+     */
+    protected function getEmployerPage8Data(EmployerContact $contact): array
+    {
+        return [
+            'skills' => [
+                'analytical_thinking' => 'Analytical thinking and innovation',
+                'complex_problem_solving' => 'Complex problem-solving',
+                'critical_thinking' => 'Critical thinking and analysis',
+                'creativity' => 'Creativity, originality and initiative',
+                'leadership' => 'Leadership and social influence',
+                'technology_use' => 'Technology use, monitoring and control',
+                'technology_design' => 'Technology design and programming',
+                'resilience' => 'Resilience, stress tolerance and flexibility',
+                'reasoning' => 'Reasoning, problem-solving and ideation',
+                'emotional_intelligence' => 'Emotional intelligence',
+                'service_orientation' => 'Service orientation',
+                'persuasion' => 'Persuasion and negotiation',
+                'collaboration' => 'Collaboration and teamwork',
+                'communication' => 'Communication (written and verbal)',
+                'attention_to_detail' => 'Attention to detail',
+                'self_management' => 'Self-management and time management',
+                'digital_literacy' => 'Digital literacy',
+                'cultural_awareness' => 'Cultural awareness and diversity',
+                'sustainability' => 'Sustainability and environmental awareness',
+            ],
+            'rating_scale' => [
+                1 => 'Not Important',
+                2 => 'Slightly Important',
+                3 => 'Moderately Important',
+                4 => 'Very Important',
+                5 => 'Extremely Important',
+            ],
+            'contact' => $contact,
+        ];
+    }
+
+    /**
+     * Page 9: Additional Preferences
+     */
+    protected function getEmployerPage9Data(EmployerContact $contact): array
+    {
+        $categoriesLabels = [];
+        if ($contact->occupational_categories) {
+            foreach ($contact->occupational_categories as $category) {
+                $categoriesLabels[] = config("employer_options.occupational_categories.{$category}") ?? $category;
+            }
+        }
+
+        return [
+            'fields' => [
+                'international_experience_value' => [
+                    'label' => 'Do you value international study experience?',
+                    'description' => 'When hiring, is it valuable for candidates to have studied abroad or gained international experience?',
+                    'required' => true,
+                ],
+                'occupational_categories' => [
+                    'label' => 'Occupational Categories',
+                    'value' => $categoriesLabels,
+                    'required' => false,
+                    'options' => config('employer_options.occupational_categories'),
+                    'is_array' => true,
+                ],
+            ],
+            'contact' => $contact,
+        ];
+    }
+
+    /**
+     * Page 10: Completion
+     */
+    protected function getEmployerPage10Data(EmployerContact $contact): array
+    {
+        $preferencesLabels = [];
+        if ($contact->contact_preferences) {
+            foreach ($contact->contact_preferences as $pref) {
+                $preferencesLabels[] = $pref;
+            }
+        }
+
+        return [
+            'fields' => [
+                'contact_preferences' => [
+                    'label' => 'Contact Preferences',
+                    'value' => $preferencesLabels,
+                    'required' => false,
+                    'is_array' => true,
+                ],
+            ],
+            'contact' => $contact,
+            'summary' => true,
+        ];
+    }
+
+    /**
+     * Get state/province label for employer contact.
+     */
+    protected function getEmployerStateProvinceLabel(EmployerContact $contact): ?string
+    {
+        if (!$contact->state_province) {
+            return null;
+        }
+
+        if ($contact->country === 'US') {
+            return config("academic_options.us_states.{$contact->state_province}") ?? $contact->state_province;
+        }
+
+        if ($contact->country === 'CN') {
+            return config("academic_options.chinese_provinces.{$contact->state_province}") ?? $contact->state_province;
+        }
+
+        return $contact->state_province;
+    }
+
     /**
      * Save voting data for a specific page.
      */
@@ -1408,8 +2223,9 @@ class QsSurveyController extends Controller
     // =========================================================================
 
     /**
-     * Search for an academic by email address.
-     * Checks academic_emails first, then legacy_survey_data.
+     * Search for a participant by email address.
+     * For academics: Checks academic_emails first, then legacy_survey_data.
+     * For employers: Checks employer_contact_emails.
      */
     public function searchByEmail(Request $request, QsSurvey $qsSurvey)
     {
@@ -1418,6 +2234,71 @@ class QsSurveyController extends Controller
         ]);
 
         $email = strtolower(trim($validated['email']));
+        // Use survey type to determine search path (isolated architecture)
+        $participantType = $qsSurvey->type;
+
+        // =====================================================================
+        // EMPLOYER CONTACT SEARCH
+        // =====================================================================
+        if ($participantType === 'employer') {
+            // Search in employer_contact_emails table
+            $employerEmail = EmployerContactEmail::where('email', $email)
+                ->with(['contact.employer'])
+                ->first();
+
+            if ($employerEmail && $employerEmail->contact) {
+                $contact = $employerEmail->contact;
+
+                // Check if this contact already has participation in this survey
+                $existingParticipation = QsSurveyParticipation::where([
+                    'qs_survey_id' => $qsSurvey->id,
+                    'participant_type' => EmployerContact::class,
+                    'participant_id' => $contact->id,
+                ])->first();
+
+                $participationData = null;
+                if ($existingParticipation) {
+                    $participationData = [
+                        'id' => $existingParticipation->id,
+                        'status' => $existingParticipation->status,
+                        'url_count' => $existingParticipation->surveyUrls()->count(),
+                    ];
+                }
+
+                // Log email search (found employer contact)
+                $this->activityLogger->logEmailSearchPerformed($qsSurvey, $email, true, 'employer');
+
+                return response()->json([
+                    'found' => true,
+                    'source' => 'employer',
+                    'employer_contact' => [
+                        'id' => $contact->id,
+                        'given_name' => $contact->given_name,
+                        'family_name' => $contact->family_name,
+                        'full_name' => $contact->full_name,
+                        'email' => $email,
+                        'employer_name' => $contact->employer?->name,
+                        'employer_id' => $contact->employer_id,
+                        'country' => $contact->country,
+                        'status' => $contact->status,
+                    ],
+                    'existing_participation' => $participationData,
+                ]);
+            }
+
+            // Not found in employer contacts
+            $this->activityLogger->logEmailSearchPerformed($qsSurvey, $email, false);
+
+            return response()->json([
+                'found' => false,
+                'source' => 'not_found',
+                'message' => 'No employer contact found with this email',
+            ]);
+        }
+
+        // =====================================================================
+        // ACADEMIC SEARCH (default)
+        // =====================================================================
 
         // Step 1: Search in academic_emails table
         $academicEmail = \App\Models\AcademicEmail::where('email', $email)
@@ -1426,7 +2307,7 @@ class QsSurveyController extends Controller
 
         if ($academicEmail && $academicEmail->academic) {
             $academic = $academicEmail->academic;
-            
+
             // Check if this academic already has participation in this survey
             $existingParticipation = QsSurveyParticipation::where([
                 'qs_survey_id' => $qsSurvey->id,
@@ -1520,8 +2401,9 @@ class QsSurveyController extends Controller
     public function addSurveyLinkFromSearch(Request $request, QsSurvey $qsSurvey)
     {
         $validated = $request->validate([
-            'source' => 'required|in:academic,legacy',
+            'source' => 'required|in:academic,employer,legacy',
             'academic_id' => 'required_if:source,academic|nullable|exists:academics,id',
+            'employer_contact_id' => 'required_if:source,employer|nullable|exists:employer_contacts,id',
             'legacy_id' => 'required_if:source,legacy|nullable|exists:legacy_survey_data,id',
             'university_action' => 'required_if:source,legacy|nullable|in:select,create',
             'university_id' => 'required_if:university_action,select|nullable|exists:universities,id',
@@ -1536,14 +2418,21 @@ class QsSurveyController extends Controller
         $existingUrl = \App\Models\ParticipationSurveyUrl::where('url', $validated['url'])->first();
         if ($existingUrl) {
             $existingParticipation = $existingUrl->participation;
-            $existingAcademic = $existingParticipation->participant;
-            
+            $existingParticipant = $existingParticipation->participant;
+
+            // Build error message based on participant type
             $errorMessage = 'This URL has already been added to:<br><br>';
-            $errorMessage .= '<strong>Academic:</strong> ' . $existingAcademic->full_name . '<br>';
-            $errorMessage .= '<strong>Email:</strong> ' . $existingAcademic->primary_email . '<br>';
-            $errorMessage .= '<strong>University:</strong> ' . ($existingAcademic->university?->name ?? 'N/A') . '<br>';
+            if ($existingParticipation->participant_type === Academic::class) {
+                $errorMessage .= '<strong>Academic:</strong> ' . $existingParticipant->full_name . '<br>';
+                $errorMessage .= '<strong>Email:</strong> ' . $existingParticipant->primary_email . '<br>';
+                $errorMessage .= '<strong>University:</strong> ' . ($existingParticipant->university?->name ?? 'N/A') . '<br>';
+            } else {
+                $errorMessage .= '<strong>Employer Contact:</strong> ' . $existingParticipant->full_name . '<br>';
+                $errorMessage .= '<strong>Email:</strong> ' . ($existingParticipant->email ?? 'N/A') . '<br>';
+                $errorMessage .= '<strong>Employer:</strong> ' . ($existingParticipant->employer?->name ?? 'N/A') . '<br>';
+            }
             $errorMessage .= '<strong>Added on:</strong> ' . ($existingUrl->received_at?->format('M d, Y') ?? 'N/A');
-            
+
             return response()->json([
                 'success' => false,
                 'errors' => [
@@ -1555,6 +2444,8 @@ class QsSurveyController extends Controller
         try {
             if ($validated['source'] === 'academic') {
                 return $this->addUrlToExistingAcademic($qsSurvey, $validated);
+            } elseif ($validated['source'] === 'employer') {
+                return $this->addUrlToExistingEmployerContact($qsSurvey, $validated);
             } else {
                 return $this->importLegacyAndAddUrl($qsSurvey, $validated);
             }
@@ -1618,6 +2509,52 @@ class QsSurveyController extends Controller
             'url_id' => $surveyUrl->id,
             'legacy_imported' => false,
             'university_created' => false,
+        ]);
+    }
+
+    /**
+     * Add URL to an existing employer contact.
+     */
+    protected function addUrlToExistingEmployerContact(QsSurvey $qsSurvey, array $data)
+    {
+        $contact = EmployerContact::with('employer')->findOrFail($data['employer_contact_id']);
+
+        // Find or create participation
+        $participation = QsSurveyParticipation::firstOrCreate([
+            'qs_survey_id' => $qsSurvey->id,
+            'participant_type' => EmployerContact::class,
+            'participant_id' => $contact->id,
+        ], [
+            'status' => 'pending',
+            'current_page' => 1,
+        ]);
+
+        // Get next sequence number
+        $maxSequence = $participation->surveyUrls()->max('sequence') ?? 0;
+
+        // Create survey URL
+        $surveyUrl = $participation->surveyUrls()->create([
+            'url' => $data['url'],
+            'received_at' => $data['received_at'] ?? now()->toDateString(),
+            'status' => $data['status'] ?? 'active',
+            'notes' => $data['notes'] ?? null,
+            'sequence' => $maxSequence + 1,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'source' => 'employer',
+            'message' => 'Survey link added successfully',
+            'employer_contact' => [
+                'id' => $contact->id,
+                'full_name' => $contact->full_name,
+                'email' => $contact->email,
+                'employer_name' => $contact->employer?->name,
+                'country' => $contact->country,
+            ],
+            'participation_id' => $participation->id,
+            'url_id' => $surveyUrl->id,
+            'legacy_imported' => false,
         ]);
     }
 
@@ -1836,9 +2773,18 @@ class QsSurveyController extends Controller
      */
     public function responses(Request $request, QsSurvey $qsSurvey)
     {
-        // Build query for participations
+        // Build query for participations with type-specific eager loading
         $query = $qsSurvey->participations()
-            ->with(['participant.university', 'conductedBy', 'responseSnapshots']);
+            ->with([
+                'participant' => function ($morphTo) {
+                    $morphTo->morphWith([
+                        Academic::class => ['university'],
+                        EmployerContact::class => ['employer'],
+                    ]);
+                },
+                'conductedBy',
+                'responseSnapshots'
+            ]);
 
         // Status filter - default to completed if not specified
         if ($request->filled('status')) {
@@ -1967,10 +2913,14 @@ class QsSurveyController extends Controller
             return response()->json(['error' => 'Invalid participation'], 404);
         }
 
-        // Load all relationships
+        // Load all relationships with type-specific eager loading
         $participation->load([
-            'participant.university',
-            'participant.emails',
+            'participant' => function ($morphTo) {
+                $morphTo->morphWith([
+                    Academic::class => ['university', 'emails'],
+                    EmployerContact::class => ['employer', 'emails'],
+                ]);
+            },
             'conductedBy',
             'responseSnapshots.universityVotes.university',
             'responseSnapshots.displayedUniversities.university',

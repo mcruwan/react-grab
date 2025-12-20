@@ -15,10 +15,10 @@
                 <div class="mb-6">
                     <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Add Survey Link</h1>
                     <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                        Search for an academic by email and add their survey link to {{ $qsSurvey->name }}
+                        Search for a participant by email and add their survey link to {{ $qsSurvey->name }}
                     </p>
                 </div>
-                
+
                 <!-- Main Content Grid -->
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
@@ -33,14 +33,14 @@
                                 Email Address <span class="text-red-500">*</span>
                             </label>
                             <div class="flex gap-3">
-                                <input type="email" 
-                                       id="add_link_email" 
+                                <input type="email"
+                                       id="add_link_email"
                                        x-model="addLinkEmail"
                                        @keyup.enter="searchByEmail()"
-                                       placeholder="professor@university.edu"
+                                       placeholder="{{ $qsSurvey->type === 'employer' ? 'contact@company.com' : 'professor@university.edu' }}"
                                        class="flex-1 px-4 py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
                                        :class="{ 'border-red-500 focus:ring-red-500 focus:border-red-500': addLinkEmailError }">
-                                <button type="button" 
+                                <button type="button"
                                         @click="searchByEmail()"
                                         :disabled="addLinkSearching || !addLinkEmail"
                                         class="px-6 py-2.5 text-sm font-medium text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition-colors inline-flex items-center disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap">
@@ -59,9 +59,15 @@
                                 </button>
                             </div>
                             <p x-show="addLinkEmailError" x-text="addLinkEmailError" class="mt-2 text-xs text-red-600 dark:text-red-400"></p>
-                            <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                                We'll search both current academics and legacy data
-                            </p>
+                            @if($qsSurvey->type === 'employer')
+                                <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                                    We'll search employer contact email addresses
+                                </p>
+                            @else
+                                <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                                    We'll search both current academics and legacy data
+                                </p>
+                            @endif
                         </div>
                     </div>
 
@@ -175,6 +181,136 @@
                                     @click="submitAddLink()"
                                     :disabled="!addLinkUrl || addLinkSubmitting"
                                     class="px-6 py-2 text-sm font-medium text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors inline-flex items-center">
+                                <template x-if="addLinkSubmitting">
+                                    <svg class="animate-spin h-4 w-4 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                    </svg>
+                                </template>
+                                <template x-if="!addLinkSubmitting">
+                                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                                    </svg>
+                                </template>
+                                <span x-text="addLinkSubmitting ? 'Adding...' : 'Add Survey Link'"></span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- STEP 2A-E: Employer Contact Found -->
+                    <div x-show="addLinkStep === 'employer'" class="p-6 space-y-5">
+                        <div class="bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-lg p-4">
+                            <div class="flex items-start">
+                                <svg class="w-5 h-5 text-emerald-600 dark:text-emerald-400 mr-3 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                </svg>
+                                <div class="flex-1">
+                                    <h4 class="text-sm font-semibold text-emerald-800 dark:text-emerald-300">Employer Contact Found</h4>
+                                    <p class="text-xs text-emerald-700 dark:text-emerald-400 mt-0.5">Employer contact found in the system</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-gray-50 dark:bg-gray-900/50 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
+                            <div class="space-y-3 text-sm">
+                                <div class="flex">
+                                    <span class="text-gray-500 dark:text-gray-400 w-24 flex-shrink-0">Name:</span>
+                                    <span class="text-gray-900 dark:text-white font-semibold" x-text="addLinkEmployerContact?.full_name"></span>
+                                </div>
+                                <div class="flex">
+                                    <span class="text-gray-500 dark:text-gray-400 w-24 flex-shrink-0">Email:</span>
+                                    <span class="text-gray-900 dark:text-white" x-text="addLinkEmployerContact?.email"></span>
+                                </div>
+                                <div x-show="addLinkEmployerContact?.employer_name" class="flex">
+                                    <span class="text-gray-500 dark:text-gray-400 w-24 flex-shrink-0">Employer:</span>
+                                    <span class="text-gray-900 dark:text-white" x-text="addLinkEmployerContact?.employer_name"></span>
+                                </div>
+                                <div x-show="addLinkEmployerContact?.country" class="flex">
+                                    <span class="text-gray-500 dark:text-gray-400 w-24 flex-shrink-0">Country:</span>
+                                    <span class="text-gray-900 dark:text-white" x-text="addLinkEmployerContact?.country"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div x-show="addLinkExistingParticipation" class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+                            <div class="flex items-start">
+                                <svg class="w-5 h-5 text-blue-600 dark:text-blue-400 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
+                                </svg>
+                                <div>
+                                    <h4 class="text-sm font-medium text-blue-800 dark:text-blue-300">Already in Survey</h4>
+                                    <p class="text-xs text-blue-700 dark:text-blue-400 mt-1">
+                                        This contact already has <span class="font-semibold" x-text="addLinkExistingParticipation?.url_count || 0"></span> URL(s) for this survey. Adding another URL.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h4 class="text-sm font-semibold text-gray-900 dark:text-white mb-3">Survey URL Details</h4>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                        Survey URL <span class="text-red-500">*</span>
+                                    </label>
+                                    <input type="url"
+                                           x-model="addLinkUrl"
+                                           required
+                                           placeholder="https://qsnetwork.az1.qualtrics.com/jfe/form/..."
+                                           class="w-full px-4 py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                                           :class="{ 'border-red-500 focus:ring-red-500 focus:border-red-500': addLinkUrlError }">
+                                    <p x-show="addLinkUrlError" x-html="addLinkUrlError" class="mt-2 text-xs text-red-600 dark:text-red-400"></p>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                            Date Received
+                                        </label>
+                                        <input type="date"
+                                               x-model="addLinkReceivedDate"
+                                               class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                                    </div>
+
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                            Status
+                                        </label>
+                                        <select x-model="addLinkStatus"
+                                                class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                                            <option value="active">Active</option>
+                                            <option value="broken">Broken</option>
+                                            <option value="expired">Expired</option>
+                                            <option value="used">Used</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                        Notes <span class="text-gray-400 text-xs font-normal">(optional)</span>
+                                    </label>
+                                    <input type="text"
+                                           x-model="addLinkNotes"
+                                           placeholder="e.g., First link sent"
+                                           class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-between gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
+                            <button type="button"
+                                    @click="goBackToSearch()"
+                                    class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors inline-flex items-center">
+                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                                </svg>
+                                Search Again
+                            </button>
+                            <button type="button"
+                                    @click="submitAddLink()"
+                                    :disabled="!addLinkUrl || addLinkSubmitting"
+                                    class="px-6 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors inline-flex items-center">
                                 <template x-if="addLinkSubmitting">
                                     <svg class="animate-spin h-4 w-4 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -353,7 +489,11 @@
                             </svg>
                             <h4 class="text-lg font-semibold text-red-800 dark:text-red-300 mb-3">No Record Found</h4>
                             <p class="text-sm text-red-700 dark:text-red-400 mb-2">
-                                No academic or legacy record found with the email address:
+                                @if($qsSurvey->type === 'employer')
+                                    No employer contact found with the email address:
+                                @else
+                                    No academic or legacy record found with the email address:
+                                @endif
                             </p>
                             <div class="bg-red-100 dark:bg-red-900/40 rounded px-3 py-2 inline-block mb-4">
                                 <p class="text-sm font-mono text-red-900 dark:text-red-200" x-text="addLinkEmail"></p>
@@ -761,6 +901,7 @@ function addLinkPage() {
         addLinkEmailError: '',
         addLinkSource: null,
         addLinkAcademic: null,
+        addLinkEmployerContact: null,
         addLinkLegacy: null,
         addLinkSimilarUniversities: [],
         addLinkExistingParticipation: null,
@@ -774,7 +915,8 @@ function addLinkPage() {
         addLinkUniversityName: '',
         addLinkSuccessMessage: '',
         addLinkSuccessData: null,
-        
+        participantType: '{{ $qsSurvey->type }}',
+
         resetAddLinkModal() {
             this.addLinkStep = 'search';
             this.addLinkSearching = false;
@@ -783,6 +925,7 @@ function addLinkPage() {
             this.addLinkEmailError = '';
             this.addLinkSource = null;
             this.addLinkAcademic = null;
+            this.addLinkEmployerContact = null;
             this.addLinkLegacy = null;
             this.addLinkSimilarUniversities = [];
             this.addLinkExistingParticipation = null;
@@ -796,17 +939,18 @@ function addLinkPage() {
             this.addLinkUniversityName = '';
             this.addLinkSuccessMessage = '';
             this.addLinkSuccessData = null;
+            // Keep participantType as is (don't reset)
         },
-        
+
         async searchByEmail() {
             if (!this.addLinkEmail || !this.addLinkEmail.includes('@')) {
                 this.addLinkEmailError = 'Please enter a valid email address';
                 return;
             }
-            
+
             this.addLinkEmailError = '';
             this.addLinkSearching = true;
-            
+
             try {
                 const response = await fetch('{{ route("qs-surveys.search-by-email", $qsSurvey) }}', {
                     method: 'POST',
@@ -815,18 +959,25 @@ function addLinkPage() {
                         'X-CSRF-TOKEN': '{{ csrf_token() }}',
                         'Accept': 'application/json',
                     },
-                    body: JSON.stringify({ email: this.addLinkEmail }),
+                    body: JSON.stringify({
+                        email: this.addLinkEmail,
+                        participant_type: this.participantType
+                    }),
                 });
-                
+
                 const data = await response.json();
-                
+
                 if (data.found) {
                     this.addLinkSource = data.source;
-                    
+
                     if (data.source === 'academic') {
                         this.addLinkAcademic = data.academic;
                         this.addLinkExistingParticipation = data.existing_participation;
                         this.addLinkStep = 'academic';
+                    } else if (data.source === 'employer') {
+                        this.addLinkEmployerContact = data.employer_contact;
+                        this.addLinkExistingParticipation = data.existing_participation;
+                        this.addLinkStep = 'employer';
                     } else if (data.source === 'legacy') {
                         this.addLinkLegacy = data.legacy;
                         this.addLinkSimilarUniversities = data.similar_universities || [];
@@ -846,23 +997,23 @@ function addLinkPage() {
                 this.addLinkSearching = false;
             }
         },
-        
+
         goBackToSearch() {
             this.addLinkStep = 'search';
         },
-        
+
         async submitAddLink() {
             if (!this.addLinkUrl) {
                 return;
             }
-            
+
             if (this.addLinkSubmitting) {
                 return; // Prevent multiple submissions
             }
-            
+
             this.addLinkSubmitting = true;
             this.addLinkUrlError = ''; // Clear previous errors
-            
+
             const payload = {
                 source: this.addLinkSource,
                 url: this.addLinkUrl,
@@ -870,9 +1021,11 @@ function addLinkPage() {
                 status: this.addLinkStatus,
                 notes: this.addLinkNotes,
             };
-            
+
             if (this.addLinkSource === 'academic') {
                 payload.academic_id = this.addLinkAcademic.id;
+            } else if (this.addLinkSource === 'employer') {
+                payload.employer_contact_id = this.addLinkEmployerContact.id;
             } else if (this.addLinkSource === 'legacy') {
                 payload.legacy_id = this.addLinkLegacy.id;
                 payload.university_action = this.addLinkUniversityAction;
@@ -882,7 +1035,7 @@ function addLinkPage() {
                     payload.university_name = this.addLinkUniversityName;
                 }
             }
-            
+
             try {
                 const response = await fetch('{{ route("qs-surveys.add-survey-link", $qsSurvey) }}', {
                     method: 'POST',
@@ -893,9 +1046,9 @@ function addLinkPage() {
                     },
                     body: JSON.stringify(payload),
                 });
-                
+
                 const data = await response.json();
-                
+
                 if (response.ok && data.success) {
                     this.addLinkSuccessMessage = data.message || 'Survey link added successfully!';
                     this.addLinkSuccessData = data;
@@ -920,7 +1073,7 @@ function addLinkPage() {
                 this.addLinkSubmitting = false;
             }
         },
-        
+
         addAnotherLink() {
             this.resetAddLinkModal();
             this.addLinkStep = 'search';

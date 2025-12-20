@@ -93,7 +93,7 @@
                                 
                                 <!-- Action Buttons -->
                                 <div class="flex items-center gap-2 flex-shrink-0">
-                                    <a href="{{ route('qs-surveys.participants.add', $survey) }}" 
+                                    <a href="{{ $survey->type === 'employer' ? route('qs-surveys.participants.add-employers', $survey) : route('qs-surveys.participants.add-academics', $survey) }}" 
                                        class="inline-flex items-center px-3 py-2 text-sm font-medium text-green-700 dark:text-green-300 bg-green-50 dark:bg-green-900/20 hover:bg-green-100 dark:hover:bg-green-900/40 rounded-lg transition-colors"
                                        title="Add Participants">
                                         <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -302,7 +302,7 @@
                                             </svg>
                                             View All Participants
                                         </a>
-                                        <a href="{{ route('qs-surveys.participants.add', $survey) }}" 
+                                        <a href="{{ $survey->type === 'employer' ? route('qs-surveys.participants.add-employers', $survey) : route('qs-surveys.participants.add-academics', $survey) }}" 
                                            class="flex items-center px-3 py-2 text-sm text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
                                             <svg class="w-4 h-4 mr-2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>

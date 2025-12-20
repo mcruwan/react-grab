@@ -60,6 +60,22 @@ class QsSurveyParticipation extends Model
     const ACADEMIC_TOTAL_PAGES = 10;
 
     /**
+     * The total number of pages in the employer survey wizard.
+     */
+    const EMPLOYER_TOTAL_PAGES = 10;
+
+    /**
+     * Get the total pages based on participant type.
+     */
+    public function getTotalPages(): int
+    {
+        if ($this->participant_type === EmployerContact::class) {
+            return self::EMPLOYER_TOTAL_PAGES;
+        }
+        return self::ACADEMIC_TOTAL_PAGES;
+    }
+
+    /**
      * Get the survey this participation belongs to.
      */
     public function survey(): BelongsTo
@@ -187,7 +203,7 @@ class QsSurveyParticipation extends Model
      */
     public function goToPage(int $page): void
     {
-        $this->update(['current_page' => min($page, self::ACADEMIC_TOTAL_PAGES)]);
+        $this->update(['current_page' => min($page, $this->getTotalPages())]);
     }
 
     /**
@@ -206,7 +222,7 @@ class QsSurveyParticipation extends Model
         $this->update([
             'status' => 'completed',
             'completed_at' => $completedAt,
-            'current_page' => self::ACADEMIC_TOTAL_PAGES,
+            'current_page' => $this->getTotalPages(),
             'total_duration_seconds' => $duration,
         ]);
     }
@@ -224,7 +240,7 @@ class QsSurveyParticipation extends Model
      */
     public function getProgressPercentage(): int
     {
-        return (int) round((($this->current_page ?? 0) / self::ACADEMIC_TOTAL_PAGES) * 100);
+        return (int) round((($this->current_page ?? 0) / $this->getTotalPages()) * 100);
     }
 
     /**

@@ -77,9 +77,9 @@
                         </select>
                         
                         <!-- Country Filter -->
-                        <select 
+                        <select
                             name="countryFilter"
-                            onchange="this.form.submit()" 
+                            onchange="this.form.submit()"
                             class="w-full sm:w-auto px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none transition-colors"
                         >
                             <option value="all" {{ $countryFilter === 'all' ? 'selected' : '' }}>All Countries</option>
@@ -89,9 +89,20 @@
                                 </option>
                             @endforeach
                         </select>
-                        
+
+                        <!-- Type Filter -->
+                        <select
+                            name="typeFilter"
+                            onchange="this.form.submit()"
+                            class="w-full sm:w-auto px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none transition-colors"
+                        >
+                            <option value="all" {{ $typeFilter === 'all' ? 'selected' : '' }}>All Types</option>
+                            <option value="academic" {{ $typeFilter === 'academic' ? 'selected' : '' }}>Academics</option>
+                            <option value="employer" {{ $typeFilter === 'employer' ? 'selected' : '' }}>Employer Contacts</option>
+                        </select>
+
                         <!-- Reset Filters -->
-                        @if($search || $yearFilter !== 'all' || $statusFilter !== 'all' || $urlFilter !== 'all' || $countryFilter !== 'all')
+                        @if($search || $yearFilter !== 'all' || $statusFilter !== 'all' || $urlFilter !== 'all' || $countryFilter !== 'all' || $typeFilter !== 'all')
                             <a href="{{ route('qs-surveys.show', $qsSurvey) }}?clear_filters=1" 
                                class="px-3 py-2 text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors flex items-center justify-center gap-1"
                                title="Clear all filters">
@@ -111,6 +122,7 @@
                     <thead class="bg-gray-50 dark:bg-gray-900">
                         <tr>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Participant</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Type</th>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Country</th>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
@@ -137,39 +149,79 @@
                     <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                         @foreach($participations as $participation)
                             @php
-                                $academic = $participation->participant;
-                                $countryLabel = $academic?->country ? config("academic_options.countries.{$academic->country}", $academic->country) : null;
-                                
-                                // Check if participant has participations in previous years
-                                $hasPreviousYears = $academic && $academicIdsWithPreviousYears->contains($academic->id);
+                                $participant = $participation->participant;
+                                $isAcademic = $participation->participant_type === \App\Models\Academic::class;
+                                $isEmployer = $participation->participant_type === \App\Models\EmployerContact::class;
+
+                                // Get country based on participant type
+                                if ($isAcademic) {
+                                    $countryCode = $participant?->university?->country;
+                                } else {
+                                    $countryCode = $participant?->country;
+                                }
+                                $countryLabel = $countryCode ? config("academic_options.countries.{$countryCode}", $countryCode) : null;
+
+                                // Check if participant has participations in previous years (academics only)
+                                $hasPreviousYears = $isAcademic && $participant && $academicIdsWithPreviousYears->contains($participant->id);
                             @endphp
                             <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
                                 <td class="px-4 py-3">
-                                    <a href="{{ $academic ? route('academics.show', $academic) : '#' }}" class="group">
-                                        <div class="font-medium text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 flex items-center gap-2">
-                                            <span>{{ $academic?->title ? config("academic_options.titles.{$academic->title}", $academic->title) . ' ' : '' }}{{ $academic?->full_name ?? 'Unknown' }}</span>
-                                            @if($hasPreviousYears)
-                                                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300" title="Participated in previous years">
-                                                    <svg class="w-3 h-3 mr-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                                    </svg>
-                                                    Previous
-                                                </span>
-                                            @endif
-                                        </div>
-                                        <div class="text-xs text-gray-500 dark:text-gray-400">
-                                            {{ $academic?->university?->name ?? '' }}
-                                        </div>
-                                        @if($academic?->primary_email)
-                                            <div class="text-xs text-gray-400 dark:text-gray-500 truncate max-w-[180px]" title="{{ $academic->primary_email }}">
-                                                {{ $academic->primary_email }}
+                                    @if($isAcademic)
+                                        <a href="{{ $participant ? route('academics.show', $participant) : '#' }}" class="group">
+                                            <div class="font-medium text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 flex items-center gap-2">
+                                                <span>{{ $participant?->title ? config("academic_options.titles.{$participant->title}", $participant->title) . ' ' : '' }}{{ $participant?->full_name ?? 'Unknown' }}</span>
+                                                @if($hasPreviousYears)
+                                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300" title="Participated in previous years">
+                                                        <svg class="w-3 h-3 mr-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                                        </svg>
+                                                        Previous
+                                                    </span>
+                                                @endif
                                             </div>
-                                        @endif
-                                    </a>
+                                            <div class="text-xs text-gray-500 dark:text-gray-400">
+                                                {{ $participant?->university?->name ?? '' }}
+                                            </div>
+                                            @if($participant?->primary_email)
+                                                <div class="text-xs text-gray-400 dark:text-gray-500 truncate max-w-[180px]" title="{{ $participant->primary_email }}">
+                                                    {{ $participant->primary_email }}
+                                                </div>
+                                            @endif
+                                        </a>
+                                    @elseif($isEmployer)
+                                        <a href="{{ $participant ? route('employer-contacts.show', $participant) : '#' }}" class="group">
+                                            <div class="font-medium text-gray-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 flex items-center gap-2">
+                                                <span>{{ $participant?->full_name ?? 'Unknown' }}</span>
+                                            </div>
+                                            <div class="text-xs text-gray-500 dark:text-gray-400">
+                                                {{ $participant?->employer?->name ?? '' }}
+                                            </div>
+                                            @if($participant?->email)
+                                                <div class="text-xs text-gray-400 dark:text-gray-500 truncate max-w-[180px]" title="{{ $participant->email }}">
+                                                    {{ $participant->email }}
+                                                </div>
+                                            @endif
+                                        </a>
+                                    @else
+                                        <span class="text-gray-500">Unknown participant</span>
+                                    @endif
                                 </td>
                                 <td class="px-4 py-3 whitespace-nowrap">
-                                    @if($academic?->university?->country)
-                                        <span class="text-sm text-gray-700 dark:text-gray-300">{{ $countryLabel ?? $academic->university->country }}</span>
+                                    @if($isAcademic)
+                                        <span class="px-2 py-1 text-xs font-medium rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300">
+                                            Academic
+                                        </span>
+                                    @elseif($isEmployer)
+                                        <span class="px-2 py-1 text-xs font-medium rounded-full bg-emerald-100 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300">
+                                            Employer
+                                        </span>
+                                    @else
+                                        <span class="text-xs text-gray-400">—</span>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-3 whitespace-nowrap">
+                                    @if($countryLabel)
+                                        <span class="text-sm text-gray-700 dark:text-gray-300">{{ $countryLabel }}</span>
                                     @else
                                         <span class="text-xs text-gray-400">—</span>
                                     @endif
@@ -292,15 +344,26 @@
                                     </div>
                                 </td>
                                 <td class="px-4 py-3 whitespace-nowrap">
-                                    @if($academic && $participation->status !== 'completed')
-                                        <button type="button" 
-                                                @click="openIpModal({{ $academic->id }}, '{{ addslashes($academic->given_name . ' ' . $academic->family_name) }}', '{{ $participation->ip_address ?? '' }}')"
-                                                class="bg-amber-400 hover:bg-amber-500 text-black px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shadow-sm hover:shadow-md inline-flex items-center border border-amber-500">
-                                            <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                                            </svg>
-                                            {{ $participation->status === 'in_progress' ? 'Continue' : 'Start' }}
-                                        </button>
+                                    @if($participant && $participation->status !== 'completed')
+                                        @if($isAcademic)
+                                            <button type="button"
+                                                    @click="openIpModal({{ $participant->id }}, '{{ addslashes($participant->given_name . ' ' . $participant->family_name) }}', '{{ $participation->ip_address ?? '' }}', 'academic')"
+                                                    class="bg-amber-400 hover:bg-amber-500 text-black px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shadow-sm hover:shadow-md inline-flex items-center border border-amber-500">
+                                                <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                                </svg>
+                                                {{ $participation->status === 'in_progress' ? 'Continue' : 'Start' }}
+                                            </button>
+                                        @elseif($isEmployer)
+                                            <button type="button"
+                                                    @click="openIpModal({{ $participant->id }}, '{{ addslashes($participant->given_name . ' ' . $participant->family_name) }}', '{{ $participation->ip_address ?? '' }}', 'employer')"
+                                                    class="bg-emerald-400 hover:bg-emerald-500 text-black px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shadow-sm hover:shadow-md inline-flex items-center border border-emerald-500">
+                                                <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                                </svg>
+                                                {{ $participation->status === 'in_progress' ? 'Continue' : 'Start' }}
+                                            </button>
+                                        @endif
                                     @elseif($participation->status === 'completed')
                                         <span class="text-green-600 dark:text-green-400 text-xs font-medium flex items-center">
                                             <svg class="w-3.5 h-3.5 mr-1" fill="currentColor" viewBox="0 0 20 20">
@@ -372,8 +435,8 @@
                                                 
                                                 <hr class="my-1 border-gray-200 dark:border-gray-700">
                                                 
-                                                <button type="button" 
-                                                        onclick="showDeleteParticipantModal('{{ route('qs-surveys.participants.remove', [$qsSurvey, $participation]) }}', '{{ $participation->participant->name ?? 'this participant' }}')"
+                                                <button type="button"
+                                                        onclick="showDeleteParticipantModal('{{ route('qs-surveys.participants.remove', [$qsSurvey, $participation]) }}', '{{ $participant?->full_name ?? 'this participant' }}')"
                                                         class="w-full text-left px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center">
                                                     <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
@@ -745,12 +808,12 @@
 
                 <!-- Modal Body -->
                 <div class="px-6 py-5 space-y-4">
-                    <!-- Academic Name Display -->
+                    <!-- Participant Name Display -->
                     <div class="bg-gray-50 dark:bg-gray-900/50 rounded-lg p-3 flex items-center">
                         <svg class="w-5 h-5 text-gray-400 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
                         </svg>
-                        <span class="text-sm font-medium text-gray-700 dark:text-gray-300" x-text="ipAcademicName"></span>
+                        <span class="text-sm font-medium text-gray-700 dark:text-gray-300" x-text="ipParticipantName"></span>
                     </div>
 
                     <!-- IP Address Input -->
@@ -939,8 +1002,9 @@ function surveyParticipants() {
         
         // IP Modal state (for starting survey)
         showIpModal: false,
-        ipAcademicId: null,
-        ipAcademicName: '',
+        ipParticipantId: null,
+        ipParticipantName: '',
+        ipParticipantType: 'academic',
         ipAddress: '',
         ipError: '',
         ipWarning: false,
@@ -1061,9 +1125,10 @@ function surveyParticipants() {
         },
         
         // IP Modal functions
-        openIpModal(academicId, academicName, existingIp) {
-            this.ipAcademicId = academicId;
-            this.ipAcademicName = academicName;
+        openIpModal(participantId, participantName, existingIp, participantType = 'academic') {
+            this.ipParticipantId = participantId;
+            this.ipParticipantName = participantName;
+            this.ipParticipantType = participantType;
             this.ipAddress = existingIp || '';
             this.ipError = '';
             this.ipWarning = false;
@@ -1072,11 +1137,12 @@ function surveyParticipants() {
             this.ipDetecting = false;
             this.showIpModal = true;
         },
-        
+
         closeIpModal() {
             this.showIpModal = false;
-            this.ipAcademicId = null;
-            this.ipAcademicName = '';
+            this.ipParticipantId = null;
+            this.ipParticipantName = '';
+            this.ipParticipantType = 'academic';
             this.ipAddress = '';
             this.ipError = '';
             this.ipWarning = false;
@@ -1144,11 +1210,16 @@ function surveyParticipants() {
             if (!this.validateIpFormat()) {
                 return;
             }
-            
+
             this.ipSubmitting = true;
-            
+
+            // Determine the correct endpoint based on participant type
+            const baseUrl = this.ipParticipantType === 'employer'
+                ? `{{ url('qs-surveys/employer') }}/${this.ipParticipantId}/start-with-ip`
+                : `{{ url('qs-surveys/academic') }}/${this.ipParticipantId}/start-with-ip`;
+
             try {
-                const response = await fetch(`{{ url('qs-surveys/academic') }}/${this.ipAcademicId}/start-with-ip`, {
+                const response = await fetch(baseUrl, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',

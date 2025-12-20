@@ -36,6 +36,7 @@ class Academic extends Model
         'location',
         'university_id',
         'years_in_academia',
+        'education_level_focus', // QS Survey Page 9 - determines Business Schools page visibility
         'regional_knowledge_main', // Main region (hierarchical)
         'regional_knowledge_sub',  // Sub-region (hierarchical)
         'broad_subject_categories', // Multiple categories (JSON)
@@ -59,6 +60,21 @@ class Academic extends Model
         'survey_participation_count',
         'influenced_decision',
         'social_engagement',
+        // QS Survey Page 10A - Individual Social Engagement Statements (Likert scale)
+        'social_climate_impact',
+        'social_disability_support',
+        'social_lgbt_equality',
+        'social_gender_equality',
+        'social_ethical_conduct',
+        'social_positive_impact',
+        // QS Survey Pages 11-13 - Contact Preferences
+        'contact_pref_insights',
+        'contact_pref_research',
+        'contact_pref_future_surveys',
+        // QS Survey Page 11 - Optional Section Preferences
+        'optional_section_online_learning',
+        'optional_section_student_flow',
+        'optional_section_student_experience',
         'notes',
     ];
 
@@ -79,6 +95,13 @@ class Academic extends Model
         'h_index' => 'integer',
         'last_contacted_date' => 'date',
         'survey_participation_count' => 'integer',
+        // QS Survey contact and optional section preferences
+        'contact_pref_insights' => 'boolean',
+        'contact_pref_research' => 'boolean',
+        'contact_pref_future_surveys' => 'boolean',
+        'optional_section_online_learning' => 'boolean',
+        'optional_section_student_flow' => 'boolean',
+        'optional_section_student_experience' => 'boolean',
     ];
 
     /**

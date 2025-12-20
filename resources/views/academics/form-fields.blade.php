@@ -364,6 +364,23 @@
             <input type="number" name="years_in_academia" value="{{ old('years_in_academia', $academic->years_in_academia ?? '') }}" min="0" max="70" 
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
         </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Education Level Focus
+                <x-field-tooltip field="education_level_focus" />
+            </label>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">In your role, what level of education are you primarily focused on?</p>
+            <select name="education_level_focus" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                <option value="">Select Education Level</option>
+                @foreach(academic_options('education_level_focus') as $key => $label)
+                    <option value="{{ $key }}" {{ old('education_level_focus', $academic->education_level_focus ?? '') == $key ? 'selected' : '' }}>{{ $label }}</option>
+                @endforeach
+            </select>
+            @error('education_level_focus')
+                <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
+            @enderror
+        </div>
     </div>
 </div>
 
@@ -786,7 +803,69 @@
     </div>
 </div>
 
-<!-- Section 8: Additional Information -->
+<!-- Section 8: Social Engagement (QS Survey Page 10A) -->
+<div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-6 mb-6">
+    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Social Engagement</h2>
+    <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Please indicate to what extent you agree with the following statements about your university. These contribute to QS Sustainability Rankings.</p>
+    
+    <div class="space-y-6">
+        @foreach(academic_options('social_engagement_statements') as $field => $statement)
+            <div class="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">{{ $statement }}</label>
+                <div class="flex flex-wrap gap-3">
+                    @foreach(academic_options('social_engagement_likert') as $key => $label)
+                        <label class="inline-flex items-center px-3 py-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-600 cursor-pointer transition-colors">
+                            <input type="radio" name="{{ $field }}" value="{{ $key }}" {{ old($field, $academic->$field ?? '') == $key ? 'checked' : '' }} class="border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700">
+                            <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">{{ $label }}</span>
+                        </label>
+                    @endforeach
+                </div>
+            </div>
+        @endforeach
+    </div>
+</div>
+
+<!-- Section 9: Survey Preferences -->
+<div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-6 mb-6">
+    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Survey Preferences</h2>
+    <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Configure contact preferences and optional survey section participation.</p>
+    
+    <!-- Contact Preferences -->
+    <div class="mb-6">
+        <h3 class="text-lg font-medium text-gray-800 dark:text-gray-200 mb-3">Contact Preferences</h3>
+        <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Would you like to be contacted by QS?</p>
+        <div class="space-y-3">
+            <label class="flex items-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors">
+                <input type="checkbox" name="contact_pref_insights" value="1" {{ old('contact_pref_insights', $academic->contact_pref_insights ?? false) ? 'checked' : '' }} class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700">
+                <span class="ml-3 text-sm text-gray-700 dark:text-gray-300">Yes, I would like to receive further insights from QS</span>
+            </label>
+            <label class="flex items-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors">
+                <input type="checkbox" name="contact_pref_research" value="1" {{ old('contact_pref_research', $academic->contact_pref_research ?? false) ? 'checked' : '' }} class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700">
+                <span class="ml-3 text-sm text-gray-700 dark:text-gray-300">Yes, I would like to be contacted for further research</span>
+            </label>
+            <label class="flex items-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors">
+                <input type="checkbox" name="contact_pref_future_surveys" value="1" {{ old('contact_pref_future_surveys', $academic->contact_pref_future_surveys ?? false) ? 'checked' : '' }} class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700">
+                <span class="ml-3 text-sm text-gray-700 dark:text-gray-300">Yes, I would like to participate in future editions of the academic survey</span>
+            </label>
+        </div>
+    </div>
+
+    <!-- Optional Section Preferences -->
+    <div>
+        <h3 class="text-lg font-medium text-gray-800 dark:text-gray-200 mb-3">Optional Survey Sections</h3>
+        <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Select which optional sections to complete during surveys.</p>
+        <div class="space-y-3">
+            @foreach(academic_options('optional_sections') as $field => $label)
+                <label class="flex items-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors">
+                    <input type="checkbox" name="{{ $field }}" value="1" {{ old($field, $academic->$field ?? false) ? 'checked' : '' }} class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700">
+                    <span class="ml-3 text-sm text-gray-700 dark:text-gray-300">{{ $label }}</span>
+                </label>
+            @endforeach
+        </div>
+    </div>
+</div>
+
+<!-- Section 10: Additional Information -->
 <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-6 mb-6">
     <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Additional Information</h2>
     <div class="space-y-4">
@@ -794,21 +873,6 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Influenced Decision</label>
             <textarea name="influenced_decision" rows="3" 
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">{{ old('influenced_decision', $academic->influenced_decision ?? '') }}</textarea>
-        </div>
-
-        <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Social Engagement
-                <x-field-tooltip field="social_engagement" />
-            </label>
-            <div class="flex flex-wrap gap-4">
-                @foreach(academic_options('social_engagement') as $key => $label)
-                    <label class="inline-flex items-center">
-                        <input type="radio" name="social_engagement" value="{{ $key }}" {{ old('social_engagement', $academic->social_engagement ?? '') == $key ? 'checked' : '' }} class="border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700">
-                        <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">{{ $label }}</span>
-                    </label>
-                @endforeach
-            </div>
         </div>
 
         <div>

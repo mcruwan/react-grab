@@ -105,7 +105,7 @@
                             <thead class="bg-gray-50 dark:bg-gray-900">
                                 <tr>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                                        Academic
+                                        Participant
                                     </th>
                                     <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                                         Country
@@ -124,31 +124,46 @@
                             <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                                 @foreach($responses as $response)
                                     @php
-                                        $academic = $response->participant;
+                                        $participant = $response->participant;
+                                        $isAcademic = $response->participant_type === \App\Models\Academic::class;
+                                        $isEmployerContact = $response->participant_type === \App\Models\EmployerContact::class;
                                     @endphp
                                     <tr class="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
                                         <td class="px-6 py-4">
                                             <div class="flex items-start">
                                                 <div class="min-w-0">
-                                                    <a href="{{ route('academics.show', $academic) }}" class="text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline block truncate">
-                                                        {{ $academic->full_name }}
-                                                    </a>
-                                                    <div class="text-sm text-gray-900 dark:text-white truncate">
-                                                        {{ $academic->university?->name ?? 'N/A' }}
-                                                    </div>
+                                                    @if($isAcademic)
+                                                        <a href="{{ route('academics.show', $participant) }}" class="text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline block truncate">
+                                                            {{ $participant->full_name }}
+                                                        </a>
+                                                        <div class="text-sm text-gray-900 dark:text-white truncate">
+                                                            {{ $participant->university?->name ?? 'N/A' }}
+                                                        </div>
+                                                    @else
+                                                        <a href="{{ route('employer-contacts.show', $participant) }}" class="text-sm font-medium text-purple-600 dark:text-purple-400 hover:underline block truncate">
+                                                            {{ $participant->full_name }}
+                                                        </a>
+                                                        <div class="text-sm text-gray-900 dark:text-white truncate">
+                                                            {{ $participant->employer?->name ?? 'N/A' }}
+                                                        </div>
+                                                    @endif
                                                     <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                                                        {{ $academic->primary_email }}
+                                                        {{ $participant->primary_email }}
                                                     </div>
                                                 </div>
                                             </div>
                                         </td>
                                         <td class="px-6 py-4 whitespace-nowrap">
                                             <div class="text-sm text-gray-900 dark:text-white">
-                                                {{ $academic->country ? (academic_options('countries')[$academic->country] ?? $academic->country) : 'N/A' }}
+                                                @if($isAcademic)
+                                                    {{ $participant->country ? (academic_options('countries')[$participant->country] ?? $participant->country) : 'N/A' }}
+                                                @else
+                                                    {{ $participant->country ? (academic_options('countries')[$participant->country] ?? $participant->country) : 'N/A' }}
+                                                @endif
                                             </div>
-                                            @if($academic->expertise_region)
+                                            @if($isAcademic && $participant->expertise_region)
                                                 <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                                                    {{ academic_options('expertise_regions')[$academic->expertise_region] ?? $academic->expertise_region }}
+                                                    {{ academic_options('expertise_regions')[$participant->expertise_region] ?? $participant->expertise_region }}
                                                 </div>
                                             @endif
                                         </td>

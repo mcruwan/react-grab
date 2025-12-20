@@ -117,6 +117,10 @@
                         <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->years_in_academia ?? 'N/A' }}</dd>
                     </div>
                     <div>
+                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Education Level Focus</dt>
+                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->education_level_focus ? (academic_options('education_level_focus')[$academic->education_level_focus] ?? $academic->education_level_focus) : 'N/A' }}</dd>
+                    </div>
+                    <div>
                         <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Location</dt>
                         <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->location ?? 'N/A' }}</dd>
                     </div>
@@ -355,17 +359,103 @@
                 </dl>
             </div>
 
+            <!-- Social Engagement Statements -->
+            @php
+                $socialStatements = academic_options('social_engagement_statements');
+                $socialLikert = academic_options('social_engagement_likert');
+                $hasSocialData = false;
+                foreach (array_keys($socialStatements) as $field) {
+                    if ($academic->$field) {
+                        $hasSocialData = true;
+                        break;
+                    }
+                }
+            @endphp
+            @if($hasSocialData)
+            <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-6">
+                <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Social Engagement</h2>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mb-4">QS Sustainability Rankings responses</p>
+                <dl class="space-y-3">
+                    @foreach($socialStatements as $field => $statement)
+                        @if($academic->$field)
+                            <div class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
+                                <dt class="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">{{ $statement }}</dt>
+                                <dd class="text-sm text-gray-900 dark:text-white">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium 
+                                        @if($academic->$field === 'strongly_agree') bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300
+                                        @elseif($academic->$field === 'agree') bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-300
+                                        @elseif($academic->$field === 'neutral') bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300
+                                        @elseif($academic->$field === 'disagree') bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300
+                                        @else bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300
+                                        @endif">
+                                        {{ $socialLikert[$academic->$field] ?? $academic->$field }}
+                                    </span>
+                                </dd>
+                            </div>
+                        @endif
+                    @endforeach
+                </dl>
+            </div>
+            @endif
+
+            <!-- Survey Preferences -->
+            @php
+                $hasContactPrefs = $academic->contact_pref_insights || $academic->contact_pref_research || $academic->contact_pref_future_surveys;
+                $hasOptionalSections = $academic->optional_section_online_learning || $academic->optional_section_student_flow || $academic->optional_section_student_experience;
+            @endphp
+            @if($hasContactPrefs || $hasOptionalSections)
+            <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-6">
+                <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Survey Preferences</h2>
+                
+                @if($hasContactPrefs)
+                <div class="mb-4">
+                    <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Contact Preferences</h3>
+                    <div class="space-y-2">
+                        @if($academic->contact_pref_insights)
+                            <div class="flex items-center text-sm text-gray-600 dark:text-gray-400">
+                                <svg class="w-4 h-4 text-green-500 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                                Receive further insights from QS
+                            </div>
+                        @endif
+                        @if($academic->contact_pref_research)
+                            <div class="flex items-center text-sm text-gray-600 dark:text-gray-400">
+                                <svg class="w-4 h-4 text-green-500 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                                Be contacted for further research
+                            </div>
+                        @endif
+                        @if($academic->contact_pref_future_surveys)
+                            <div class="flex items-center text-sm text-gray-600 dark:text-gray-400">
+                                <svg class="w-4 h-4 text-green-500 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                                Participate in future survey editions
+                            </div>
+                        @endif
+                    </div>
+                </div>
+                @endif
+
+                @if($hasOptionalSections)
+                <div>
+                    <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Optional Survey Sections</h3>
+                    <div class="space-y-2">
+                        @foreach(academic_options('optional_sections') as $field => $label)
+                            @if($academic->$field)
+                                <div class="flex items-center text-sm text-gray-600 dark:text-gray-400">
+                                    <svg class="w-4 h-4 text-blue-500 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+                                    {{ $label }}
+                                </div>
+                            @endif
+                        @endforeach
+                    </div>
+                </div>
+                @endif
+            </div>
+            @endif
+
             <!-- Additional Information -->
-            @if($academic->influenced_decision || $academic->social_engagement || $academic->notes)
+            @if($academic->influenced_decision || $academic->notes)
             <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-6">
                 <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Additional Information</h2>
                 <dl class="space-y-3">
-                    @if($academic->social_engagement)
-                        <div>
-                            <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Social Engagement</dt>
-                            <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ academic_options('social_engagement')[$academic->social_engagement] ?? $academic->social_engagement }}</dd>
-                        </div>
-                    @endif
                     @if($academic->influenced_decision)
                         <div>
                             <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Influenced Decision</dt>

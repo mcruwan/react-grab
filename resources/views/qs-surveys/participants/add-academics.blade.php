@@ -16,7 +16,7 @@
         </p>
     </div>
 
-    <form action="{{ route('qs-surveys.participants.store', $qsSurvey) }}" method="POST" x-data="participantSelector()">
+    <form action="{{ route('qs-surveys.participants.store-academics', $qsSurvey) }}" method="POST" x-data="participantSelector()">
         @csrf
 
         <!-- Filters Section -->

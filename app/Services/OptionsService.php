@@ -20,6 +20,18 @@ use App\Models\ResearchOutputLevel;
 use App\Models\EmailStatus;
 use App\Models\Language;
 use App\Models\SubjectSubSpecialization;
+// Employer Options
+use App\Models\OrganizationSize;
+use App\Models\Industry;
+use App\Models\HiringDecisionLevel;
+use App\Models\RecruitmentRegion;
+use App\Models\GraduateBusinessProgram;
+use App\Models\HiringFunction;
+use App\Models\EducationLevel;
+use App\Models\MastersGraduationTiming;
+use App\Models\OccupationalCategory;
+use App\Models\EmployerContactStatus;
+use App\Models\EmployerConsentStatus;
 use Illuminate\Support\Facades\Cache;
 
 class OptionsService
@@ -33,6 +45,7 @@ class OptionsService
     {
         return Cache::remember('all_options', $this->cacheTTL, function () {
             return [
+                // Academic options
                 'titles' => $this->getTitles(),
                 'genders' => $this->getGenders(),
                 'academic_ranks' => $this->getAcademicRanks(),
@@ -56,6 +69,23 @@ class OptionsService
                 'languages' => $this->getLanguages(),
                 'us_states' => $this->getUsStates(),
                 'chinese_provinces' => $this->getChineseProvinces(),
+                // QS Survey fields (from config - static data)
+                'education_level_focus' => $this->getEducationLevelFocus(),
+                'social_engagement_likert' => $this->getSocialEngagementLikert(),
+                'social_engagement_statements' => $this->getSocialEngagementStatements(),
+                'optional_sections' => $this->getOptionalSections(),
+                // Employer options
+                'organization_sizes' => $this->getOrganizationSizes(),
+                'industries' => $this->getIndustries(),
+                'hiring_decision_levels' => $this->getHiringDecisionLevels(),
+                'recruitment_regions' => $this->getRecruitmentRegions(),
+                'graduate_business_programs' => $this->getGraduateBusinessPrograms(),
+                'hiring_functions' => $this->getHiringFunctions(),
+                'education_levels' => $this->getEducationLevels(),
+                'masters_graduation_timings' => $this->getMastersGraduationTimings(),
+                'occupational_categories' => $this->getOccupationalCategories(),
+                'employer_contact_statuses' => $this->getEmployerContactStatuses(),
+                'employer_consent_statuses' => $this->getEmployerConsentStatuses(),
             ];
         });
     }
@@ -169,6 +199,65 @@ class OptionsService
         });
     }
 
+    // =========================================================================
+    // EMPLOYER OPTIONS
+    // =========================================================================
+
+    public function getOrganizationSizes(): array
+    {
+        return Cache::remember('options.organization_sizes', $this->cacheTTL, fn() => OrganizationSize::getOptions());
+    }
+
+    public function getIndustries(): array
+    {
+        return Cache::remember('options.industries', $this->cacheTTL, fn() => Industry::getOptions());
+    }
+
+    public function getHiringDecisionLevels(): array
+    {
+        return Cache::remember('options.hiring_decision_levels', $this->cacheTTL, fn() => HiringDecisionLevel::getOptions());
+    }
+
+    public function getRecruitmentRegions(): array
+    {
+        return Cache::remember('options.recruitment_regions', $this->cacheTTL, fn() => RecruitmentRegion::getOptions());
+    }
+
+    public function getGraduateBusinessPrograms(): array
+    {
+        return Cache::remember('options.graduate_business_programs', $this->cacheTTL, fn() => GraduateBusinessProgram::getOptions());
+    }
+
+    public function getHiringFunctions(): array
+    {
+        return Cache::remember('options.hiring_functions', $this->cacheTTL, fn() => HiringFunction::getOptions());
+    }
+
+    public function getEducationLevels(): array
+    {
+        return Cache::remember('options.education_levels', $this->cacheTTL, fn() => EducationLevel::getOptions());
+    }
+
+    public function getMastersGraduationTimings(): array
+    {
+        return Cache::remember('options.masters_graduation_timings', $this->cacheTTL, fn() => MastersGraduationTiming::getOptions());
+    }
+
+    public function getOccupationalCategories(): array
+    {
+        return Cache::remember('options.occupational_categories', $this->cacheTTL, fn() => OccupationalCategory::getOptions());
+    }
+
+    public function getEmployerContactStatuses(): array
+    {
+        return Cache::remember('options.employer_contact_statuses', $this->cacheTTL, fn() => EmployerContactStatus::getOptions());
+    }
+
+    public function getEmployerConsentStatuses(): array
+    {
+        return Cache::remember('options.employer_consent_statuses', $this->cacheTTL, fn() => EmployerConsentStatus::getOptions());
+    }
+
     /**
      * Get US states (from config - static data).
      */
@@ -190,11 +279,52 @@ class OptionsService
     }
 
     /**
+     * Get education level focus options (from config - QS Survey Page 9).
+     */
+    public function getEducationLevelFocus(): array
+    {
+        return Cache::remember('options.education_level_focus', $this->cacheTTL, function() {
+            return config('academic_options.education_level_focus', []);
+        });
+    }
+
+    /**
+     * Get social engagement Likert scale options (from config - QS Survey Page 10A).
+     */
+    public function getSocialEngagementLikert(): array
+    {
+        return Cache::remember('options.social_engagement_likert', $this->cacheTTL, function() {
+            return config('academic_options.social_engagement_likert', []);
+        });
+    }
+
+    /**
+     * Get social engagement statement labels (from config - QS Survey Page 10A).
+     */
+    public function getSocialEngagementStatements(): array
+    {
+        return Cache::remember('options.social_engagement_statements', $this->cacheTTL, function() {
+            return config('academic_options.social_engagement_statements', []);
+        });
+    }
+
+    /**
+     * Get optional survey section labels (from config - QS Survey Page 11).
+     */
+    public function getOptionalSections(): array
+    {
+        return Cache::remember('options.optional_sections', $this->cacheTTL, function() {
+            return config('academic_options.optional_sections', []);
+        });
+    }
+
+    /**
      * Clear all option caches.
      */
     public static function clearCache(): void
     {
         Cache::forget('all_options');
+        // Academic options
         Cache::forget('options.titles');
         Cache::forget('options.genders');
         Cache::forget('options.academic_ranks');
@@ -217,6 +347,23 @@ class OptionsService
         Cache::forget('options.languages');
         Cache::forget('options.us_states');
         Cache::forget('options.chinese_provinces');
+        // QS Survey options
+        Cache::forget('options.education_level_focus');
+        Cache::forget('options.social_engagement_likert');
+        Cache::forget('options.social_engagement_statements');
+        Cache::forget('options.optional_sections');
+        // Employer options
+        Cache::forget('options.organization_sizes');
+        Cache::forget('options.industries');
+        Cache::forget('options.hiring_decision_levels');
+        Cache::forget('options.recruitment_regions');
+        Cache::forget('options.graduate_business_programs');
+        Cache::forget('options.hiring_functions');
+        Cache::forget('options.education_levels');
+        Cache::forget('options.masters_graduation_timings');
+        Cache::forget('options.occupational_categories');
+        Cache::forget('options.employer_contact_statuses');
+        Cache::forget('options.employer_consent_statuses');
     }
 }
 

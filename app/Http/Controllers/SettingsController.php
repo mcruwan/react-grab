@@ -18,6 +18,7 @@ class SettingsController extends Controller
      * Model mapping for option types
      */
     private $optionModels = [
+        // Academic Options
         'titles' => \App\Models\Title::class,
         'genders' => \App\Models\Gender::class,
         'academic-ranks' => \App\Models\AcademicRank::class,
@@ -36,12 +37,25 @@ class SettingsController extends Controller
         'research-output-levels' => \App\Models\ResearchOutputLevel::class,
         'email-statuses' => \App\Models\EmailStatus::class,
         'languages' => \App\Models\Language::class,
+        // Employer Options
+        'organization-sizes' => \App\Models\OrganizationSize::class,
+        'industries' => \App\Models\Industry::class,
+        'hiring-decision-levels' => \App\Models\HiringDecisionLevel::class,
+        'recruitment-regions' => \App\Models\RecruitmentRegion::class,
+        'graduate-business-programs' => \App\Models\GraduateBusinessProgram::class,
+        'hiring-functions' => \App\Models\HiringFunction::class,
+        'education-levels' => \App\Models\EducationLevel::class,
+        'masters-graduation-timing' => \App\Models\MastersGraduationTiming::class,
+        'occupational-categories' => \App\Models\OccupationalCategory::class,
+        'employer-contact-statuses' => \App\Models\EmployerContactStatus::class,
+        'employer-consent-statuses' => \App\Models\EmployerConsentStatus::class,
     ];
 
     /**
      * Display labels for option types
      */
     private $optionLabels = [
+        // Academic Options
         'titles' => 'Titles',
         'genders' => 'Genders',
         'academic-ranks' => 'Academic Ranks',
@@ -60,6 +74,18 @@ class SettingsController extends Controller
         'research-output-levels' => 'Research Output Levels',
         'email-statuses' => 'Email Statuses',
         'languages' => 'Languages',
+        // Employer Options
+        'organization-sizes' => 'Organization Sizes',
+        'industries' => 'Industries',
+        'hiring-decision-levels' => 'Hiring Decision Levels',
+        'recruitment-regions' => 'Recruitment Regions',
+        'graduate-business-programs' => 'Graduate Business Programs',
+        'hiring-functions' => 'Hiring Functions',
+        'education-levels' => 'Education Levels',
+        'masters-graduation-timing' => 'Masters Graduation Timing',
+        'occupational-categories' => 'Occupational Categories',
+        'employer-contact-statuses' => 'Employer Contact Statuses',
+        'employer-consent-statuses' => 'Employer Consent Statuses',
     ];
 
     /**
@@ -78,7 +104,12 @@ class SettingsController extends Controller
         // Get counts for each option type
         $optionCounts = [];
         foreach ($this->optionModels as $type => $modelClass) {
-            $optionCounts[$type] = $modelClass::count();
+            try {
+                $optionCounts[$type] = $modelClass::count();
+            } catch (\Exception $e) {
+                // Table may not exist yet if migrations haven't run
+                $optionCounts[$type] = 0;
+            }
         }
         
         // Get count for ranking providers (different model)

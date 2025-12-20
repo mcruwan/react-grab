@@ -30,10 +30,24 @@
                 </div>
 
                 <!-- Statistics Cards -->
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 mb-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                     <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-4">
                         <dt class="text-xs text-gray-500 dark:text-gray-400 mb-1">Total Participants</dt>
                         <dd class="text-2xl font-bold text-gray-900 dark:text-white">{{ $qsSurvey->participations->count() }}</dd>
+                        @if($academicCount > 0 || $employerCount > 0)
+                            <div class="mt-1 flex flex-wrap gap-x-2 gap-y-0.5">
+                                @if($academicCount > 0)
+                                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">
+                                        {{ $academicCount }} Academics
+                                    </span>
+                                @endif
+                                @if($employerCount > 0)
+                                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300">
+                                        {{ $employerCount }} Employers
+                                    </span>
+                                @endif
+                            </div>
+                        @endif
                     </div>
                     <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-4">
                         <dt class="text-xs text-gray-500 dark:text-gray-400 mb-1">Unique Universities</dt>
@@ -48,6 +62,12 @@
                             </div>
                         @endif
                     </div>
+                    @if($uniqueEmployersCount > 0)
+                        <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-4">
+                            <dt class="text-xs text-gray-500 dark:text-gray-400 mb-1">Unique Employers</dt>
+                            <dd class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{{ $uniqueEmployersCount }}</dd>
+                        </div>
+                    @endif
                     <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-4">
                         <dt class="text-xs text-gray-500 dark:text-gray-400 mb-1">Completed</dt>
                         <dd class="text-2xl font-bold text-green-600 dark:text-green-400">{{ $qsSurvey->participations->where('status', 'completed')->count() }}</dd>

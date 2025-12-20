@@ -1,4 +1,51 @@
-OK so in here I'm documenting Employer. Reputation survey. So I'm documenting page by page so we can see and also I'm pasting mug down file for every page.
+# QS Global Employer Survey - Complete Documentation
+
+## Document Metadata
+
+**Survey Type:** Employer Reputation Survey  
+**Total Pages:** 26  
+**Survey Purpose:** Contributes to QS World University Rankings® (15% weight)  
+**Conditional Logic:** Yes - Multiple branching paths based on selections  
+**Platform:** Qualtrics  
+**Survey Flow:** Linear (Pages 1-6, 8-19, 25-26) with conditional branches (Pages 7, 20-24)
+
+### Conditional Logic Points
+- **Page 6 → Page 7:** 5 different paths based on hiring decision level selection
+- **Page 19 → Page 20:** Conditional (only if "Yes" selected for international study experience)
+- **Page 20 → Pages 21-24:** Conditional (only if occupational categories selected)
+
+---
+
+## Table of Contents
+
+1. [Page 1: Welcome & Demographics](#page-1-of-26-welcome--demographics)
+2. [Page 2: Role, Location, Gender & Education](#page-2-of-26-role-location-gender--education)
+3. [Page 3: Masters Degree Graduation Timing](#page-3-of-26-masters-degree-graduation-timing)
+4. [Page 4: Main Industry Selection](#page-4-of-26-main-industry-selection)
+5. [Page 5: Organisation Size](#page-5-of-26-organisation-size)
+6. [Page 6: Hiring Decision Levels](#page-6-of-26-hiring-decision-levels)
+7. [Page 7: Conditional Hiring Paths](#page-7-of-26-conditional-hiring-paths) ⚠️ *Conditional - 5 different paths*
+8. [Page 8: Graduate Business Program Selection](#page-8-of-26-graduate-business-program-selection)
+9. [Page 9: Graduate Business Program Selection Details](#page-9-of-26-graduate-business-program-selection-details)
+10. [Page 10: Regional Experience (MBA Track)](#page-10-of-26-regional-experience-mba-track)
+11. [Page 11: Discipline Selection](#page-11-of-26-discipline-selection)
+12. [Page 12: Hiring Functions](#page-12-of-26-hiring-functions)
+13. [Page 13: Top Business Schools - Part 1](#page-13-of-26-top-business-schools---part-1)
+14. [Page 14: Top Business Schools - Part 2](#page-14-of-26-top-business-schools---part-2)
+15. [Page 15: Skills Importance Rating](#page-15-of-26-skills-importance-rating)
+16. [Page 16: Singapore University Satisfaction Rating](#page-16-of-26-singapore-university-satisfaction-rating)
+17. [Page 17: Primary Recruitment University Selection](#page-17-of-26-primary-recruitment-university-selection)
+18. [Page 18: Primary University Satisfaction Rating](#page-18-of-26-primary-university-satisfaction-rating)
+19. [Page 19: International Study Experience Value](#page-19-of-26-international-study-experience-value)
+20. [Page 20: Occupational Categories (Conditional)](#page-20-of-26-occupational-categories-conditional) ⚠️ *Conditional - Only if Page 19 = Yes*
+21. [Page 21: Occupation-Specific Skills Selection](#page-21-of-26-occupation-specific-skills-selection) ⚠️ *Conditional - Only if Page 20 completed*
+22. [Page 22: Singapore University Satisfaction (Occupation Skills)](#page-22-of-26-singapore-university-satisfaction-occupation-skills) ⚠️ *Conditional - Only if Page 20 completed*
+23. [Page 23: Singapore University Satisfaction (Additional)](#page-23-of-26-singapore-university-satisfaction-additional) ⚠️ *Conditional - Only if Page 20 completed*
+24. [Page 24: Primary University Satisfaction (Occupation Skills)](#page-24-of-26-primary-university-satisfaction-occupation-skills) ⚠️ *Conditional - Only if Page 20 completed*
+25. [Page 25: Further Information & Contact Preferences](#page-25-of-26-further-information--contact-preferences)
+26. [Page 26: Survey Completion](#page-26-of-26-survey-completion)
+
+---
 
 ## Page 1 of 26: Welcome & Demographics
 
@@ -104,19 +151,17 @@ Options: Anhui (安徽), Beijing (北京), Chongqing (重庆), Fujian (福建), 
 
 ## Page 3 of 26: Masters Degree Graduation Timing
 
-How long ago did you finish your last **Masters degree** course?
+### Education Timeline
 
--    Less than 1 year
-    
--    Between 1 and 5 years
-    
--    Between 6 and 10 years
-    
--    Between 11 and 15 years
-    
--    Between 16 and 20 years
-    
--    More than 20 years
+**How long ago did you finish your last Masters degree course?** [Radio Button]
+
+- Less than 1 year
+- Between 1 and 5 years
+- Between 6 and 10 years
+- Between 11 and 15 years
+- Between 16 and 20 years
+- More than 20 years
+
 ---
 
 ## Page 4 of 26: Main Industry Selection
@@ -284,6 +329,34 @@ How long ago did you finish your last **Masters degree** course?
 
 ---
 
+## Page 8 of 26: Graduate Business Program Selection
+
+### Note
+
+*This page appears after selecting "Masters graduates (graduate business school, including MBA)" on Page 6. This shows the detailed flow for that selection path.*
+
+### Graduate Business Programs
+
+**Please identify the types of graduate business programs you have or would consider recruiting talent from:** [Checkbox]  
+*Please tick all that apply*
+
+- MBA
+- Executive MBA
+- Online MBA
+- Masters of Accountancy
+- Masters in Business Analytics
+- Masters in Finance
+- Masters in Healthcare
+- Masters in Human Resources Management
+- Masters in Innovation / Entrepreneurship
+- Masters in Management / International Management
+- Masters in Marketing
+- Masters in Supply Chain Management
+- Masters in Sustainability
+- Other
+
+---
+
 ## Page 9 of 26: Graduate Business Program Selection Details
 
 ### Note on Test Path
@@ -338,135 +411,81 @@ How long ago did you finish your last **Masters degree** course?
 
 ## Page 11 of 26: Discipline Selection
 
-Accounting & Finance
-
-Law
-
-Agriculture & Forestry
-
-Library & Information Management
-
-Anatomy & Physiology
-
-Linguistics
-
-Anthropology
-
-Marine Sciences
-
-Archaeology
-
-Marketing
-
-Architecture & Built Environment
-
-Materials Science
-
-Art & Design
-
-Mathematics
-
-Astronomy
-
-Medicine
-
-Biological Sciences
-
-Modern Languages
-
-Business & Management Studies
-
-Music
-
-Chemistry
-
-Nursing
-
-Classics & Ancient History
-
-Performing Arts
-
-Communication & Media Studies
-
-Pharmacology
-
-Computer Science & Info Systems
-
-Pharmacy
-
-Dentistry
-
-Philosophy
-
-Development Studies
-
-Physics
-
-Earth Sciences
-
-Politics & International Studies
-
-Economics & Econometrics
-
-Psychology
-
-Education
-
-Social Policy & Administration
-
-Engineering
-
-Social Work
-
-English Language & Literature
-
-Sociology
-
-Environmental Sciences
-
-Sports-related Subjects
-
-European studies
-
-Statistics & Operational Research
-
-Fashion
-
-Theology
-
-Geography
-
-Tourism
-
-History
-
-Veterinary Science
-
-History of: Art; Architecture; Design
-
-Any Discipline
-
-Hospitality & Leisure Management
-
-Other 
-
-From which of the following  Engineering specializations does your company prefer to recruit?
-
-Aeronautical & Aerospace
-
-Manufacturing
-
-Chemical
-
-Mechanical
-
-Civil & Structural
-
-Mineral & Mining
-
-Electrical & Electronic
-
-Any
+### Primary Disciplines
+
+**From which of the following disciplines does your company prefer to recruit?** [Checkbox]
+
+- Accounting & Finance
+- Agriculture & Forestry
+- Anatomy & Physiology
+- Anthropology
+- Archaeology
+- Architecture & Built Environment
+- Art & Design
+- Astronomy
+- Biological Sciences
+- Business & Management Studies
+- Chemistry
+- Classics & Ancient History
+- Communication & Media Studies
+- Computer Science & Info Systems
+- Dentistry
+- Development Studies
+- Earth Sciences
+- Economics & Econometrics
+- Education
+- Engineering
+- English Language & Literature
+- Environmental Sciences
+- European studies
+- Fashion
+- Geography
+- History
+- History of: Art; Architecture; Design
+- Hospitality & Leisure Management
+- Law
+- Library & Information Management
+- Linguistics
+- Marine Sciences
+- Marketing
+- Materials Science
+- Mathematics
+- Medicine
+- Modern Languages
+- Music
+- Nursing
+- Performing Arts
+- Pharmacy
+- Pharmacology
+- Philosophy
+- Physics
+- Politics & International Studies
+- Psychology
+- Social Policy & Administration
+- Social Work
+- Sociology
+- Sports-related Subjects
+- Statistics & Operational Research
+- Theology
+- Tourism
+- Veterinary Science
+- Any Discipline
+- Other
+
+---
+
+### Engineering Specializations
+
+**From which of the following Engineering specializations does your company prefer to recruit?** [Checkbox]
+
+- Aeronautical & Aerospace
+- Chemical
+- Civil & Structural
+- Electrical & Electronic
+- Manufacturing
+- Mechanical
+- Mineral & Mining
+- Any
 
 ---
 
@@ -600,7 +619,7 @@ Any
 
 **Top Business Schools - Part 2: Regional**
 
-From your knowledge, please select up to three business schools which you believe create the most value for business and society in each region listed below.
+**From your knowledge, please select up to three business schools which you believe create the most value for business and society in each region listed below.** [Checkbox/Dropdown]
 
 *Note: This section has a pre-generated list of universities to select from in each region (not custom entries).*
 
@@ -626,505 +645,259 @@ From your knowledge, please select up to three business schools which you believ
 
 ## Page 15 of 26: Skills Importance Rating
 
-## Skills & Forecast
+### Skills Assessment
 
-  
+**Please rate the importance of each of the skills when hiring new graduates:** [Rating Scale]
 
-Please rate the importance of each of the skills when hiring new graduates:
+*For each skill, select one of three options: Not important, Important, or Very important.*
 
-## Skills & Forecast
+**Skills to Rate:**
 
-  
+- Active learning
+- Ability to work in a team
+- Analytical / quantitative skills
+- Business Management
+- Communication
+- Creativity
+- Critical thinking
+- Depth of knowledge in subject
+- Emotional Intelligence
+- Entrepreneurship
+- Ethics & Social Responsibility
+- Interpersonal skills
+- Language skills
+- Leadership
+- Negotiating skills & Sales
+- Organizational skills
+- Problem-solving
+- Resilience & Flexibility
+- Sustainability mindset
 
-Please rate the importance of each of the skills when hiring new graduates:
 
- 
+---
 
-Not important
+---
 
-Important
+## Page 16 of 26: Singapore University Satisfaction Rating
 
-Very important
+### Satisfaction Assessment
 
-Critical thinking 
+**For graduates of universities in Singapore that you nominated in the previous section, please rate your satisfaction level with each of the skills below:** [Rating Scale]
 
- Not important
+*For each skill, select one of three options: Not satisfied, Satisfied, or Very satisfied.*
 
- Important
+**Skills to Rate:**
 
- Very important
+- Interpersonal skills
+- Problem-solving
+- Resilience & Flexibility
 
-Sustainability mindset 
 
- Not important
+---
 
- Important
+---
 
- Very important
+## Page 17 of 26: Primary Recruitment University Selection
 
-Active learning 
+### University Selection
 
- Not important
+**Please select the university which you recruit most actively from:** [Autocomplete Search]
 
- Important
+*This field has a searchable list of universities. You can search for the university name and select it from filtered results.*
 
- Very important
+- Start typing and select from filtered list
+- Use distinctive search terms (e.g., "University" will return too many matches)
+- If no match found, press Enter to add your institution manually
 
-Organizational skills 
+*Note: Typing in the box should return a number of matching institutions - click on the one you are looking for to define your choice. Try and choose a unique part of the name for best results. If no match is found, press Enter to add your institution.*
 
- Not important
+---
 
- Important
+## Page 18 of 26: Primary University Satisfaction Rating
 
- Very important
+### Satisfaction Assessment
 
-Resilience & Flexibility 
+**Rate your satisfaction level with each of the skills below based on the university you most actively recruit from:** [Rating Scale]
 
- Not important
+*For each skill, select one of three options: Not satisfied, Satisfied, or Very satisfied.*
 
- Important
+**Skills to Rate:**
 
- Very important
+- Interpersonal skills
+- Problem-solving
+- Resilience & Flexibility
 
-Depth of knowledge in subject 
 
- Not important
+---
 
- Important
+---
 
- Very important
+## Page 19 of 26: International Study Experience Value
 
-Ethics & Social Responsibility 
+### International Experience
 
- Not important
+**Do you actively seek or attribute value to an international study experience when recruiting graduates?** [Radio Button]
 
- Important
+- Yes
+- No
 
- Very important
+---
 
-Communication 
+## Page 20 of 26: Occupational Categories (Conditional)
 
- Not important
+### Note
+
+*This page appears only if "Yes" is selected on Page 19.*
+
+### Occupational Categories Selection
+
+**In this final section, you are invited to share which roles matter most to your company and how they connect to skills demands. By completing this part, you'll receive exclusive access to a benchmark report, allowing you to compare your results with those of peers across your industry.**
 
- Important
+**From the list below, please select all the occupational categories relevant to your recruitment:** [Checkbox]
 
- Very important
+- Account Manager
+- Actuaries
+- Aerospace Engineers
+- AI Developers
+- AI Security Specialists
+- AI Strategists
+- Automation Change Managers
+- Automotive Engineers
+- B2C Sales Managers
+- Biomedical Engineers
+- Business Development Specialists
+- Business Intelligence Analysts
+- Compliance Managers
+- Computer and Information Research Scientists
+- Computer Network Architects
+- Data Scientists
+- Database Administrators
+- Digital Marketing Specialist
+- Electrical Engineers
+- Electronics Engineers
+- Engineering Managers
+- Financial and Investment Analysts
+- Financial Managers
+- Financial Risk Specialists
+- Health Services Managers
+- Human Resources Specialists
+- Industrial Engineers
+- Information Security Analysts
+- Logisticians
+- Management Consultants
+- Manufacturing Engineers
+- Market Research Analysts and Marketing Specialists
+- Mechanical Engineers
+- Project Management Specialists
+- Public Relations Specialists
+- R&D Engineers
+- Sales Engineers
+- Software Developers
+- Software Quality Assurance Analysts and Testers
+- Validation Engineers
+- None
 
-Language skills 
+*Note: Based on selecting occupational categories, the next page will have additional questions.*
 
- Not important
 
- Important
+---
 
- Very important
+---
 
-Leadership 
+## Page 21 of 26: Occupation-Specific Skills Selection
 
- Not important
+### Note
 
- Important
+*After selecting "Account Manager" as an occupational category, this page shows the skills selection.*
 
- Very important
+### Skills Selection
 
-Creativity 
+**Based on the occupations you selected, please identify the skills which you consider the most important when hiring graduates** [Checkbox]
 
- Not important
+- Account Management
+- Accounting
+- Business Acumen
+- Business Development
+- CRM Software
+- Customer Service
+- Finance
+- Marketing
+- Microsoft Excel
+- Microsoft Office
+- Microsoft PowerPoint
+- Microsoft Word
+- Negotiation
+- Sales
+- Salesforce
 
- Important
+---
 
- Very important
+## Page 22 of 26: Singapore University Satisfaction (Occupation Skills)
 
-Analytical / quantitative skills 
+### Note
 
- Not important
+*After selecting "Account Management" as a skill, this page shows satisfaction rating for Singapore universities.*
 
- Important
+### Satisfaction Assessment
 
- Very important
+**For graduates of universities in Singapore that you nominated in the previous section, please rate your satisfaction level with each of the skills below:** [Rating Scale]
 
-Negotiating skills & Sales 
+*For each skill, select one of three options: Not satisfied, Satisfied, or Very satisfied.*
 
- Not important
+**Skills to Rate:**
 
- Important
+- Account Management
 
- Very important
+---
 
-Business Management 
+## Page 23 of 26: Singapore University Satisfaction (Additional)
 
- Not important
+### Satisfaction Assessment
 
- Important
+**For graduates of universities in Singapore that you nominated in the previous section, please rate your satisfaction level with each of the skills below:** [Rating Scale]
 
- Very important
+*For each skill, select one of three options: Not satisfied, Satisfied, or Very satisfied.*
 
-Ability to work in a team 
+**Skills to Rate:**
 
- Not important
+- Account Management
 
- Important
+---
 
- Very important
+## Page 24 of 26: Primary University Satisfaction (Occupation Skills)
 
-Entrepreneurship 
+### Satisfaction Assessment
 
- Not important
+**Rate your satisfaction level with each of the skills below based on the university you most actively recruit from:** [Rating Scale]
 
- Important
+*For each skill, select one of three options: Not satisfied, Satisfied, or Very satisfied.*
 
- Very important
+**Skills to Rate:**
 
-Emotional Intelligence 
+- Account Management
 
- Not important
+---
 
- Important
+## Page 25 of 26: Further Information & Contact Preferences
 
- Very important
+### Contact Preferences
 
-Problem-solving 
+**Further Information:**
 
- Not important
+Your details will not be passed to any third parties without your consent. Please tick the boxes below if you wish to be contacted by us: [Checkbox]
 
- Important
+- Yes, I would like to receive further insights from QS
+- Yes, I would like to be contacted for further research
+- Yes, I would like to participate in future editions of this survey
 
- Very important
+---
 
-Interpersonal skills 
+## Page 26 of 26: Survey Completion
 
- Not important
-
- Important
-
- Very important
-
-### Page 16 ### ---------------
-
-# QS Global Employer Survey
-
-For graduates of universities in **Singapore** that you nominated in the previous section, please rate your satisfaction level with each of the skills below:
-
-For graduates of universities in **Singapore** that you nominated in the previous section, please rate your satisfaction level with each of the skills below:
-
- 
-
-Not satisfied
-
-Satisfied
-
-Very satisfied
-
-Interpersonal skills 
-
- Not satisfied
-
- Satisfied
-
- Very satisfied
-
-Problem-solving 
-
- Not satisfied
-
- Satisfied
-
- Very satisfied
-
-Resilience & Flexibility 
-
- Not satisfied
-
- Satisfied
-
- Very satisfied
-
-### Page 17 ### ---------------
-
-# QS Global Employer Survey
-
-_Please select the university which you recruit most actively from:_
-
-Note : So in here there's a list of. I mean I can search for the university name and select.
- 
-
-Start typing and select from filtered list. If no match is found, hit \[Enter\] to add your institution. Use distinctive search terms (i.e. "University" will return too many matches)
-
-Search returned too many choices - please be more specific. Search returned no matches - please try again, or press return to submit if your institution is not listed.
-
-Typing in the box should return a number of matching institutions - click on the one you are looking for to define your choice. Try and choose a unique part of the name for best results. If no match is found, hit \[Enter\] to add your institution.
-
-School1
-
-  
-
-### Page 18 ### ---------------
-
-Rate your satisfaction level with each of the skills below based on the university you most actively recruit from:
-
-Not satisfied
-
-Satisfied
-
-Very satisfied
-
-Interpersonal skills 
-
- Not satisfied
-
- Satisfied
-
- Very satisfied
-
-Problem-solving 
-
- Not satisfied
-
- Satisfied
-
- Very satisfied
-
-Resilience & Flexibility 
-
- Not satisfied
-
- Satisfied
-
- Very satisfied
-
-### Page 19 ### ---------------
-
-# QS Global Employer Survey
-
-Do you actively seek or attribute value to an international study experience when recruiting graduates?
-
--    Yes
-    
--    No
-    
-
-### Page 20 ### ---------------
-
-If select Yes 
-
-# QS Global Employer Survey
-
-In this final section, you are invited to share which roles matter most to your company and how they connect to skills demands. By completing this part, you’ll receive **exclusive access to a benchmark report**, allowing you to compare your results with those of peers across your industry.  
-  
-From the list below, please select all the occupational categories relevant to your recruitment:
-
-Account Manager
-
-Computer Network Architects
-
-Logisticians
-
-Actuaries
-
-Data Scientists
-
-Management Consultants
-
-Aerospace Engineers
-
-Database Administrators
-
-Manufacturing Engineers
-
-AI Developers
-
-Digital Marketing Specialist
-
-Market Research Analysts and Marketing Specialists
-
-AI Security Specialists
-
-Electrical Engineers
-
-Mechanical Engineers
-
-AI Strategists
-
-Electronics Engineers
-
-Project Management Specialists
-
-Automation Change Managers
-
-Engineering Managers
-
-Public Relations Specialists
-
-Automotive Engineers
-
-Financial and Investment Analysts
-
-R&D Engineers
-
-B2C Sales Managers
-
-Financial Managers
-
-Sales Engineers
-
-Biomedical Engineers
-
-Financial Risk Specialists
-
-Software Developers
-
-Business Development Specialists
-
-Health Services Managers
-
-Software Quality Assurance Analysts and Testers
-
-Business Intelligence Analysts
-
-Human Resources Specialists
-
-Validation Engineers
-
-Compliance Managers
-
-Industrial Engineers
-
-None
-
-Computer and Information Research Scientists
-
-Information Security Analysts
-
- 
-Note : So based on selecting this the next page will have additional. Question.
- 
-
-### Page 21 ### ---------------
-
-I selected  Account Manager
-
-# QS Global Employer Survey
-
-Based on the occupations you selected, please identify the skills which you consider the most important when hiring graduates
-
-Account Management
-
-Customer Service
-
-Microsoft PowerPoint
-
-Accounting
-
-Finance
-
-Microsoft Word
-
-Business Acumen
-
-Marketing
-
-Negotiation
-
-Business Development
-
-Microsoft Excel
-
-Sales
-
-CRM Software
-
-Microsoft Office
-
-Salesforce
-
-### Page 22 ### ---------------
-
-I selected Account Management
-
-# QS Global Employer Survey
-
-For graduates of universities in Singapore that you nominated in the previous section, please rate your satisfaction level with each of the skills below:
-
-Not satisfied
-
-Satisfied
-
-Very satisfied
-
-Account Management 
-
-Satisfied
-
- Not satisfied
-
- Satisfied
-
- Very satisfied
-
-### Page 23 ### ---------------
-
-# QS Global Employer Survey
-
-
-For graduates of universities in Singapore that you nominated in the previous section, please rate your satisfaction level with each of the skills below:
-
-Not satisfied
-
-Satisfied
-
-Very satisfied
-
-Account Management 
-
-Satisfied
-
- Not satisfied
-
- Satisfied
-
- Very satisfied
-
-### Page 24 ### ---------------
-
-# QS Global Employer Survey
-
-
-Rate your satisfaction level with each of the skills below based on the university you most actively recruit from:
-
-Not satisfied
-
-Satisfied
-
-Very satisfied
-
-Account Management 
-
- Not satisfied
-
- Satisfied
-
- Very satisfied
-
-### Page 25 ### ---------------
-
-# QS Global Employer Survey
-
-Further Information:
-
-Your details will not be passed to any third parties without your consent. Please tick the boxes below if you wish to be contacted by us:
-
--    Yes, I would like to receive further insights from QS
-    
--    Yes, I would like to be contacted for further research
-    
--    Yes, I would like to participate in future editions of this survey
-    
-### Page 26 ### ---------------
-
-# QS Global Employer Survey
+### Thank You Message
 
 Thank you for taking the time to complete the QS Global Employer Survey. Your responses will contribute to the QS World University Rankings, QS Sustainability Rankings and other analytical outputs that we publish throughout the year.
 
-  
-Kind regards,  
-  
+Kind regards,
+
 QS

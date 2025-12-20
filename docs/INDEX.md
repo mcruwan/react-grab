@@ -19,8 +19,19 @@
 - [**Legacy Import Guide**](GUIDE_LEGACY_IMPORT.md) - User guide for CSV imports.
 
 ## 📚 Reference
-- [**QS Survey Analysis**](reference/QS_SURVEY_ANALYSIS.md) - Deep dive into QS methodology.
-- [**QS Field Mapping**](reference/QS_FIELD_MAPPING.md) - Survey field definitions.
+
+### QS Academic Survey
+- [**QS Academic Survey Complete**](reference/QS_ACADEMIC_SURVEY_COMPLETE.md) - Complete page-by-page survey documentation.
+- [**QS Academic Survey Analysis**](reference/QS_SURVEY_ANALYSIS.md) - Deep dive into QS Academic methodology.
+- [**QS Academic Field Mapping**](reference/QS_FIELD_MAPPING.md) - Academic survey field definitions.
+- [**QS Academic Gap Analysis**](reference/QS_ACADEMIC_GAP_ANALYSIS.md) - Gap analysis between survey requirements and system implementation.
+- [**QS Academic Profile Analysis**](reference/QS_ACADEMIC_PROFILE_ANALYSIS.md) - Analysis of extra/redundant fields in academic profiles.
+
+### QS Employer Survey
+- [**QS Employer Survey Analysis**](reference/QS_EMPLOYER_SURVEY_ANALYSIS.md) - Deep dive into QS Employer methodology.
+- [**QS Employer Field Mapping**](reference/QS_EMPLOYER_FIELD_MAPPING.md) - Employer survey field definitions.
+
+### Architecture
 - [**System Architecture**](ARCHITECTURE.md) - High-level map.
 
 ## Getting Started
