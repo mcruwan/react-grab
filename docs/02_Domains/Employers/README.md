@@ -21,6 +21,7 @@ Employer contacts are individuals who work at employers and can participate in Q
 - The country field is **not shown** in the form
 - The country is **automatically set** from the employer's country when the contact is created
 - If the contact's employer is changed, the country is **automatically updated** to match the new employer
+- **If an employer's country is changed**, all associated contacts are **automatically updated** with the new country
 
 This ensures data consistency and reduces redundant data entry, as contacts should always be in the same country as their employer.
 
@@ -73,3 +74,6 @@ Each contact can have multiple email addresses tracked separately in the `employ
 - Auto-updating country when employer changes
 - Activity logging
 - Cache management
+
+`App\Observers\EmployerObserver` handles:
+- Auto-updating all contact countries when employer's country changes

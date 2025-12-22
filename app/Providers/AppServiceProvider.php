@@ -3,9 +3,11 @@
 namespace App\Providers;
 
 use App\Models\Academic;
+use App\Models\Employer;
 use App\Models\EmployerContact;
 use App\Models\University;
 use App\Observers\AcademicObserver;
+use App\Observers\EmployerObserver;
 use App\Observers\EmployerContactObserver;
 use App\Observers\UniversityObserver;
 use Illuminate\Support\Facades\URL;
@@ -39,6 +41,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Register model observers
         Academic::observe(AcademicObserver::class);
+        Employer::observe(EmployerObserver::class);
         EmployerContact::observe(EmployerContactObserver::class);
         University::observe(UniversityObserver::class);
     }
