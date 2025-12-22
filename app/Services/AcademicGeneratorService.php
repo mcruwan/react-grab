@@ -142,7 +142,6 @@ class AcademicGeneratorService
                 'years_in_academia' => 'Years in Academia',
             ],
             'Regional Expertise' => [
-                'expertise_region' => 'Region of Higher Education Expertise',
                 'regional_knowledge_main' => 'Regional Knowledge (Main)',
                 'regional_knowledge_sub' => 'Regional Knowledge (Sub)',
                 'state_province' => 'State/Province',
@@ -360,7 +359,6 @@ class AcademicGeneratorService
             'title' => 'titles',
             'gender' => 'genders',
             'country' => 'countries',
-            'expertise_region' => 'countries',
             'job_classification' => 'job_classifications',
             'academic_rank' => 'academic_ranks',
             'regional_knowledge_main' => 'regional_knowledge_main',
@@ -471,10 +469,9 @@ Generate ONLY these fields: {$fieldsToGenerateStr}
 3. For subjects/specializations: Match the university's subject strengths and research focus areas
 4. For research metrics: Align with university's ranking (higher-ranked universities = higher metrics)
 5. If department/job title exists, ensure subjects and specializations match
-6. For country/expertise_region: Use UPPERCASE 2-letter ISO codes only (e.g., PK=Pakistan, US=USA, GB=UK, SG=Singapore, IN=India, CN=China, etc.)
+6. For country: Use UPPERCASE 2-letter ISO codes only (e.g., PK=Pakistan, US=USA, GB=UK, SG=Singapore, IN=India, CN=China, etc.)
 7. If generating country, use the existing country code "{$countryCode}" unless there's a strong reason to change it
-8. Use the same country code for expertise_region if generating that field
-9. Maintain consistency in seniority level based on existing years_in_academia or job_classification
+8. Maintain consistency in seniority level based on existing years_in_academia or job_classification
 
 ## VALID OPTIONS (USE ONLY THESE EXACT VALUES)
 
@@ -513,13 +510,12 @@ CRITICAL RULES:
 - Only include the fields that were requested in the "FIELDS TO GENERATE" list above
 - Use exact lowercase keys from the valid options lists
 - For "country" field: Use UPPERCASE 2-letter ISO codes ONLY (e.g., "PK" not "Pakistan", "US" not "USA", "GB" not "United Kingdom")
-- For "expertise_region" field: Use UPPERCASE 2-letter ISO codes ONLY (same as country)
 - NEVER use full country names in these fields - ONLY 2-letter codes!
 - For broad_subject_categories, return an array like ["engineering_technology"]
 - For subject_sub_specializations, return an object like {{"subject_key": ["spec1", "spec2"]}}
 - For regional_knowledge_main, use ONLY these values: "all_regions", "americas", "asia_australia_new_zealand", or "europe_middle_east_africa" (NOT country names!)
 - For academic_rank, use ONLY values from the academic_ranks list (NOT job classifications!)
-- For state_province, ONLY generate if expertise_region/country is "US" or "CN" (leave empty otherwise)
+- For state_province, ONLY generate if country is "US" or "CN" (leave empty otherwise)
 - For boolean fields (research, teaching, administration, other), use true/false
 - For numeric fields (years_in_academia, publications_count, h_index), use numbers not strings
 
@@ -756,7 +752,6 @@ PROMPT;
         $subSpecializationsJson = json_encode($options['subject_sub_specializations'] ?? []);
         $gendersJson = json_encode(array_keys($options['genders'] ?? []));
         $titlesJson = json_encode(array_keys($options['titles'] ?? []));
-        $expertiseRegionsJson = json_encode(array_keys($options['expertise_regions'] ?? $options['countries'] ?? []));
 
         // Helper function to convert potential arrays/JSON to string
         $arrayToString = function($value, $default = '') {
@@ -853,8 +848,7 @@ You are an expert at generating realistic academic profiles for university facul
 - QS Vote Weight: {$qsVoteWeight}
 {$qsOptimizationGuidance}
 
-### Regional Knowledge & Expertise Region
-- expertise_region: MUST be "{$universityCountryCode}" (same as university country - this is the academic's country/territory for QS survey)
+### Regional Knowledge
 - regional_knowledge_main: "all_regions" (allows voting on all regional rankings)
 - regional_knowledge_sub: "" (leave empty for maximum coverage)
 
@@ -892,8 +886,6 @@ You are an expert at generating realistic academic profiles for university facul
 
 **titles**: {$titlesJson}
 
-**expertise_regions** (use 2-letter country codes): {$expertiseRegionsJson}
-
 ## Output Format
 
 Return ONLY a valid JSON object with these exact fields (no markdown, no explanation):
@@ -904,7 +896,6 @@ Return ONLY a valid JSON object with these exact fields (no markdown, no explana
   "title": "string (MUST be one of: mr, ms, mrs, dr, prof - PREFER dr/prof for QS optimization)",
   "gender": "string (MUST be one of: male, female, other, prefer_not_to_say)",
   "country": "{$universityCountryCode}",
-  "expertise_region": "{$universityCountryCode}",
   "job_classification": "string (from job_classifications list - PREFER senior roles)",
   "academic_rank": "string (MUST be one of: assistant_professor, associate_professor, full_professor, lecturer, senior_lecturer, researcher, postdoc, other - PREFER full_professor/associate_professor)",
   "job_title": "string (descriptive title like 'Professor of Computer Science' or 'Dean of Engineering')",
@@ -928,7 +919,6 @@ Return ONLY a valid JSON object with these exact fields (no markdown, no explana
 
 CRITICAL: 
 - country MUST be the 2-letter code "{$universityCountryCode}" not the full country name
-- expertise_region MUST be the 2-letter code "{$universityCountryCode}" (required for QS survey)
 - title, gender, academic_rank MUST be exact lowercase keys from the lists above
 - broad_subject_categories items MUST be exact keys like "engineering_technology", "arts_humanities", etc.
 - For QS optimization: PRIORITIZE senior job_classification, 10+ years experience, and higher research metrics
@@ -1135,8 +1125,8 @@ PROMPT;
 
     /**
      * Parse and validate the AI response.
-     * 
-     * ENHANCED: Now includes QS-specific fields like expertise_region and orcid_id,
+     *
+     * ENHANCED: Now includes QS-specific fields like orcid_id,
      * and calculates a QS vote weight score for the generated profile.
      */
     protected function parseResponse(string $response): array
@@ -1198,7 +1188,6 @@ PROMPT;
         $data['regional_knowledge_sub'] = $data['regional_knowledge_sub'] ?? '';
         
         // QS-specific fields
-        $data['expertise_region'] = $data['expertise_region'] ?? $data['country'];
         $data['orcid_id'] = $data['orcid_id'] ?? null;
 
         // Calculate QS Vote Weight Score (0-100)
@@ -1210,7 +1199,6 @@ PROMPT;
             'title' => $data['title'],
             'gender' => $data['gender'],
             'country' => $data['country'],
-            'expertise_region' => $data['expertise_region'],
             'job_classification' => $data['job_classification'],
             'academic_rank' => $data['academic_rank'],
             'years_in_academia' => $data['years_in_academia'],

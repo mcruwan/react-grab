@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -92,6 +93,25 @@ class University extends Model
     }
 
     /**
+     * Get the subjects this university is tagged with.
+     * Uses pivot table with strength, source, and confidence fields.
+     */
+    public function subjects(): BelongsToMany
+    {
+        return $this->belongsToMany(Subject::class, 'university_subjects')
+            ->withPivot(['strength', 'source', 'confidence'])
+            ->withTimestamps();
+    }
+
+    /**
+     * Get only strong subject tags.
+     */
+    public function strongSubjects(): BelongsToMany
+    {
+        return $this->subjects()->wherePivot('strength', 'strong');
+    }
+
+    /**
      * Scope a query to only include active universities.
      */
     public function scopeActive($query)
@@ -119,6 +139,78 @@ class University extends Model
         // This scope is deprecated - rankings are now in separate table
         // For now, this returns the query unchanged to avoid breaking existing code
         return $query;
+    }
+
+    /**
+     * Scope a query to filter universities by subject slug.
+     * Matches the subject slug used in academic's specific_subject_1/specific_subject_2 fields.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder $query
+     * @param string $subjectSlug Subject slug (e.g., 'computer_science')
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function scopeBySubject($query, string $subjectSlug)
+    {
+        return $query->whereHas('subjects', function ($q) use ($subjectSlug) {
+            $q->where('slug', $subjectSlug);
+        });
+    }
+
+    /**
+     * Scope a query to filter universities by subject ID.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder $query
+     * @param int $subjectId
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function scopeBySubjectId($query, int $subjectId)
+    {
+        return $query->whereHas('subjects', function ($q) use ($subjectId) {
+            $q->where('subjects.id', $subjectId);
+        });
+    }
+
+    /**
+     * Scope a query to filter universities with any subject tags.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder $query
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function scopeTagged($query)
+    {
+        return $query->whereHas('subjects');
+    }
+
+    /**
+     * Scope a query to filter universities without any subject tags.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder $query
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function scopeUntagged($query)
+    {
+        return $query->whereDoesntHave('subjects');
+    }
+
+    /**
+     * Check if this university has a specific subject tag.
+     *
+     * @param string $subjectSlug
+     * @return bool
+     */
+    public function hasSubject(string $subjectSlug): bool
+    {
+        return $this->subjects()->where('slug', $subjectSlug)->exists();
+    }
+
+    /**
+     * Get the count of subject tags for this university.
+     *
+     * @return int
+     */
+    public function getSubjectCountAttribute(): int
+    {
+        return $this->subjects()->count();
     }
 
     /**

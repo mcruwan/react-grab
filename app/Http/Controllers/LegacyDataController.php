@@ -307,7 +307,7 @@ class LegacyDataController extends Controller
                         [
                             'academic_email_id' => $academicEmail?->id,
                             'status' => 'completed',
-                            'current_page' => 10,
+                            'current_page' => QsSurveyParticipation::ACADEMIC_TOTAL_PAGES,
                             'notes' => 'Legacy data imported from 2026 survey',
                             'started_at' => now()->subYear(),
                             'completed_at' => now()->subYear(),

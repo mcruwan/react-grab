@@ -9,15 +9,30 @@ This document analyzes the academic profile fields in the system to identify:
 
 ---
 
+## Implementation Status
+
+> **UPDATE (2024-12-20):** 16 extra fields have been removed from the academics table. The profile is now streamlined for QS survey completion.
+
+| Action | Status |
+|--------|--------|
+| Analysis completed | ✅ Done |
+| Extra fields removed from model | ✅ Done |
+| Form views updated | ✅ Done |
+| Show views updated | ✅ Done |
+| Database migration executed | ✅ Done |
+| **Total fields removed** | **16** |
+
+---
+
 ## Executive Summary
 
 | Category | Count | Status |
 |----------|-------|--------|
-| **Survey-Required Fields** | 26 | ✅ Essential for survey completion |
+| **Survey-Required Fields** | 28 | ✅ Essential for survey completion |
 | **Internal/Operational Fields** | 7 | ✅ Essential for system management |
-| **Extra Profile Fields** | 14 | ⚠️ Review for potential removal |
-| **Legacy Fields** | 1 | 🔴 Should be deprecated |
-| **Total Fields** | 48 | - |
+| **Extra Profile Fields** | 0 | ✅ Removed (16 fields deleted) |
+| **Legacy Fields** | 0 | ✅ Removed |
+| **Total Fields** | 35 | Optimized for survey |
 
 ---
 
@@ -79,82 +94,56 @@ These fields are NOT part of the survey but are essential for system management.
 
 ---
 
-### Category 3: Extra Profile Fields (14 fields) ⚠️
+### Category 3: Removed Fields (16 fields) ✅
 
-These fields are NOT used by the QS Academic Survey. Review for potential removal or repurposing.
+> **COMPLETED:** These fields have been removed from the database on 2024-12-20.
 
-| Field | Current Purpose | Survey Equivalent | Recommendation |
-|-------|-----------------|-------------------|----------------|
-| `title` | Honorific (Mr, Mrs, Prof, Dr) | Not asked in survey | ⚠️ **REVIEW** - Nice to have but not essential |
-| `expertise_region` | Region of expertise | `regional_knowledge_main` covers this | 🔴 **REDUNDANT** - Remove or merge |
-| `phone_number` | Contact number | Not asked in survey | ⚠️ **REVIEW** - Useful for contact but not survey |
-| `preferred_language` | Language preference | Not asked in survey | ⚠️ **REVIEW** - Could be useful for multi-language surveys |
-| `profile_photo` | Profile image | Not asked in survey | 🔴 **REMOVE** - Not needed for surveys |
-| `academic_rank` | Internal rank classification | `job_classification` is used | 🔴 **REDUNDANT** - Survey uses job_classification |
-| `location` | Physical location | `country` + `state_province` covers this | 🔴 **REDUNDANT** - Remove |
-| `specialized_in` | Free-text specialization | `subject_sub_specializations` covers this | 🔴 **REDUNDANT** - Remove |
-| `research` | Boolean - involved in research | Not asked in survey | ⚠️ **REVIEW** - Could be useful for auto-generation logic |
-| `teaching` | Boolean - involved in teaching | Not asked in survey | ⚠️ **REVIEW** - Could be useful for auto-generation logic |
-| `administration` | Boolean - involved in admin | Not asked in survey | ⚠️ **REVIEW** - Could be useful for auto-generation logic |
-| `other` | Boolean - other role | Not asked in survey | ⚠️ **REVIEW** - Could be useful for auto-generation logic |
-| `website_url` | Personal/university website | Not asked in survey | 🔴 **REMOVE** - Not needed for surveys |
-| `linkedin_url` | LinkedIn profile | Not asked in survey | 🔴 **REMOVE** - Not needed for surveys |
-| `publications_count` | Number of publications | Not asked in survey | 🔴 **REMOVE** - Not needed for surveys |
-| `h_index` | H-index metric | Not asked in survey | 🔴 **REMOVE** - Not needed for surveys |
-| `influenced_decision` | Text about influence | Not asked in survey | 🔴 **REMOVE** - Unclear purpose |
+| Field | Reason for Removal | Status |
+|-------|-------------------|--------|
+| `title` | Not in survey | ✅ REMOVED |
+| `expertise_region` | Redundant with `regional_knowledge_main` | ✅ REMOVED |
+| `phone_number` | Not in survey | ✅ REMOVED |
+| `preferred_language` | Not in survey | ✅ REMOVED |
+| `profile_photo` | Not in survey | ✅ REMOVED |
+| `academic_rank` | Redundant with `job_classification` | ✅ REMOVED |
+| `location` | Redundant with `country` + `state_province` | ✅ REMOVED |
+| `specialized_in` | Redundant with `subject_sub_specializations` | ✅ REMOVED |
+| `administration` | Not in survey | ✅ REMOVED |
+| `other` | Not in survey | ✅ REMOVED |
+| `website_url` | Not in survey | ✅ REMOVED |
+| `linkedin_url` | Not in survey | ✅ REMOVED |
+| `publications_count` | Not in survey | ✅ REMOVED |
+| `h_index` | Not in survey | ✅ REMOVED |
+| `influenced_decision` | Not in survey | ✅ REMOVED |
+| `social_engagement` | Legacy field replaced by 6 individual fields | ✅ REMOVED |
+
+### Retained Fields (for auto-generation)
+
+| Field | Reason | Status |
+|-------|--------|--------|
+| `research` | Used for Page 6 Influence Factor auto-generation | ✅ KEPT |
+| `teaching` | Used for Page 6 Influence Factor auto-generation | ✅ KEPT |
 
 ---
 
-### Category 4: Legacy Fields (1 field) 🔴
+## Implementation Summary
 
-| Field | Issue | Recommendation |
-|-------|-------|----------------|
-| `social_engagement` | Single field replaced by 6 individual fields | 🔴 **DEPRECATE** - Keep for migration, remove after data migrated |
+### Migration Executed
 
----
+**File:** `2025_12_20_134821_remove_extra_fields_from_academics_table.php`
 
-## Recommendations
-
-### High Priority - Remove Redundant Fields
-
-| Field | Reason | Action |
-|-------|--------|--------|
-| `expertise_region` | Duplicates `regional_knowledge_main` | Remove after verifying no usage |
-| `academic_rank` | Survey uses `job_classification` | Remove after verifying no usage |
-| `location` | Country/state_province covers this | Remove after verifying no usage |
-| `specialized_in` | `subject_sub_specializations` covers this | Remove after verifying no usage |
-
-### Medium Priority - Remove Unused Fields
-
-| Field | Reason | Action |
-|-------|--------|--------|
-| `profile_photo` | Not needed for surveys | Remove if no other use case |
-| `website_url` | Not needed for surveys | Remove if no other use case |
-| `linkedin_url` | Not needed for surveys | Remove if no other use case |
-| `publications_count` | Not needed for surveys | Remove if no other use case |
-| `h_index` | Not needed for surveys | Remove if no other use case |
-| `influenced_decision` | Unclear purpose, not in survey | Remove if no other use case |
-
-### Low Priority - Keep for Enhanced Functionality
-
-| Field | Reason | Action |
-|-------|--------|--------|
-| `title` | Nice to have for formal communications | Keep but mark as optional |
-| `phone_number` | Useful for contact outside email | Keep but mark as optional |
-| `preferred_language` | Useful for multi-language support | Keep but mark as optional |
-| `research`, `teaching`, `administration`, `other` | Used in auto-generation logic for Page 6 | **KEEP** - Essential for Influence Factor auto-generation |
-
-### Deprecation - Legacy Fields
-
-| Field | Reason | Action |
-|-------|--------|--------|
-| `social_engagement` | Replaced by 6 individual fields | Mark deprecated, migrate data, then remove |
+The following changes were made:
+1. **Model Updated:** Removed 16 fields from `$fillable` and `$casts` arrays
+2. **Form View Updated:** Removed input fields from `form-fields.blade.php`
+3. **Show View Updated:** Removed display fields from `show.blade.php`
+4. **Index View Updated:** Removed filter options and display fields
+5. **Database Updated:** Dropped 16 columns from `academics` table
 
 ---
 
-## Field Comparison Summary
+## Current Field Mapping (Post-Cleanup)
 
-### What Survey Actually Needs vs What We Have
+### Survey Requirements → System Implementation
 
 ```
 SURVEY REQUIREMENTS                    SYSTEM IMPLEMENTATION
@@ -184,6 +173,10 @@ Page 3: Specific Subjects
 ├─ Specific Subject 2            ────► specific_subject_2 ✓
 └─ Sub-specializations           ────► subject_sub_specializations ✓
 
+Page 6: Influence Factors (Auto-generated)
+├─ Research-related ratings      ────► Uses research boolean ✓
+└─ Teaching-related ratings      ────► Uses teaching boolean ✓
+
 Page 9: Education Level
 └─ Education Level Focus         ────► education_level_focus ✓
 
@@ -203,58 +196,28 @@ Pages 11-13: Preferences
 ├─ Optional: Student Flow        ────► optional_section_student_flow ✓
 └─ Optional: Student Experience  ────► optional_section_student_experience ✓
 
-EXTRA FIELDS (Not in Survey)
-├─ title                         ────► ⚠️ Review
-├─ expertise_region              ────► 🔴 Redundant (regional_knowledge_main)
-├─ phone_number                  ────► ⚠️ Review
-├─ preferred_language            ────► ⚠️ Review
-├─ profile_photo                 ────► 🔴 Remove
-├─ academic_rank                 ────► 🔴 Redundant (job_classification)
-├─ location                      ────► 🔴 Redundant (country/state)
-├─ specialized_in                ────► 🔴 Redundant (subject_sub_specializations)
-├─ research                      ────► ✅ Keep (auto-generation)
-├─ teaching                      ────► ✅ Keep (auto-generation)
-├─ administration                ────► ⚠️ Review
-├─ other                         ────► ⚠️ Review
-├─ website_url                   ────► 🔴 Remove
-├─ linkedin_url                  ────► 🔴 Remove
-├─ publications_count            ────► 🔴 Remove
-├─ h_index                       ────► 🔴 Remove
-├─ influenced_decision           ────► 🔴 Remove
-└─ social_engagement             ────► 🔴 Deprecate (replaced by 6 fields)
+Internal/Operational Fields
+├─ status                        ────► Profile management ✓
+├─ source_recruitment_method     ────► Sourcing tracking ✓
+├─ consent_status                ────► GDPR compliance ✓
+├─ last_contacted_date           ────► Contact tracking ✓
+├─ survey_participation_count    ────► Survey tracking ✓
+└─ notes                         ────► Internal notes ✓
 ```
-
----
-
-## Next Steps
-
-1. **Verify Field Usage** - Before removing any fields, verify they are not used elsewhere in the system (controllers, views, reports, exports)
-
-2. **Create Migration Plan** - For fields to be removed, create a migration strategy:
-   - Backup data
-   - Remove from forms/views
-   - Remove from model $fillable
-   - Create migration to drop columns
-
-3. **Update Forms** - Remove extra fields from `form-fields.blade.php` to simplify data entry
-
-4. **Update Show Views** - Remove extra fields from `show.blade.php`
-
-5. **Deprecate Legacy Field** - Mark `social_engagement` as deprecated and plan data migration to the 6 individual fields
 
 ---
 
 ## Conclusion
 
-The academic profile currently has **14 extra fields** that are not used by the QS Academic Survey. Of these:
+The academic profile has been **optimized for QS survey completion**:
 
-- **6 fields** are clearly redundant and should be removed
-- **5 fields** could be removed but need verification of other use cases
-- **3 fields** (research, teaching, administration) should be kept for auto-generation logic
+- **16 extra fields removed** - Eliminates data entry burden
+- **35 fields remaining** - All essential for survey or system management
+- **100% survey coverage** - All QS survey fields are captured
+- **Simplified data entry** - Operators only enter survey-relevant data
 
-Removing these extra fields would:
-- Simplify the data entry form
-- Reduce operator workload
-- Focus on survey-essential data only
-- Improve data quality by eliminating redundant information
+The profile now contains only fields that are:
+1. Required by the QS Academic Survey
+2. Essential for system management
+3. Used for auto-generation logic (research, teaching)
 

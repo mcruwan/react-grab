@@ -62,6 +62,7 @@ function universityListData() {
                 @if($type) type: '{{ $type }}', @endif
                 @if($status) status: '{{ $status }}', @endif
                 @if($ranking_provider) ranking_provider: '{{ $ranking_provider }}', @endif
+                @if($subject_category) subject_category: '{{ $subject_category }}', @endif
                 @if(!empty($data_completeness))
                     @foreach($data_completeness as $level)
                         'data_completeness[]': '{{ $level }}',
@@ -70,6 +71,11 @@ function universityListData() {
                 @if(!empty($surveys))
                     @foreach($surveys as $surveyId)
                         'surveys[]': '{{ $surveyId }}',
+                    @endforeach
+                @endif
+                @if(!empty($subjects))
+                    @foreach($subjects as $subjectId)
+                        'subjects[]': '{{ $subjectId }}',
                     @endforeach
                 @endif
                 @if($sortField) sort: '{{ $sortField }}', @endif
@@ -136,6 +142,8 @@ function universityListData() {
         if($ranking_provider) $activeFilterCount++;
         if($ranking_min) $activeFilterCount++;
         if($ranking_max) $activeFilterCount++;
+        if($subject_category) $activeFilterCount++;
+        if(!empty($subjects)) $activeFilterCount += count($subjects);
         
         // Count active filters per group
         $basicFiltersCount = 0;
@@ -152,6 +160,10 @@ function universityListData() {
         if($ranking_max) $rankingFiltersCount++;
         
         $surveyFiltersCount = !empty($surveys) ? count($surveys) : 0;
+        
+        $subjectFiltersCount = 0;
+        if($subject_category) $subjectFiltersCount++;
+        if(!empty($subjects)) $subjectFiltersCount += count($subjects);
     @endphp
 
     <!-- Combined Header and Filters Bar -->
@@ -223,12 +235,14 @@ function universityListData() {
             <!-- Active Filters Summary (Always visible if filters exist) -->
             <x-active-filters :filters="[
                 ['key' => 'region', 'label' => 'Region', 'options' => $regions],
-                ['key' => 'country', 'label' => 'Country'],
+                ['key' => 'country', 'label' => 'Country', 'options' => academic_options('countries')],
                 ['key' => 'type', 'label' => 'Type', 'options' => academic_options('university_types')],
                 ['key' => 'status', 'label' => 'Status', 'options' => academic_options('university_status')],
                 ['key' => 'data_completeness', 'label' => 'Completeness', 'options' => ['complete' => 'Complete', 'partial' => 'Partial', 'basic' => 'Basic', 'minimal' => 'Minimal']],
                 ['key' => 'surveys', 'label' => 'Survey', 'options' => $qsSurveys],
                 ['key' => 'ranking_provider', 'label' => 'Ranking', 'options' => array_merge($rankingProviders->pluck('name', 'code')->toArray(), ['no_qs' => 'No QS Ranking'])],
+                ['key' => 'subject_category', 'label' => 'Subject Category', 'options' => $subjectCategories->pluck('name', 'id')->toArray()],
+                ['key' => 'subjects', 'label' => 'Subject', 'options' => $allSubjects->flatten()->pluck('name', 'id')->toArray()],
                 ['key' => 'ranking_min', 'label' => 'Min Rank'],
                 ['key' => 'ranking_max', 'label' => 'Max Rank'],
             ]" />
@@ -262,7 +276,9 @@ function universityListData() {
                         <select name="country" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
                             <option value="">All Countries</option>
                             @foreach($countries as $country)
-                                <option value="{{ $country }}" {{ request('country') == $country ? 'selected' : '' }}>{{ $country }}</option>
+                                <option value="{{ $country }}" {{ request('country') == $country ? 'selected' : '' }}>
+                                    {{ academic_options('countries')[$country] ?? $country }}
+                                </option>
                             @endforeach
                         </select>
                     </div>
@@ -369,6 +385,71 @@ function universityListData() {
                         allText="All Surveys"
                     />
                 </x-filter-group>
+                
+                <!-- Subjects & Research Group -->
+                <x-filter-group 
+                    title="Subjects & Research" 
+                    :activeCount="$subjectFiltersCount"
+                    :collapsed="true">
+                    <x-slot name="icon">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                        </svg>
+                    </x-slot>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Subject Category</label>
+                        <select name="subject_category" 
+                                id="subject_category_filter"
+                                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                                onchange="filterSubjectsByCategory()">
+                            <option value="">All Categories</option>
+                            @foreach($subjectCategories as $category)
+                                <option value="{{ $category->id }}" {{ request('subject_category') == $category->id ? 'selected' : '' }}>
+                                    {{ $category->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Specific Subjects</label>
+                        <div class="relative">
+                            <select name="subjects[]" 
+                                    id="subjects_filter"
+                                    multiple
+                                    size="8"
+                                    class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                                @foreach($allSubjects->flatten() as $subject)
+                                    <option value="{{ $subject->id }}" 
+                                            data-category="{{ $subject->subject_category_id }}"
+                                            {{ in_array($subject->id, (array)$subjects) ? 'selected' : '' }}>
+                                        {{ $subject->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Hold Ctrl/Cmd to select multiple subjects</p>
+                    </div>
+                </x-filter-group>
+                
+                <script>
+                function filterSubjectsByCategory() {
+                    const categoryId = document.getElementById('subject_category_filter').value;
+                    const subjectsSelect = document.getElementById('subjects_filter');
+                    const options = subjectsSelect.options;
+                    
+                    for (let i = 0; i < options.length; i++) {
+                        const option = options[i];
+                        if (!categoryId || option.dataset.category == categoryId) {
+                            option.style.display = '';
+                        } else {
+                            option.style.display = 'none';
+                            option.selected = false;
+                        }
+                    }
+                }
+                </script>
                 
                 <div class="flex gap-3 mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
                     <button type="submit" class="bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white px-6 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm">

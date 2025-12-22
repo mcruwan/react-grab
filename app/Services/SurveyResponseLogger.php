@@ -231,18 +231,12 @@ class SurveyResponseLogger
             'given_name' => $academic->given_name,
             'family_name' => $academic->family_name,
             'full_name' => $academic->full_name,
-            'title' => $academic->title,
             'gender' => $academic->gender,
             'country' => $academic->country,
-            'expertise_region' => $academic->expertise_region,
             'state_province' => $academic->state_province,
-            'phone_number' => $academic->phone_number,
-            'preferred_language' => $academic->preferred_language,
             'department' => $academic->department,
             'job_title' => $academic->job_title,
             'job_classification' => $academic->job_classification,
-            'academic_rank' => $academic->academic_rank,
-            'location' => $academic->location,
             'university_id' => $academic->university_id,
             'university_name' => $academic->university?->name,
             'years_in_academia' => $academic->years_in_academia,
@@ -253,8 +247,6 @@ class SurveyResponseLogger
             'specific_subject_2' => $academic->specific_subject_2,
             'subject_sub_specializations' => $academic->subject_sub_specializations,
             'orcid_id' => $academic->orcid_id,
-            'h_index' => $academic->h_index,
-            'publications_count' => $academic->publications_count,
             'status' => $academic->status,
             'consent_status' => $academic->consent_status,
             'primary_email' => $academic->primary_email,
@@ -298,8 +290,8 @@ class SurveyResponseLogger
      */
     protected function buildSurveyContext(Academic $academic): array
     {
-        $countryCode = $academic->expertise_region;
-        $countryName = academic_options('expertise_regions')[$countryCode] ?? $countryCode;
+        $countryCode = $academic->country;
+        $countryName = academic_options('countries')[$countryCode] ?? $countryCode;
 
         return [
             'survey_country_code' => $countryCode,

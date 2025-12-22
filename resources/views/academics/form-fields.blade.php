@@ -27,16 +27,6 @@
         </div>
 
         <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Title</label>
-            <select name="title" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
-                <option value="">Select Title</option>
-                @foreach(academic_options('titles') as $key => $label)
-                    <option value="{{ $key }}" {{ old('title', $academic->title ?? '') == $key ? 'selected' : '' }}>{{ $label }}</option>
-                @endforeach
-            </select>
-        </div>
-
-        <div>
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Gender
                 <x-field-tooltip field="gender" />
@@ -49,42 +39,43 @@
             </select>
         </div>
 
-        <div>
+        @php
+            $savedCountry = old('country', $academic->country ?? '');
+            $countries = academic_options('countries');
+            
+            // Fallback: if countries is empty, try to load directly from database
+            if (empty($countries)) {
+                try {
+                    $countries = \App\Models\Country::active()
+                        ->ordered()
+                        ->pluck('name', 'code')
+                        ->toArray();
+                } catch (\Exception $e) {
+                    $countries = [];
+                }
+            }
+            
+            // Convert saved country to code if it's a name
+            // The database might have country names, but we need codes for the dropdown
+            $savedCountryCode = $savedCountry;
+            if (!empty($savedCountry) && !isset($countries[$savedCountry])) {
+                // It's not a code, try to find the code by name
+                foreach ($countries as $code => $name) {
+                    if (strcasecmp($savedCountry, $name) === 0) {
+                        $savedCountryCode = $code;
+                        break;
+                    }
+                }
+            }
+        @endphp
+        <div x-data="{ country: '{{ $savedCountryCode }}' }">
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Country (Nationality/Residence) *
+                Country/Territory *
                 <x-field-tooltip field="country" />
             </label>
-            @php
-                $savedCountry = old('country', $academic->country ?? '');
-                $countries = academic_options('countries');
-                
-                // Fallback: if countries is empty, try to load directly from database
-                if (empty($countries)) {
-                    try {
-                        $countries = \App\Models\Country::active()
-                            ->ordered()
-                            ->pluck('name', 'code')
-                            ->toArray();
-                    } catch (\Exception $e) {
-                        $countries = [];
-                    }
-                }
-                
-                // Convert saved country to code if it's a name
-                // The database might have country names, but we need codes for the dropdown
-                $savedCountryCode = $savedCountry;
-                if (!empty($savedCountry) && !isset($countries[$savedCountry])) {
-                    // It's not a code, try to find the code by name
-                    foreach ($countries as $code => $name) {
-                        if (strcasecmp($savedCountry, $name) === 0) {
-                            $savedCountryCode = $code;
-                            break;
-                        }
-                    }
-                }
-            @endphp
-            <select name="country" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
-                <option value="">Select Country</option>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Select the location with which you have greatest familiarity in terms of higher education and academic research</p>
+            <select name="country" x-model="country" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                <option value="">Select Country/Territory</option>
                 @foreach($countries as $code => $name)
                     <option value="{{ $code }}" {{ $savedCountryCode == $code ? 'selected' : '' }}>{{ $name }}</option>
                 @endforeach
@@ -95,63 +86,15 @@
             @error('country')
                 <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
             @enderror
-        </div>
-
-        @php
-            $savedExpertiseRegion = old('expertise_region', $academic->expertise_region ?? '');
-            $expertiseRegions = academic_options('expertise_regions');
-            
-            // Fallback: if expertise_regions is empty, try to load directly from database
-            if (empty($expertiseRegions)) {
-                try {
-                    $expertiseRegions = \App\Models\Country::active()
-                        ->ordered()
-                        ->pluck('name', 'code')
-                        ->toArray();
-                } catch (\Exception $e) {
-                    $expertiseRegions = [];
-                }
-            }
-            
-            // Convert saved expertise_region to code if it's a name
-            $savedExpertiseRegionCode = $savedExpertiseRegion;
-            if (!empty($savedExpertiseRegion) && !isset($expertiseRegions[$savedExpertiseRegion])) {
-                // It's not a code, try to find the code by name
-                foreach ($expertiseRegions as $code => $name) {
-                    if (strcasecmp($savedExpertiseRegion, $name) === 0) {
-                        $savedExpertiseRegionCode = $code;
-                        break;
-                    }
-                }
-            }
-        @endphp
-        <div x-data="{ expertiseRegion: '{{ $savedExpertiseRegionCode }}' }">
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Region of Higher Education Expertise *
-                <x-field-tooltip field="expertise_region" />
-            </label>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Select the region with which you have greatest familiarity in terms of higher education and academic research</p>
-            <select name="expertise_region" x-model="expertiseRegion" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
-                <option value="">Select Region/Territory</option>
-                @foreach($expertiseRegions as $code => $name)
-                    <option value="{{ $code }}" {{ $savedExpertiseRegionCode == $code ? 'selected' : '' }}>{{ $name }}</option>
-                @endforeach
-            </select>
-            @if(config('app.debug'))
-                <p class="mt-1 text-xs text-gray-500">Debug Expertise Region: Saved = "{{ $savedExpertiseRegion }}" | Code = "{{ $savedExpertiseRegionCode }}" | Count = {{ count($expertiseRegions) }}</p>
-            @endif
-            @error('expertise_region')
-                <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
-            @enderror
             
             <!-- Conditional State/Province for USA -->
-            <div x-show="expertiseRegion === 'US'" x-cloak class="mt-3">
+            <div x-show="country === 'US'" x-cloak class="mt-3">
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     State/Territory *
                     <x-field-tooltip field="state_province" />
                 </label>
-                <select name="state_province" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                    :required="expertiseRegion === 'US'">
+                <select name="state_province" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                    :required="country === 'US'">
                     <option value="">Select State/Territory</option>
                     @foreach(academic_options('us_states') as $code => $name)
                         <option value="{{ $code }}" {{ old('state_province', $academic->state_province ?? '') == $code ? 'selected' : '' }}>{{ $name }}</option>
@@ -160,13 +103,13 @@
             </div>
             
             <!-- Conditional Province for China -->
-            <div x-show="expertiseRegion === 'CN'" x-cloak class="mt-3">
+            <div x-show="country === 'CN'" x-cloak class="mt-3">
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Province *
                     <x-field-tooltip field="state_province" />
                 </label>
-                <select name="state_province" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                    :required="expertiseRegion === 'CN'">
+                <select name="state_province" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                    :required="country === 'CN'">
                     <option value="">Select Province</option>
                     @foreach(academic_options('chinese_provinces') as $code => $name)
                         <option value="{{ $code }}" {{ old('state_province', $academic->state_province ?? '') == $code ? 'selected' : '' }}>{{ $name }}</option>
@@ -175,26 +118,6 @@
             </div>
         </div>
 
-        <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Phone Number</label>
-            <input type="text" name="phone_number" value="{{ old('phone_number', $academic->phone_number ?? '') }}" 
-                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
-        </div>
-
-        <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Preferred Language</label>
-            <input type="text" name="preferred_language" value="{{ old('preferred_language', $academic->preferred_language ?? '') }}" 
-                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
-        </div>
-
-        <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Profile Photo</label>
-            <input type="file" name="profile_photo" accept="image/jpeg,image/png,image/jpg,image/webp" 
-                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
-            @if($academic && $academic->profile_photo)
-                <p class="mt-1 text-xs text-gray-500">Current: {{ basename($academic->profile_photo) }}</p>
-            @endif
-        </div>
     </div>
 </div>
 
@@ -341,19 +264,6 @@
             @error('job_classification')
                 <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
             @enderror
-        </div>
-
-        <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Academic Rank (Internal)
-                <x-field-tooltip field="academic_rank" />
-            </label>
-            <select name="academic_rank" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
-                <option value="">Select Rank</option>
-                @foreach(academic_options('academic_ranks') as $key => $label)
-                    <option value="{{ $key }}" {{ old('academic_rank', $academic->academic_rank ?? '') == $key ? 'selected' : '' }}>{{ $label }}</option>
-                @endforeach
-            </select>
         </div>
 
         <div>
@@ -679,21 +589,11 @@
         <input type="hidden" name="subject_sub_specializations" :value="JSON.stringify(selectedSubSpecs)">
     </div>
 
-    <!-- Specialized In & Specialization Areas -->
+    <!-- Role Focus -->
     <div class="grid grid-cols-1 gap-4 mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
         <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Specialized In
-                <x-field-tooltip field="specialized_in" />
-            </label>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Additional areas of specialization (free text)</p>
-            <textarea name="specialized_in" rows="3" placeholder="e.g., Public administration, marketing, data science..." 
-                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">{{ old('specialized_in', $academic->specialized_in ?? '') }}</textarea>
-        </div>
-
-        <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Specialization Areas</label>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Select all that apply to your role</p>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Role Focus</label>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Select all that apply to your role (used for survey auto-generation)</p>
             <div class="flex flex-wrap gap-4">
                 <label class="inline-flex items-center">
                     <input type="checkbox" name="research" value="1" {{ old('research', $academic->research ?? false) ? 'checked' : '' }} class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700">
@@ -702,14 +602,6 @@
                 <label class="inline-flex items-center">
                     <input type="checkbox" name="teaching" value="1" {{ old('teaching', $academic->teaching ?? false) ? 'checked' : '' }} class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700">
                     <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">Teaching</span>
-                </label>
-                <label class="inline-flex items-center">
-                    <input type="checkbox" name="administration" value="1" {{ old('administration', $academic->administration ?? false) ? 'checked' : '' }} class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700">
-                    <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">Administration</span>
-                </label>
-                <label class="inline-flex items-center">
-                    <input type="checkbox" name="other" value="1" {{ old('other', $academic->other ?? false) ? 'checked' : '' }} class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700">
-                    <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">Other</span>
                 </label>
             </div>
         </div>
@@ -726,36 +618,6 @@
                 <x-field-tooltip field="orcid_id" />
             </label>
             <input type="text" name="orcid_id" value="{{ old('orcid_id', $academic->orcid_id ?? '') }}" 
-                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
-        </div>
-
-        <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Website URL</label>
-            <input type="url" name="website_url" value="{{ old('website_url', $academic->website_url ?? '') }}" 
-                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
-        </div>
-
-        <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">LinkedIn URL</label>
-            <input type="url" name="linkedin_url" value="{{ old('linkedin_url', $academic->linkedin_url ?? '') }}" 
-                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
-        </div>
-
-        <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Publications Count
-                <x-field-tooltip field="publications_count" />
-            </label>
-            <input type="number" name="publications_count" value="{{ old('publications_count', $academic->publications_count ?? '') }}" min="0" 
-                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
-        </div>
-
-        <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                H-Index
-                <x-field-tooltip field="h_index" />
-            </label>
-            <input type="number" name="h_index" value="{{ old('h_index', $academic->h_index ?? '') }}" min="0" 
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
         </div>
     </div>
@@ -823,7 +685,7 @@
             </div>
         @endforeach
     </div>
-</div>
+        </div>
 
 <!-- Section 9: Survey Preferences -->
 <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-6 mb-6">
@@ -844,7 +706,7 @@
                 <span class="ml-3 text-sm text-gray-700 dark:text-gray-300">Yes, I would like to be contacted for further research</span>
             </label>
             <label class="flex items-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors">
-                <input type="checkbox" name="contact_pref_future_surveys" value="1" {{ old('contact_pref_future_surveys', $academic->contact_pref_future_surveys ?? false) ? 'checked' : '' }} class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700">
+                <input type="checkbox" name="contact_pref_future_surveys" value="1" {{ old('contact_pref_future_surveys', $academic->contact_pref_future_surveys ?? true) ? 'checked' : '' }} class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700">
                 <span class="ml-3 text-sm text-gray-700 dark:text-gray-300">Yes, I would like to participate in future editions of the academic survey</span>
             </label>
         </div>
@@ -859,22 +721,16 @@
                 <label class="flex items-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors">
                     <input type="checkbox" name="{{ $field }}" value="1" {{ old($field, $academic->$field ?? false) ? 'checked' : '' }} class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700">
                     <span class="ml-3 text-sm text-gray-700 dark:text-gray-300">{{ $label }}</span>
-                </label>
-            @endforeach
+                    </label>
+                @endforeach
         </div>
-    </div>
-</div>
+            </div>
+        </div>
 
 <!-- Section 10: Additional Information -->
 <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-6 mb-6">
     <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Additional Information</h2>
     <div class="space-y-4">
-        <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Influenced Decision</label>
-            <textarea name="influenced_decision" rows="3" 
-                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">{{ old('influenced_decision', $academic->influenced_decision ?? '') }}</textarea>
-        </div>
-
         <div>
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Notes</label>
             <textarea name="notes" rows="4" placeholder="Internal notes about this academic..." 

@@ -33,7 +33,7 @@
                                     <option value="">All Countries</option>
                                     @foreach($countries as $c)
                                         <option value="{{ $c }}" {{ $country == $c ? 'selected' : '' }}>
-                                            {{ $c }}
+                                            {{ academic_options('countries')[$c] ?? $c }}
                                         </option>
                                     @endforeach
                                 </select>

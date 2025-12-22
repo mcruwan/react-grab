@@ -194,7 +194,7 @@
                                                 <div class="font-medium text-gray-900 dark:text-white">
                                                     {{ $exposure->participant->given_name }} {{ $exposure->participant->family_name }}
                                                 </div>
-                                                <div class="text-xs text-gray-500 dark:text-gray-400">{{ $exposure->participant->expertise_region ?? 'N/A' }}</div>
+                                                <div class="text-xs text-gray-500 dark:text-gray-400">{{ $exposure->participant->country ? (academic_options('countries')[$exposure->participant->country] ?? $exposure->participant->country) : 'N/A' }}</div>
                                             @else
                                                 <span class="text-gray-400">Participant not found</span>
                                             @endif

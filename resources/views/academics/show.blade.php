@@ -109,20 +109,12 @@
                         <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->job_classification ? (academic_options('job_classifications')[$academic->job_classification] ?? $academic->job_classification) : 'N/A' }}</dd>
                     </div>
                     <div>
-                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Academic Rank (Internal)</dt>
-                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->academic_rank ? str_replace('_', ' ', ucwords($academic->academic_rank, '_')) : 'N/A' }}</dd>
-                    </div>
-                    <div>
                         <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Years in Academia</dt>
                         <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->years_in_academia ?? 'N/A' }}</dd>
                     </div>
                     <div>
                         <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Education Level Focus</dt>
                         <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->education_level_focus ? (academic_options('education_level_focus')[$academic->education_level_focus] ?? $academic->education_level_focus) : 'N/A' }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Location</dt>
-                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->location ?? 'N/A' }}</dd>
                     </div>
                 </dl>
             </div>
@@ -207,7 +199,7 @@
                         </div>
                     @endif
                     <div>
-                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Specialization Areas</dt>
+                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Role Focus</dt>
                         <dd class="mt-1 flex flex-wrap gap-2">
                             @if($academic->research)
                                 <span class="px-2 py-1 bg-blue-100 dark:bg-blue-900/20 text-blue-800 dark:text-blue-300 text-xs rounded-full">Research</span>
@@ -215,13 +207,7 @@
                             @if($academic->teaching)
                                 <span class="px-2 py-1 bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-300 text-xs rounded-full">Teaching</span>
                             @endif
-                            @if($academic->administration)
-                                <span class="px-2 py-1 bg-purple-100 dark:bg-purple-900/20 text-purple-800 dark:text-purple-300 text-xs rounded-full">Administration</span>
-                            @endif
-                            @if($academic->other)
-                                <span class="px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300 text-xs rounded-full">Other</span>
-                            @endif
-                            @if(!$academic->research && !$academic->teaching && !$academic->administration && !$academic->other)
+                            @if(!$academic->research && !$academic->teaching)
                                 <span class="text-sm text-gray-500 dark:text-gray-400">None specified</span>
                             @endif
                         </dd>
@@ -230,40 +216,14 @@
             </div>
 
             <!-- Academic Identity -->
-            @if($academic->orcid_id || $academic->website_url || $academic->linkedin_url || $academic->publications_count || $academic->h_index)
+            @if($academic->orcid_id)
             <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-6">
                 <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Academic Identity</h2>
                 <dl class="space-y-4">
-                    @if($academic->orcid_id)
                         <div>
                             <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">ORCID iD</dt>
                             <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->orcid_id }}</dd>
                         </div>
-                    @endif
-                    @if($academic->website_url)
-                        <div>
-                            <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Website</dt>
-                            <dd class="mt-1 text-sm"><a href="{{ $academic->website_url }}" target="_blank" class="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300">{{ $academic->website_url }}</a></dd>
-                        </div>
-                    @endif
-                    @if($academic->linkedin_url)
-                        <div>
-                            <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">LinkedIn</dt>
-                            <dd class="mt-1 text-sm"><a href="{{ $academic->linkedin_url }}" target="_blank" class="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300">{{ $academic->linkedin_url }}</a></dd>
-                        </div>
-                    @endif
-                    @if($academic->publications_count)
-                        <div>
-                            <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Publications Count</dt>
-                            <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->publications_count }}</dd>
-                        </div>
-                    @endif
-                    @if($academic->h_index)
-                        <div>
-                            <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">H-Index</dt>
-                            <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->h_index }}</dd>
-                        </div>
-                    @endif
                 </dl>
             </div>
             @endif
@@ -276,53 +236,33 @@
                 <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Basic Information</h2>
                 <dl class="space-y-3">
                     <div>
-                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Title</dt>
-                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->title ? (academic_options('titles')[$academic->title] ?? $academic->title) : 'N/A' }}</dd>
-                    </div>
-                    <div>
                         <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Gender</dt>
                         <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->gender ? (academic_options('genders')[$academic->gender] ?? $academic->gender) : 'N/A' }}</dd>
                     </div>
                     <div>
-                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Country (Nationality/Residence)</dt>
+                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Country/Territory</dt>
                         <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->country ? (academic_options('countries')[$academic->country] ?? $academic->country) : 'N/A' }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Expertise Region</dt>
-                        <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->expertise_region ? (academic_options('expertise_regions')[$academic->expertise_region] ?? $academic->expertise_region) : 'N/A' }}</dd>
                     </div>
                     @if($academic->state_province)
                         <div>
                             <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">
-                                @if($academic->expertise_region === 'US')
+                                @if($academic->country === 'US')
                                     State/Territory
-                                @elseif($academic->expertise_region === 'CN')
+                                @elseif($academic->country === 'CN')
                                     Province
                                 @else
                                     State/Province
                                 @endif
                             </dt>
                             <dd class="mt-1 text-sm text-gray-900 dark:text-white">
-                                @if($academic->expertise_region === 'US')
+                                @if($academic->country === 'US' || $academic->country === 'United States')
                                     {{ academic_options('us_states')[$academic->state_province] ?? $academic->state_province }}
-                                @elseif($academic->expertise_region === 'CN')
+                                @elseif($academic->country === 'CN' || $academic->country === 'China Mainland')
                                     {{ academic_options('chinese_provinces')[$academic->state_province] ?? $academic->state_province }}
                                 @else
                                     {{ $academic->state_province }}
                                 @endif
                             </dd>
-                        </div>
-                    @endif
-                    @if($academic->phone_number)
-                        <div>
-                            <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Phone</dt>
-                            <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->phone_number }}</dd>
-                        </div>
-                    @endif
-                    @if($academic->preferred_language)
-                        <div>
-                            <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Preferred Language</dt>
-                            <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->preferred_language }}</dd>
                         </div>
                     @endif
                 </dl>
@@ -452,22 +392,14 @@
             @endif
 
             <!-- Additional Information -->
-            @if($academic->influenced_decision || $academic->notes)
+            @if($academic->notes)
             <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-6">
                 <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Additional Information</h2>
                 <dl class="space-y-3">
-                    @if($academic->influenced_decision)
-                        <div>
-                            <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Influenced Decision</dt>
-                            <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->influenced_decision }}</dd>
-                        </div>
-                    @endif
-                    @if($academic->notes)
                         <div>
                             <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Notes</dt>
                             <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $academic->notes }}</dd>
                         </div>
-                    @endif
                 </dl>
             </div>
             @endif

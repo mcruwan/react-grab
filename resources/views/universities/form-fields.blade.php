@@ -244,6 +244,168 @@
     </div>
 </div>
 
+<!-- Section 5: Subject Tags -->
+@if(isset($university) && $university->exists)
+<div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-6 mb-6" x-data="subjectTagger()">
+    <div class="flex items-center justify-between mb-4">
+        <div>
+            <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Subject Tags</h2>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Tag this university with subjects for QS Survey voting</p>
+        </div>
+        <button type="button" @click="suggestWithAI()" :disabled="loading"
+            class="px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:bg-gray-400 text-white text-sm rounded-lg font-medium flex items-center">
+            <template x-if="!loading">
+                <span class="flex items-center">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>
+                    </svg>
+                    Suggest with AI
+                </span>
+            </template>
+            <template x-if="loading">
+                <span class="flex items-center">
+                    <svg class="animate-spin w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                    </svg>
+                    Analyzing...
+                </span>
+            </template>
+        </button>
+    </div>
+
+    <!-- Current Tags -->
+    @php
+        $currentSubjects = $university->subjects ?? collect();
+        $subjectCategories = \App\Models\SubjectCategory::where('is_active', true)
+            ->with(['subjects' => function($q) { $q->where('is_active', true)->orderBy('name'); }])
+            ->orderBy('sort_order')->orderBy('name')->get();
+        $currentTagIds = $currentSubjects->pluck('id')->toArray();
+    @endphp
+
+    @if($currentSubjects->isNotEmpty())
+    <div class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Current Tags ({{ $currentSubjects->count() }})</label>
+        <div class="flex flex-wrap gap-2">
+            @foreach($currentSubjects as $subject)
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium 
+                    {{ $subject->pivot->strength === 'strong' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : '' }}
+                    {{ $subject->pivot->strength === 'moderate' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300' : '' }}
+                    {{ $subject->pivot->strength === 'weak' ? 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300' : '' }}">
+                    {{ $subject->name }}
+                    <span class="ml-1 text-xs opacity-75">({{ $subject->pivot->strength }})</span>
+                </span>
+            @endforeach
+        </div>
+    </div>
+    @endif
+
+    <!-- AI Suggestions Panel -->
+    <div x-show="suggestions.length > 0" x-cloak class="mb-4 bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-700 rounded-lg p-4">
+        <h4 class="text-sm font-medium text-purple-900 dark:text-purple-200 mb-2">AI Suggestions</h4>
+        <div class="flex flex-wrap gap-2 mb-3">
+            <template x-for="s in suggestions" :key="s.subject_id">
+                <label class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-purple-100 dark:bg-purple-800/50 text-purple-800 dark:text-purple-200 cursor-pointer hover:bg-purple-200 dark:hover:bg-purple-700/50">
+                    <input type="checkbox" :value="s.subject_id" x-model="selectedSuggestions" class="mr-2 rounded border-purple-300 text-purple-600 focus:ring-purple-500">
+                    <span x-text="s.name"></span>
+                    <span class="ml-1 text-xs opacity-75" x-text="'(' + Math.round(s.confidence * 100) + '%)'"></span>
+                </label>
+            </template>
+        </div>
+        <button type="button" @click="applySuggestions()" :disabled="selectedSuggestions.length === 0"
+            class="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 disabled:bg-gray-400 text-white text-sm rounded font-medium">
+            Apply Selected (<span x-text="selectedSuggestions.length"></span>)
+        </button>
+    </div>
+
+    <!-- Subject Selection -->
+    <div class="space-y-3 max-h-96 overflow-y-auto border border-gray-200 dark:border-gray-600 rounded-lg p-3">
+        @foreach($subjectCategories as $category)
+        <div x-data="{ open: {{ $category->subjects->pluck('id')->intersect($currentTagIds)->isNotEmpty() ? 'true' : 'false' }} }">
+            <button type="button" @click="open = !open" class="w-full flex items-center justify-between py-2 text-left hover:bg-gray-50 dark:hover:bg-gray-700/50 rounded px-2">
+                <span class="font-medium text-gray-900 dark:text-white text-sm">{{ $category->name }}</span>
+                <div class="flex items-center space-x-2">
+                    @php $selectedInCategory = $category->subjects->pluck('id')->intersect($currentTagIds)->count(); @endphp
+                    @if($selectedInCategory > 0)
+                        <span class="px-2 py-0.5 text-xs font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded-full">{{ $selectedInCategory }}</span>
+                    @endif
+                    <svg class="w-4 h-4 text-gray-400 transition-transform" :class="{ 'rotate-180': open }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </button>
+            <div x-show="open" x-collapse class="pl-2 pb-2">
+                <div class="grid grid-cols-2 gap-1">
+                    @foreach($category->subjects as $subject)
+                    <label class="flex items-center space-x-2 p-1.5 rounded hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer text-sm">
+                        <input type="checkbox" name="subject_ids[]" value="{{ $subject->id }}" 
+                            {{ in_array($subject->id, $currentTagIds) ? 'checked' : '' }}
+                            class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500">
+                        <span class="text-gray-700 dark:text-gray-300">{{ $subject->name }}</span>
+                    </label>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+        @endforeach
+    </div>
+
+    <div x-show="error" x-cloak class="mt-3 text-sm text-red-600 dark:text-red-400" x-text="error"></div>
+    <div x-show="success" x-cloak class="mt-3 text-sm text-green-600 dark:text-green-400" x-text="success"></div>
+</div>
+
+<script>
+function subjectTagger() {
+    return {
+        loading: false,
+        suggestions: [],
+        selectedSuggestions: [],
+        error: null,
+        success: null,
+
+        async suggestWithAI() {
+            this.loading = true;
+            this.error = null;
+            this.suggestions = [];
+
+            try {
+                const response = await fetch('{{ route("settings.university-subjects.suggest", $university) }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    this.suggestions = data.suggestions;
+                    this.selectedSuggestions = this.suggestions.map(s => s.subject_id);
+                } else {
+                    this.error = data.error || 'Failed to get suggestions';
+                }
+            } catch (e) {
+                this.error = e.message;
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        async applySuggestions() {
+            const checkboxes = document.querySelectorAll('input[name="subject_ids[]"]');
+            this.selectedSuggestions.forEach(id => {
+                const checkbox = document.querySelector(`input[name="subject_ids[]"][value="${id}"]`);
+                if (checkbox) checkbox.checked = true;
+            });
+            this.success = `Selected ${this.selectedSuggestions.length} subjects. Save the form to apply.`;
+            this.suggestions = [];
+            this.selectedSuggestions = [];
+        }
+    };
+}
+</script>
+@endif
 
 <!-- AI Lookup JavaScript -->
 <script>

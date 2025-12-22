@@ -91,15 +91,15 @@
                     @endif
 
                     <!-- Survey URL -->
-                    @if($participation->unique_survey_url)
+                    @if($participation->hasSurveyUrls())
                         <div class="flex items-center gap-2 flex-1 min-w-0">
                             <svg class="w-4 h-4 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
                             </svg>
                             <span class="text-gray-500 dark:text-gray-400 flex-shrink-0">Survey URL:</span>
-                            <span class="font-mono text-xs text-gray-600 dark:text-gray-400 truncate max-w-[300px]" title="{{ $participation->unique_survey_url }}">{{ $participation->unique_survey_url }}</span>
+                            <span class="font-mono text-xs text-gray-600 dark:text-gray-400 truncate max-w-[300px]" title="{{ $participation->primary_survey_url }}">{{ $participation->primary_survey_url }}</span>
                             <button type="button" 
-                                    onclick="copySurveyUrl('{{ $participation->unique_survey_url }}')"
+                                    onclick="copySurveyUrl('{{ $participation->primary_survey_url }}')"
                                     class="flex-shrink-0 p-1.5 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded transition-colors"
                                     title="Copy Survey URL">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -132,7 +132,18 @@
                 <!-- Step Indicators -->
                 <div class="flex justify-between mt-4">
                     @for($i = 1; $i <= $totalPages; $i++)
+                        @php
+                            $isSkipped = in_array($i, $skipPages ?? []);
+                        @endphp
                         <div class="flex flex-col items-center progress-step {{ $i == $currentPage ? 'active' : '' }}">
+                            @if($isSkipped)
+                                {{-- Skipped page indicator --}}
+                                <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-600 border-2 border-dashed border-gray-300 dark:border-gray-600" title="Skipped - not applicable">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"/>
+                                    </svg>
+                                </div>
+                            @else
                             <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold
                                 {{ $i < $currentPage ? 'bg-green-500 text-white' : '' }}
                                 {{ $i == $currentPage ? 'bg-blue-600 text-white ring-4 ring-blue-200 dark:ring-blue-900' : '' }}
@@ -145,6 +156,7 @@
                                     {{ $i }}
                                 @endif
                             </div>
+                            @endif
                         </div>
                     @endfor
                 </div>
@@ -165,10 +177,26 @@
             </div>
 
             <!-- Navigation -->
+            @php
+                // Calculate next and previous valid pages (accounting for skippable pages)
+                $skipPages = $skipPages ?? [];
+                
+                // Find previous valid page
+                $prevPage = $currentPage - 1;
+                while ($prevPage >= 1 && in_array($prevPage, $skipPages)) {
+                    $prevPage--;
+                }
+                
+                // Find next valid page
+                $nextPage = $currentPage + 1;
+                while ($nextPage <= $totalPages && in_array($nextPage, $skipPages)) {
+                    $nextPage++;
+                }
+            @endphp
             <div class="bg-gray-50 dark:bg-gray-900 px-6 py-4 border-t border-gray-200 dark:border-gray-700">
                 <div class="flex items-center justify-between">
-                    @if($currentPage > 1)
-                        <a href="{{ route('qs-surveys.academic.page', ['academic' => $academic, 'page' => $currentPage - 1]) }}" 
+                    @if($prevPage >= 1)
+                        <a href="{{ route('qs-surveys.academic.page', ['academic' => $academic, 'page' => $prevPage]) }}" 
                            class="inline-flex items-center px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors">
                             <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
@@ -179,8 +207,8 @@
                         <div></div>
                     @endif
 
-                    @if($currentPage < $totalPages)
-                        <a id="next-page-btn" href="{{ route('qs-surveys.academic.page', ['academic' => $academic, 'page' => $currentPage + 1]) }}" 
+                    @if($nextPage <= $totalPages)
+                        <a id="next-page-btn" href="{{ route('qs-surveys.academic.page', ['academic' => $academic, 'page' => $nextPage]) }}" 
                            class="inline-flex items-center px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium">
                             Next
                             <svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -356,13 +384,13 @@
         // Alt+N: Next page
         if (e.altKey && e.key === 'n') {
             e.preventDefault();
-            const nextBtn = document.querySelector('a[href*="page={{ $currentPage + 1 }}"]');
+            const nextBtn = document.getElementById('next-page-btn');
             if (nextBtn) nextBtn.click();
         }
         // Alt+P: Previous page
         if (e.altKey && e.key === 'p') {
             e.preventDefault();
-            const prevBtn = document.querySelector('a[href*="page={{ $currentPage - 1 }}"]');
+            const prevBtn = document.querySelector('a[href*="page={{ $prevPage ?? ($currentPage - 1) }}"]');
             if (prevBtn) prevBtn.click();
         }
     });

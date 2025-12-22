@@ -141,9 +141,24 @@
                                     <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ academic_options('research_output')[$university->research_output] ?? ucfirst(str_replace('_', ' ', $university->research_output)) }}</dd>
                                 </div>
                             @endif
+                            @if($university->subjects->isNotEmpty())
+                                <div>
+                                    <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Tagged Subjects</dt>
+                                    <dd class="mt-1 flex flex-wrap gap-2">
+                                        @foreach($university->subjects as $subject)
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium 
+                                                {{ $subject->pivot->strength === 'strong' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : '' }}
+                                                {{ $subject->pivot->strength === 'moderate' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300' : '' }}
+                                                {{ $subject->pivot->strength === 'weak' ? 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300' : '' }}">
+                                                {{ $subject->name }}
+                                            </span>
+                                        @endforeach
+                                    </dd>
+                                </div>
+                            @endif
                             @if($university->subject_strengths)
                                 <div>
-                                    <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Subject Strengths</dt>
+                                    <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Subject Strengths (Legacy)</dt>
                                     <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $university->subject_strengths }}</dd>
                                 </div>
                             @endif

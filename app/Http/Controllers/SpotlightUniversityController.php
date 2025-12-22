@@ -83,12 +83,7 @@ class SpotlightUniversityController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'year', 'type', 'status']);
 
-        // Get active universities for selection
-        $universities = University::active()
-            ->orderBy('name')
-            ->get(['id', 'name', 'country']);
-
-        return view('settings.spotlight.create', compact('surveys', 'universities'));
+        return view('settings.spotlight.create', compact('surveys'));
     }
 
     /**
@@ -150,15 +145,7 @@ class SpotlightUniversityController extends Controller
     {
         $spotlight->load(['university', 'survey']);
 
-        $surveys = QsSurvey::orderBy('year', 'desc')
-            ->orderBy('name')
-            ->get(['id', 'name', 'year', 'type', 'status']);
-
-        $universities = University::active()
-            ->orderBy('name')
-            ->get(['id', 'name', 'country']);
-
-        return view('settings.spotlight.edit', compact('spotlight', 'surveys', 'universities'));
+        return view('settings.spotlight.edit', compact('spotlight'));
     }
 
     /**

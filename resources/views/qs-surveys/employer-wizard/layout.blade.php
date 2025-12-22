@@ -97,15 +97,15 @@
                     @endif
 
                     <!-- Survey URL -->
-                    @if($participation->unique_survey_url)
+                    @if($participation->hasSurveyUrls())
                         <div class="flex items-center gap-2 flex-1 min-w-0">
                             <svg class="w-4 h-4 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
                             </svg>
                             <span class="text-gray-500 dark:text-gray-400 flex-shrink-0">Survey URL:</span>
-                            <span class="font-mono text-xs text-gray-600 dark:text-gray-400 truncate max-w-[300px]" title="{{ $participation->unique_survey_url }}">{{ $participation->unique_survey_url }}</span>
+                            <span class="font-mono text-xs text-gray-600 dark:text-gray-400 truncate max-w-[300px]" title="{{ $participation->primary_survey_url }}">{{ $participation->primary_survey_url }}</span>
                             <button type="button" 
-                                    onclick="copySurveyUrl('{{ $participation->unique_survey_url }}')"
+                                    onclick="copySurveyUrl('{{ $participation->primary_survey_url }}')"
                                     class="flex-shrink-0 p-1.5 text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 rounded transition-colors"
                                     title="Copy Survey URL">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

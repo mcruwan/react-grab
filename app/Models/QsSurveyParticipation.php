@@ -56,8 +56,23 @@ class QsSurveyParticipation extends Model
 
     /**
      * The total number of pages in the academic survey wizard.
+     * 
+     * Pages:
+     * 1: Personal Details (copy-paste)
+     * 2: Knowledge Specification (guidance)
+     * 3: Specific Subjects (guidance)
+     * 4: Broad Category Voting #1 (copy-paste)
+     * 5: Broad Category Voting #2 (copy-paste, conditional)
+     * 6: Influence Factors (guidance)
+     * 7: Subject Voting #1 (copy-paste)
+     * 8: Subject Voting #2 (copy-paste, conditional)
+     * 9: Education Level Focus (guidance)
+     * 10: Business Schools (copy-paste, conditional)
+     * 11: Social Engagement (guidance)
+     * 12: Contact Preferences (guidance)
+     * 13: Survey Complete (summary)
      */
-    const ACADEMIC_TOTAL_PAGES = 10;
+    const ACADEMIC_TOTAL_PAGES = 13;
 
     /**
      * The total number of pages in the employer survey wizard.
@@ -101,11 +116,13 @@ class QsSurveyParticipation extends Model
 
     /**
      * Get all survey URLs for this participation.
+     * Ordered by sequence DESC (highest first), then by created_at DESC as a fallback.
      */
     public function surveyUrls(): HasMany
     {
         return $this->hasMany(ParticipationSurveyUrl::class, 'qs_survey_participation_id')
-                    ->orderBy('sequence', 'desc');
+                    ->orderBy('sequence', 'desc')
+                    ->orderBy('created_at', 'desc');
     }
 
     /**
@@ -133,6 +150,7 @@ class QsSurveyParticipation extends Model
         return $this->surveyUrls()
                     ->where('status', 'active')
                     ->orderBy('sequence', 'desc')
+                    ->orderBy('created_at', 'desc')
                     ->first();
     }
 

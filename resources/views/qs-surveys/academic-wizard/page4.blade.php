@@ -1,40 +1,38 @@
 @extends('qs-surveys.academic-wizard.layout')
 
-@section('page-title', 'Broad Subject Voting - Part 1')
-@section('page-description', 'Nominate universities for academic excellence in your broad subject categories')
+@section('page-title', 'Broad Category Voting #1')
+@section('page-description', 'Nominate universities for your first broad subject category')
 
 @section('page-content')
 <div class="space-y-6">
-    <!-- Instructions -->
+    @if($pageData['has_category'] ?? false)
+    <!-- Current Category -->
     <div class="p-4 bg-indigo-50 dark:bg-indigo-900/20 rounded-lg border border-indigo-200 dark:border-indigo-800">
-        <h3 class="font-medium text-indigo-800 dark:text-indigo-200 mb-3">Voting Instructions</h3>
-        <ul class="space-y-2 text-sm text-indigo-700 dark:text-indigo-300">
+        <h3 class="font-medium text-indigo-800 dark:text-indigo-200 mb-2">
+            Category {{ $pageData['category_number'] }}: {{ $pageData['category_label'] }}
+        </h3>
+        <p class="text-sm text-indigo-700 dark:text-indigo-300">
+            Please nominate universities that demonstrate academic excellence in this category.
+        </p>
+    </div>
+
+    <!-- Instructions -->
+    <div class="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600">
+        <h3 class="font-medium text-gray-900 dark:text-white mb-3">Voting Instructions</h3>
+        <ul class="space-y-2 text-sm text-gray-600 dark:text-gray-400">
             <li class="flex items-start">
-                <span class="w-6 h-6 flex items-center justify-center bg-indigo-200 dark:bg-indigo-800 text-indigo-700 dark:text-indigo-300 rounded-full text-xs font-bold mr-3 mt-0.5">1</span>
+                <span class="w-6 h-6 flex items-center justify-center bg-green-200 dark:bg-green-800 text-green-700 dark:text-green-300 rounded-full text-xs font-bold mr-3 mt-0.5">1</span>
                 <span><strong>Domestic Institutions:</strong> {{ $pageData['instructions']['domestic'] }} ({{ $pageData['country'] }})</span>
             </li>
             <li class="flex items-start">
-                <span class="w-6 h-6 flex items-center justify-center bg-indigo-200 dark:bg-indigo-800 text-indigo-700 dark:text-indigo-300 rounded-full text-xs font-bold mr-3 mt-0.5">2</span>
+                <span class="w-6 h-6 flex items-center justify-center bg-blue-200 dark:bg-blue-800 text-blue-700 dark:text-blue-300 rounded-full text-xs font-bold mr-3 mt-0.5">2</span>
                 <span><strong>International Institutions:</strong> {{ $pageData['instructions']['international'] }}</span>
             </li>
             <li class="flex items-start">
-                <span class="w-6 h-6 flex items-center justify-center bg-indigo-200 dark:bg-indigo-800 text-indigo-700 dark:text-indigo-300 rounded-full text-xs font-bold mr-3 mt-0.5">3</span>
+                <span class="w-6 h-6 flex items-center justify-center bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-full text-xs font-bold mr-3 mt-0.5">3</span>
                 <span><strong>Other Commended:</strong> {{ $pageData['instructions']['other'] }}</span>
             </li>
         </ul>
-    </div>
-
-    <!-- Broad Categories to Vote For -->
-    <div class="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600">
-        <h3 class="font-medium text-gray-900 dark:text-white mb-3">Categories You're Voting For:</h3>
-        <div class="space-y-2">
-            @foreach($pageData['broad_categories'] as $key => $label)
-                <div class="flex items-center p-3 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-600">
-                    <div class="w-3 h-3 bg-blue-500 rounded-full mr-3"></div>
-                    <span class="font-medium text-gray-900 dark:text-white">{{ $label }}</span>
-                </div>
-            @endforeach
-        </div>
     </div>
 
     <!-- Domestic Universities -->
@@ -529,5 +527,18 @@
     });
 </script>
 @endpush
+    @else
+    <!-- No Category Selected -->
+    <div class="p-6 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600 text-center">
+        <svg class="w-12 h-12 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+        </svg>
+        <h3 class="font-medium text-gray-900 dark:text-white mb-2">No Broad Categories Selected</h3>
+        <p class="text-sm text-gray-600 dark:text-gray-400">
+            {{ $pageData['message'] ?? 'Please go back and select at least one broad subject category.' }}
+        </p>
+    </div>
+    @endif
+</div>
 @endsection
 

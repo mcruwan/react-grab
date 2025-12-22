@@ -77,10 +77,10 @@ class DashboardController extends Controller
                 ->take(5)
                 ->get();
             
-            // Academic ranks distribution
-            $academicRanks = Academic::select('academic_rank', DB::raw('count(*) as total'))
-                ->whereNotNull('academic_rank')
-                ->groupBy('academic_rank')
+            // Academic ranks distribution (using job_classification field)
+            $academicRanks = Academic::select('job_classification', DB::raw('count(*) as total'))
+                ->whereNotNull('job_classification')
+                ->groupBy('job_classification')
                 ->orderBy('total', 'desc')
                 ->get();
             
@@ -145,7 +145,6 @@ class DashboardController extends Controller
             $researchStats = [
                 'research_focused' => Academic::where('research', true)->count(),
                 'teaching_focused' => Academic::where('teaching', true)->count(),
-                'administration_focused' => Academic::where('administration', true)->count(),
             ];
             
             return compact(

@@ -11,6 +11,7 @@ use App\Http\Controllers\UniversityController;
 use App\Http\Controllers\UniversityImportController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\SpotlightUniversityController;
+use App\Http\Controllers\UniversitySubjectController;
 use Illuminate\Support\Facades\Route;
 
 // Guest routes (not logged in)
@@ -279,6 +280,20 @@ Route::middleware('auth')->group(function () {
             
             // Bulk actions
             Route::post('/bulk/status', [SpotlightUniversityController::class, 'bulkUpdateStatus'])->name('bulk.status');
+        });
+
+        // University Subject Tags routes
+        Route::prefix('university-subjects')->name('university-subjects.')->group(function () {
+            Route::get('/', [UniversitySubjectController::class, 'index'])->name('index');
+            Route::get('/statistics', [UniversitySubjectController::class, 'statistics'])->name('statistics');
+            Route::post('/batch-tag', [UniversitySubjectController::class, 'batchTag'])->name('batch-tag');
+            Route::post('/bulk-parse', [UniversitySubjectController::class, 'bulkParseStrengths'])->name('bulk-parse');
+            Route::get('/{university}', [UniversitySubjectController::class, 'show'])->name('show');
+            Route::post('/{university}', [UniversitySubjectController::class, 'store'])->name('store');
+            Route::post('/{university}/suggest', [UniversitySubjectController::class, 'suggestAi'])->name('suggest');
+            Route::post('/{university}/apply-suggestions', [UniversitySubjectController::class, 'applySuggestions'])->name('apply-suggestions');
+            Route::post('/{university}/parse-strengths', [UniversitySubjectController::class, 'parseStrengths'])->name('parse-strengths');
+            Route::delete('/{university}/tags/{subject}', [UniversitySubjectController::class, 'removeTag'])->name('remove-tag');
         });
 
         // Ranking Providers routes

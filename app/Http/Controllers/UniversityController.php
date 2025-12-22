@@ -23,6 +23,7 @@ class UniversityController extends Controller
             'search', 'region', 'country', 'type', 'status', 
             'data_completeness', 'ranking_provider', 'surveys', 
             'ranking_min', 'ranking_max', 'include_deleted',
+            'subject_category', 'subjects',
             'sort', 'direction', 'per_page'
         ];
 
@@ -69,6 +70,8 @@ class UniversityController extends Controller
         $ranking_min = $request->query('ranking_min');
         $ranking_max = $request->query('ranking_max');
         $include_deleted = $request->boolean('include_deleted');
+        $subject_category = $request->query('subject_category');
+        $subjects = $request->query('subjects', []);
         $sortField = $request->query('sort', 'name');
         $sortDirection = $request->query('direction', 'asc');
         $perPage = $request->query('per_page', 25);
@@ -143,6 +146,52 @@ class UniversityController extends Controller
             }
         }
 
+        // Filter by subject category
+        // Uses pivot table first, falls back to LIKE query on subject_strengths
+        if (!empty($subject_category)) {
+            $categorySubjectIds = \App\Models\Subject::where('subject_category_id', $subject_category)
+                ->where('is_active', true)
+                ->pluck('id');
+            
+            $categorySubjectNames = \App\Models\Subject::where('subject_category_id', $subject_category)
+                ->where('is_active', true)
+                ->pluck('name');
+
+            if ($categorySubjectIds->isNotEmpty()) {
+                $query->where(function($q) use ($categorySubjectIds, $categorySubjectNames) {
+                    // Check pivot table first
+                    $q->whereHas('subjects', function($subQ) use ($categorySubjectIds) {
+                        $subQ->whereIn('subjects.id', $categorySubjectIds);
+                    });
+                    // Fall back to LIKE query on subject_strengths for untagged universities
+                    foreach ($categorySubjectNames as $subjectName) {
+                        $q->orWhere('subject_strengths', 'like', "%{$subjectName}%");
+                    }
+                });
+            }
+        }
+
+        // Filter by specific subjects
+        // Uses pivot table first, falls back to LIKE query on subject_strengths
+        if (!empty($subjects)) {
+            $selectedSubjects = (array)$subjects;
+            $subjectSlugs = \App\Models\Subject::whereIn('id', $selectedSubjects)->pluck('slug');
+            $subjectNames = \App\Models\Subject::whereIn('id', $selectedSubjects)->pluck('name');
+
+            if ($subjectSlugs->isNotEmpty()) {
+                $query->where(function($q) use ($selectedSubjects, $subjectSlugs, $subjectNames) {
+                    // Check pivot table first
+                    $q->whereHas('subjects', function($subQ) use ($selectedSubjects) {
+                        $subQ->whereIn('subjects.id', $selectedSubjects);
+                    });
+                    // Fall back to LIKE query on subject_strengths for untagged universities
+                    foreach ($subjectNames as $subjectName) {
+                        $q->orWhere('subject_strengths', 'like', "%{$subjectName}%");
+                    }
+                });
+            }
+        }
+
         // Include deleted if requested
         if ($include_deleted) {
             $query->withTrashed();
@@ -185,6 +234,19 @@ class UniversityController extends Controller
         // Get all QS surveys
         $qsSurveys = QsSurvey::orderBy('year', 'desc')->orderBy('name')->get();
 
+        // Get subject categories and subjects for filters
+        $subjectCategories = \App\Models\SubjectCategory::where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+
+        $allSubjects = \App\Models\Subject::where('is_active', true)
+            ->with('category')
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get()
+            ->groupBy('subject_category_id');
+
         return view('universities.index', compact(
             'universities', 'countries', 'regions', 'rankingProviders', 
             'qsSurveys', 'activeUniversitiesCount', 'qsRankedUniversitiesCount', 
@@ -192,6 +254,7 @@ class UniversityController extends Controller
             'search', 'region', 'country', 'type', 'status', 
             'data_completeness', 'ranking_provider', 'surveys', 
             'ranking_min', 'ranking_max', 'include_deleted',
+            'subject_category', 'subjects', 'subjectCategories', 'allSubjects',
             'sortField', 'sortDirection', 'perPage'
         ));
     }
@@ -253,11 +316,17 @@ class UniversityController extends Controller
      */
     public function show(University $university)
     {
-        $university->load(['academics' => function($query) {
-            $query->with('emails')->latest()->take(10);
-        }, 'activityLogs' => function($query) {
-            $query->with('user')->latest()->take(20);
-        }]);
+        $university->load([
+            'academics' => function($query) {
+                $query->with('emails')->latest()->take(10);
+            }, 
+            'activityLogs' => function($query) {
+                $query->with('user')->latest()->take(20);
+            },
+            'subjects' => function($query) {
+                $query->orderBy('name');
+            }
+        ]);
 
         return view('universities.show', compact('university'));
     }
@@ -331,6 +400,20 @@ class UniversityController extends Controller
         $validated = $request->validate($this->validationRules($university->id));
 
         $university->update($validated);
+
+        // Handle subject tags if provided
+        if ($request->has('subject_ids')) {
+            $subjectIds = $request->input('subject_ids', []);
+            $syncData = [];
+            foreach ($subjectIds as $subjectId) {
+                $syncData[$subjectId] = [
+                    'strength' => 'strong',
+                    'source' => 'manual',
+                    'confidence' => 1.0,
+                ];
+            }
+            $university->subjects()->sync($syncData);
+        }
 
         // Clear cache
         Cache::forget('university_countries');
@@ -430,6 +513,7 @@ class UniversityController extends Controller
             'search', 'region', 'country', 'type', 'status', 
             'data_completeness', 'ranking_provider', 'surveys', 
             'ranking_min', 'ranking_max', 'include_deleted',
+            'subject_category', 'subjects',
             'sort', 'direction', 'per_page'
         ];
 
@@ -575,6 +659,49 @@ class UniversityController extends Controller
                         ->whereIn('qs_survey_participations.qs_survey_id', $surveyIds)
                         ->whereNotNull('academics.university_id')
                         ->distinct();
+                });
+            }
+        }
+
+        // Filter by subject category
+        // Uses pivot table first, falls back to LIKE query on subject_strengths
+        if ($request->filled('subject_category')) {
+            $categorySubjectIds = \App\Models\Subject::where('subject_category_id', $request->subject_category)
+                ->where('is_active', true)
+                ->pluck('id');
+            
+            $categorySubjectNames = \App\Models\Subject::where('subject_category_id', $request->subject_category)
+                ->where('is_active', true)
+                ->pluck('name');
+
+            if ($categorySubjectIds->isNotEmpty()) {
+                $query->where(function($q) use ($categorySubjectIds, $categorySubjectNames) {
+                    $q->whereHas('subjects', function($subQ) use ($categorySubjectIds) {
+                        $subQ->whereIn('subjects.id', $categorySubjectIds);
+                    });
+                    foreach ($categorySubjectNames as $subjectName) {
+                        $q->orWhere('subject_strengths', 'like', "%{$subjectName}%");
+                    }
+                });
+            }
+        }
+
+        // Filter by specific subjects
+        // Uses pivot table first, falls back to LIKE query on subject_strengths
+        if ($request->filled('subjects')) {
+            $selectedSubjects = is_array($request->subjects)
+                ? $request->subjects
+                : [$request->subjects];
+            $subjectNames = \App\Models\Subject::whereIn('id', $selectedSubjects)->pluck('name');
+
+            if (!empty($selectedSubjects)) {
+                $query->where(function($q) use ($selectedSubjects, $subjectNames) {
+                    $q->whereHas('subjects', function($subQ) use ($selectedSubjects) {
+                        $subQ->whereIn('subjects.id', $selectedSubjects);
+                    });
+                    foreach ($subjectNames as $subjectName) {
+                        $q->orWhere('subject_strengths', 'like', "%{$subjectName}%");
+                    }
                 });
             }
         }
@@ -1231,6 +1358,49 @@ PROMPT;
             } else {
                 $query->whereHas('rankings.provider', function($q) use ($request) {
                     $q->where('code', $request->ranking_provider);
+                });
+            }
+        }
+
+        // Filter by subject category
+        // Uses pivot table first, falls back to LIKE query on subject_strengths
+        if ($request->filled('subject_category')) {
+            $categorySubjectIds = \App\Models\Subject::where('subject_category_id', $request->subject_category)
+                ->where('is_active', true)
+                ->pluck('id');
+            
+            $categorySubjectNames = \App\Models\Subject::where('subject_category_id', $request->subject_category)
+                ->where('is_active', true)
+                ->pluck('name');
+
+            if ($categorySubjectIds->isNotEmpty()) {
+                $query->where(function($q) use ($categorySubjectIds, $categorySubjectNames) {
+                    $q->whereHas('subjects', function($subQ) use ($categorySubjectIds) {
+                        $subQ->whereIn('subjects.id', $categorySubjectIds);
+                    });
+                    foreach ($categorySubjectNames as $subjectName) {
+                        $q->orWhere('subject_strengths', 'like', "%{$subjectName}%");
+                    }
+                });
+            }
+        }
+
+        // Filter by specific subjects
+        // Uses pivot table first, falls back to LIKE query on subject_strengths
+        if ($request->filled('subjects')) {
+            $selectedSubjects = is_array($request->subjects)
+                ? $request->subjects
+                : [$request->subjects];
+            $subjectNames = \App\Models\Subject::whereIn('id', $selectedSubjects)->pluck('name');
+
+            if (!empty($selectedSubjects)) {
+                $query->where(function($q) use ($selectedSubjects, $subjectNames) {
+                    $q->whereHas('subjects', function($subQ) use ($selectedSubjects) {
+                        $subQ->whereIn('subjects.id', $selectedSubjects);
+                    });
+                    foreach ($subjectNames as $subjectName) {
+                        $q->orWhere('subject_strengths', 'like', "%{$subjectName}%");
+                    }
                 });
             }
         }

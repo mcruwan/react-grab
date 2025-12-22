@@ -103,18 +103,11 @@ class DuplicateAcademics extends Command
             $newAcademic = Academic::create([
                 'given_name' => $original->given_name . $variationSuffix,
                 'family_name' => $original->family_name . $randomSuffix,
-                'title' => $original->title,
                 'gender' => $original->gender,
                 'country' => $original->country,
-                'expertise_region' => $original->expertise_region,
-                'phone_number' => $this->varyPhoneNumber($original->phone_number),
-                'preferred_language' => $original->preferred_language,
-                'profile_photo' => null, // Don't duplicate profile photos
                 'department' => $original->department,
                 'job_title' => $original->job_title,
                 'job_classification' => $original->job_classification,
-                'academic_rank' => $original->academic_rank,
-                'location' => $original->location,
                 'university_id' => $universityId,
                 'years_in_academia' => $this->varyYears($original->years_in_academia),
                 'regional_knowledge_main' => $original->regional_knowledge_main,
@@ -122,23 +115,14 @@ class DuplicateAcademics extends Command
                 'broad_subject_categories' => $original->broad_subject_categories,
                 'specific_subject_1' => $original->specific_subject_1,
                 'specific_subject_2' => $original->specific_subject_2,
-                'specialized_in' => $original->specialized_in,
                 'research' => $original->research,
                 'teaching' => $original->teaching,
-                'administration' => $original->administration,
-                'other' => $original->other,
                 'orcid_id' => null, // Don't duplicate ORCID IDs
-                'website_url' => $original->website_url,
-                'linkedin_url' => $original->linkedin_url,
-                'publications_count' => $this->varyPublications($original->publications_count),
-                'h_index' => $this->varyHIndex($original->h_index),
                 'status' => $original->status,
                 'source_recruitment_method' => $original->source_recruitment_method,
                 'consent_status' => $original->consent_status,
                 'last_contacted_date' => $original->last_contacted_date,
                 'survey_participation_count' => $original->survey_participation_count,
-                'influenced_decision' => $original->influenced_decision,
-                'social_engagement' => $original->social_engagement,
                 'notes' => $original->notes,
             ]);
 
@@ -162,29 +146,6 @@ class DuplicateAcademics extends Command
     }
 
     /**
-     * Vary phone number slightly
-     */
-    protected function varyPhoneNumber(?string $phone): ?string
-    {
-        if (!$phone) {
-            return null;
-        }
-        
-        // Extract last few digits and vary them
-        $digits = preg_replace('/\D/', '', $phone);
-        if (strlen($digits) >= 4) {
-            $lastFour = substr($digits, -4);
-            $newLastFour = str_pad(rand(0, 9999), 4, '0', STR_PAD_LEFT);
-            $newDigits = substr($digits, 0, -4) . $newLastFour;
-            
-            // Try to preserve format
-            return preg_replace('/\d{4}$/', $newLastFour, $phone);
-        }
-        
-        return $phone;
-    }
-
-    /**
      * Vary years in academia slightly
      */
     protected function varyYears(?int $years): ?int
@@ -195,32 +156,5 @@ class DuplicateAcademics extends Command
         
         // Vary by ±5 years
         return max(1, $years + rand(-5, 5));
-    }
-
-    /**
-     * Vary publications count
-     */
-    protected function varyPublications(?int $count): ?int
-    {
-        if (!$count) {
-            return rand(0, 50);
-        }
-        
-        // Vary by ±20%
-        $variation = (int) ($count * 0.2);
-        return max(0, $count + rand(-$variation, $variation));
-    }
-
-    /**
-     * Vary h-index
-     */
-    protected function varyHIndex(?int $hIndex): ?int
-    {
-        if (!$hIndex) {
-            return rand(0, 30);
-        }
-        
-        // Vary by ±3
-        return max(0, $hIndex + rand(-3, 3));
     }
 }

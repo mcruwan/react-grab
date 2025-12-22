@@ -126,7 +126,6 @@ function academicForm() {
                     setField('job_classification', data.job_classification);
                     setField('academic_rank', data.academic_rank);
                     setField('regional_knowledge_main', data.regional_knowledge_main);
-                    setField('expertise_region', data.country);
                     
                     // Set sub-region after main region
                     setTimeout(() => {

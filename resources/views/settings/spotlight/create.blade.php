@@ -53,21 +53,96 @@
                 </div>
 
                 <!-- University Selection -->
-                <div>
-                    <label for="university_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <div x-data="universitySearch({{ old('university_id', 'null') }}, '{{ old('university_search', '') }}')">
+                    <label for="university_search" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                         University <span class="text-red-500">*</span>
                     </label>
-                    <select name="university_id" id="university_id" required
-                        class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                        <option value="">Select a university...</option>
-                        @foreach($universities as $university)
-                            <option value="{{ $university->id }}" {{ old('university_id') == $university->id ? 'selected' : '' }}>
-                                {{ $university->name }} ({{ $university->country }})
-                                @if($university->qs_world_ranking) - QS #{{ $university->qs_world_ranking }} @endif
-                            </option>
-                        @endforeach
-                    </select>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Select from active universities in the database</p>
+                    
+                    <!-- Hidden input for form submission -->
+                    <input type="hidden" name="university_id" id="university_id" x-model="selectedId" required>
+                    
+                    <!-- Search input -->
+                    <div class="relative">
+                        <input type="text" 
+                            id="university_search"
+                            name="university_search"
+                            x-model="searchQuery"
+                            @input="search(); showDropdown = true"
+                            @focus="showDropdown = true"
+                            @click.away="showDropdown = false"
+                            x-show="!selectedId || showDropdown"
+                            placeholder="Search universities..."
+                            autocomplete="off"
+                            class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        
+                        <!-- Search icon -->
+                        <div x-show="!selectedId || showDropdown" class="absolute right-3 top-2.5 pointer-events-none">
+                            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                            </svg>
+                        </div>
+                        
+                        <!-- Dropdown results -->
+                        <div x-show="showDropdown && (loading || results.length > 0 || (searchQuery.length >= 2 && results.length === 0))"
+                            x-transition
+                            class="absolute z-10 mt-1 w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg shadow-lg max-h-80 overflow-y-auto">
+                            
+                            <!-- Loading state -->
+                            <div x-show="loading" class="p-4 text-center text-gray-500 dark:text-gray-400">
+                                <svg class="animate-spin h-5 w-5 mx-auto text-blue-500 dark:text-blue-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                            </div>
+                            
+                            <!-- Results -->
+                            <div x-show="!loading && results.length > 0">
+                                <template x-for="university in results" :key="university.id">
+                                    <button type="button"
+                                        @click="selectUniversity(university)"
+                                        class="w-full text-left px-4 py-3 hover:bg-blue-50 dark:hover:bg-blue-900/20 border-b border-gray-100 dark:border-gray-700 last:border-b-0 focus:outline-none focus:bg-blue-50 dark:focus:bg-blue-900/20">
+                                        <div class="font-medium text-gray-900 dark:text-white" x-text="university.name"></div>
+                                        <div class="text-sm text-gray-500 dark:text-gray-400">
+                                            <span x-text="university.city"></span><span x-show="university.city">, </span><span x-text="university.country"></span>
+                                        </div>
+                                    </button>
+                                </template>
+                            </div>
+                            
+                            <!-- No results -->
+                            <div x-show="!loading && results.length === 0 && searchQuery.length >= 2" class="p-4 text-center text-gray-500 dark:text-gray-400">
+                                <p class="mb-2">No universities found</p>
+                                <a href="{{ route('universities.create') }}" target="_blank" class="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 text-sm font-medium">
+                                    + Add New University
+                                </a>
+                            </div>
+                            
+                            <!-- Search hint -->
+                            <div x-show="!loading && searchQuery.length < 2 && searchQuery.length > 0" class="p-4 text-center text-gray-400 dark:text-gray-500 text-sm">
+                                Type at least 2 characters to search...
+                            </div>
+                        </div>
+                        
+                        <!-- Selected university display -->
+                        <div x-show="selectedId && !showDropdown" class="mt-2 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <div class="font-medium text-gray-900 dark:text-white" x-text="selectedName"></div>
+                                    <div class="text-sm text-gray-600 dark:text-gray-400" x-text="selectedDetails"></div>
+                                </div>
+                                <button type="button" @click="clearSelection(); showDropdown = true;" class="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 text-sm font-medium">
+                                    Change
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Search by university name, city, or country</p>
+                    
+                    <!-- Validation error display -->
+                    @error('university_id')
+                        <p class="text-xs text-red-600 dark:text-red-400 mt-1">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 <!-- Target Exposures -->
@@ -163,4 +238,91 @@
 </div>
 @endsection
 
+<script>
+function universitySearch(initialId = null, initialName = '') {
+    return {
+        searchQuery: initialName,
+        selectedId: initialId,
+        selectedName: initialName,
+        selectedDetails: '',
+        results: [],
+        loading: false,
+        showDropdown: false,
 
+        init() {
+            // If we have an initial ID and name, fetch the full details
+            if (this.selectedId && this.selectedName) {
+                this.fetchUniversityDetails();
+            }
+        },
+
+        async fetchUniversityDetails() {
+            if (!this.selectedId) return;
+            
+            try {
+                const response = await fetch(`/api/universities/search?q=${encodeURIComponent(this.selectedName)}`);
+                
+                if (!response.ok) {
+                    console.warn('University search returned error, skipping details fetch');
+                    return;
+                }
+                
+                const data = await response.json();
+                
+                if (Array.isArray(data)) {
+                    const university = data.find(u => u.id == this.selectedId);
+                    if (university) {
+                        this.selectedDetails = `${university.city || ''}${university.city && university.country ? ', ' : ''}${university.country || ''}`;
+                    }
+                }
+            } catch (error) {
+                console.warn('Error fetching university details (non-critical):', error.message);
+                // Non-critical error - just skip showing details
+            }
+        },
+
+        async search() {
+            if (this.searchQuery.length < 2) {
+                this.results = [];
+                return;
+            }
+
+            this.loading = true;
+            
+            try {
+                const response = await fetch(`/api/universities/search?q=${encodeURIComponent(this.searchQuery)}`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                this.results = data;
+            } catch (error) {
+                console.error('Error searching universities:', error);
+                this.results = [];
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        selectUniversity(university) {
+            this.selectedId = university.id;
+            this.selectedName = university.name;
+            this.selectedDetails = `${university.city || ''}${university.city && university.country ? ', ' : ''}${university.country || ''}`;
+            this.searchQuery = university.name;
+            this.showDropdown = false;
+            this.results = [];
+        },
+
+        clearSelection() {
+            this.selectedId = null;
+            this.selectedName = '';
+            this.selectedDetails = '';
+            this.searchQuery = '';
+            this.results = [];
+            this.showDropdown = false;
+        }
+    };
+}
+</script>

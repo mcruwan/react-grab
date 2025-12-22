@@ -14,6 +14,15 @@ class Academic extends Model
     use HasFactory, SoftDeletes;
 
     /**
+     * The model's default values for attributes.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'regional_knowledge_main' => 'all_regions',
+    ];
+
+    /**
      * The attributes that are mass assignable.
      *
      * @var array<int, string>
@@ -21,19 +30,12 @@ class Academic extends Model
     protected $fillable = [
         'given_name',
         'family_name',
-        'title',
         'gender',
         'country',
-        'expertise_region', // Region of higher education expertise
-        'state_province', // NEW: For USA/China academics (QS Survey conditional field)
-        'phone_number',
-        'preferred_language',
-        'profile_photo',
+        'state_province', // For USA/China academics (QS Survey conditional field)
         'department',
         'job_title',
         'job_classification',
-        'academic_rank',
-        'location',
         'university_id',
         'years_in_academia',
         'education_level_focus', // QS Survey Page 9 - determines Business Schools page visibility
@@ -42,24 +44,15 @@ class Academic extends Model
         'broad_subject_categories', // Multiple categories (JSON)
         'specific_subject_1',
         'specific_subject_2',
-        'subject_sub_specializations', // NEW: Sub-specializations per subject (JSON)
-        'specialized_in',
+        'subject_sub_specializations', // Sub-specializations per subject (JSON)
         'research',
         'teaching',
-        'administration',
-        'other',
         'orcid_id',
-        'website_url',
-        'linkedin_url',
-        'publications_count',
-        'h_index',
         'status',
         'source_recruitment_method',
         'consent_status',
         'last_contacted_date',
         'survey_participation_count',
-        'influenced_decision',
-        'social_engagement',
         // QS Survey Page 10A - Individual Social Engagement Statements (Likert scale)
         'social_climate_impact',
         'social_disability_support',
@@ -89,10 +82,6 @@ class Academic extends Model
         'subject_sub_specializations' => 'array', // JSON field for sub-specializations per subject
         'research' => 'boolean',
         'teaching' => 'boolean',
-        'administration' => 'boolean',
-        'other' => 'boolean',
-        'publications_count' => 'integer',
-        'h_index' => 'integer',
         'last_contacted_date' => 'date',
         'survey_participation_count' => 'integer',
         // QS Survey contact and optional section preferences
@@ -146,17 +135,6 @@ class Academic extends Model
     {
         if ($subRegion) {
             return $query->where('regional_knowledge_sub', $subRegion);
-        }
-        return $query;
-    }
-
-    /**
-     * Scope a query to filter by expertise region.
-     */
-    public function scopeByExpertiseRegion($query, $expertiseRegion)
-    {
-        if ($expertiseRegion) {
-            return $query->where('expertise_region', $expertiseRegion);
         }
         return $query;
     }
@@ -252,5 +230,13 @@ class Academic extends Model
     public function qsSurveyParticipations(): MorphMany
     {
         return $this->morphMany(QsSurveyParticipation::class, 'participant');
+    }
+
+    /**
+     * Alias for qsSurveyParticipations() for easier query access.
+     */
+    public function participations(): MorphMany
+    {
+        return $this->qsSurveyParticipations();
     }
 }

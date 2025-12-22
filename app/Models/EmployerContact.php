@@ -85,6 +85,14 @@ class EmployerContact extends Model
     }
 
     /**
+     * Alias for qsSurveyParticipations() for easier query access.
+     */
+    public function participations(): MorphMany
+    {
+        return $this->qsSurveyParticipations();
+    }
+
+    /**
      * Get full name.
      */
     public function getFullNameAttribute(): string

@@ -1048,10 +1048,32 @@ class QsSurveyController extends Controller
             'qs_survey_id' => $activeSurvey->id,
             'participant_type' => Academic::class,
             'participant_id' => $academic->id,
-        ])->first();
+        ])->with('surveyUrls')->first();
 
         if (!$participation) {
             return redirect()->route('qs-surveys.academic.start', $academic);
+        }
+
+        // Get pages that should be skipped based on academic's data
+        $skipPages = $this->getSkippablePages($academic);
+
+        // Handle navigation direction for conditional page skipping
+        $previousPage = $participation->current_page ?? 1;
+        $direction = $page >= $previousPage ? 'forward' : 'backward';
+
+        // Log spotlight exposures for subject voting pages when navigating away
+        // This handles Pages 7 and 8 (subject voting) spotlight logging
+        if ($direction === 'forward' && $previousPage >= 7 && $previousPage <= 8) {
+            $this->logSubjectVotingSpotlights($academic, $previousPage);
+        }
+
+        // If the requested page should be skipped, redirect to the appropriate next/previous page
+        if (in_array($page, $skipPages)) {
+            $nextPage = $this->findNextValidPage($page, $skipPages, $direction);
+            return redirect()->route('qs-surveys.academic.wizard', [
+                'academic' => $academic,
+                'page' => $nextPage,
+            ]);
         }
 
         // Update current page
@@ -1067,7 +1089,90 @@ class QsSurveyController extends Controller
             'currentPage' => $page,
             'totalPages' => QsSurveyParticipation::ACADEMIC_TOTAL_PAGES,
             'pageData' => $pageData,
+            'skipPages' => $skipPages,
         ]);
+    }
+
+    /**
+     * Log spotlight exposures for subject voting pages (Pages 7-8).
+     * Called when navigating away from these pages.
+     */
+    protected function logSubjectVotingSpotlights(Academic $academic, int $page): void
+    {
+        // Determine session key based on page
+        $sessionKey = "page{$page}_subject_spotlights";
+        $spotlightData = session($sessionKey, []);
+
+        if (empty($spotlightData)) {
+            return;
+        }
+
+        $spotlights = collect($spotlightData)->map(function ($data) {
+            $spotlight = \App\Models\SpotlightUniversity::find($data['id']);
+            if ($spotlight) {
+                $spotlight->shown_as = $data['shown_as'];
+                return $spotlight;
+            }
+            return null;
+        })->filter();
+
+        if ($spotlights->isNotEmpty()) {
+            $this->spotlightService->logSpotlightExposuresForAcademic($spotlights, $academic);
+        }
+
+        // Clear from session after logging
+        session()->forget($sessionKey);
+    }
+
+    /**
+     * Get pages that should be skipped based on academic's data.
+     * 
+     * Conditional pages:
+     * - Page 5: Skip if only 1 broad category selected
+     * - Page 8: Skip if only 1 specific subject selected
+     * - Page 10: Skip if education_level_focus is not 'masters' or 'all'
+     */
+    protected function getSkippablePages(Academic $academic): array
+    {
+        $skipPages = [];
+
+        // Page 5: Broad Category Voting #2 - skip if only 1 category
+        $broadCategories = $academic->broad_subject_categories ?? [];
+        if (!is_array($broadCategories) || count($broadCategories) < 2) {
+            $skipPages[] = 5;
+        }
+
+        // Page 8: Subject Voting #2 - skip if only 1 subject
+        if (!$academic->specific_subject_2) {
+            $skipPages[] = 8;
+        }
+
+        // Page 10: Business Schools - skip if education level is not 'masters' or 'all'
+        if (!in_array($academic->education_level_focus, ['masters', 'all'])) {
+            $skipPages[] = 10;
+        }
+
+        return $skipPages;
+    }
+
+    /**
+     * Find the next valid page that should not be skipped.
+     */
+    protected function findNextValidPage(int $currentPage, array $skipPages, string $direction): int
+    {
+        $totalPages = QsSurveyParticipation::ACADEMIC_TOTAL_PAGES;
+        $step = $direction === 'forward' ? 1 : -1;
+        $nextPage = $currentPage + $step;
+
+        while ($nextPage >= 1 && $nextPage <= $totalPages) {
+            if (!in_array($nextPage, $skipPages)) {
+                return $nextPage;
+            }
+            $nextPage += $step;
+        }
+
+        // If no valid page found, return the closest boundary
+        return $direction === 'forward' ? $totalPages : 1;
     }
 
     /**
@@ -1101,6 +1206,21 @@ class QsSurveyController extends Controller
 
     /**
      * Get page-specific data for the wizard.
+     * 
+     * Page structure (13 pages):
+     * 1: Personal Details (copy-paste)
+     * 2: Knowledge Specification (guidance)
+     * 3: Specific Subjects (guidance)
+     * 4: Broad Category Voting #1 (copy-paste)
+     * 5: Broad Category Voting #2 (copy-paste, conditional)
+     * 6: Influence Factors (guidance)
+     * 7: Subject Voting #1 (copy-paste)
+     * 8: Subject Voting #2 (copy-paste, conditional)
+     * 9: Education Level Focus (guidance)
+     * 10: Business Schools (copy-paste, conditional)
+     * 11: Social Engagement (guidance)
+     * 12: Contact Preferences (guidance)
+     * 13: Survey Complete (summary)
      */
     protected function getPageData(Academic $academic, int $page): array
     {
@@ -1112,17 +1232,25 @@ class QsSurveyController extends Controller
             case 3:
                 return $this->getPage3Data($academic);
             case 4:
+                return $this->getPage4Data($academic);
             case 5:
-                return $this->getPage4_5Data($academic);
+                return $this->getPage5Data($academic);
             case 6:
+                return $this->getPage6Data($academic);
             case 7:
-                return $this->getPage6_7Data($academic);
+                return $this->getPage7Data($academic);
             case 8:
                 return $this->getPage8Data($academic);
             case 9:
                 return $this->getPage9Data($academic);
             case 10:
                 return $this->getPage10Data($academic);
+            case 11:
+                return $this->getPage11Data($academic);
+            case 12:
+                return $this->getPage12Data($academic);
+            case 13:
+                return $this->getPage13Data($academic);
             default:
                 return [];
         }
@@ -1175,16 +1303,16 @@ class QsSurveyController extends Controller
                     'value' => academic_options('job_classifications')[$academic->job_classification] ?? $academic->job_classification,
                     'required' => true,
                 ],
-                'expertise_region' => [
+                'country' => [
                     'label' => 'Country/Territory',
-                    'value' => academic_options('expertise_regions')[$academic->expertise_region] ?? $academic->expertise_region,
+                    'value' => $this->getAcademicCountryLabel($academic),
                     'required' => true,
                 ],
                 'state_province' => [
-                    'label' => $academic->expertise_region === 'US' ? 'State/Territory' : ($academic->expertise_region === 'CN' ? 'Province' : 'State/Province'),
+                    'label' => $this->getAcademicCountryCode($academic) === 'US' ? 'State/Territory' : ($this->getAcademicCountryCode($academic) === 'CN' ? 'Province' : 'State/Province'),
                     'value' => $this->getStateProvinceLabel($academic),
-                    'required' => in_array($academic->expertise_region, ['US', 'CN']),
-                    'show' => in_array($academic->expertise_region, ['US', 'CN']),
+                    'required' => in_array($this->getAcademicCountryCode($academic), ['US', 'CN']),
+                    'show' => in_array($this->getAcademicCountryCode($academic), ['US', 'CN']),
                 ],
                 'university' => [
                     'label' => 'Your Institution',
@@ -1205,7 +1333,9 @@ class QsSurveyController extends Controller
      */
     protected function getPage2Data(Academic $academic): array
     {
-        $mainRegion = academic_options('regional_knowledge_main')[$academic->regional_knowledge_main] ?? $academic->regional_knowledge_main;
+        // Default to 'all_regions' if not set (matches edit form default behavior)
+        $regionalKnowledgeMain = $academic->regional_knowledge_main ?? 'all_regions';
+        $mainRegion = academic_options('regional_knowledge_main')[$regionalKnowledgeMain] ?? 'All regions';
         $subRegion = null;
         
         if ($academic->regional_knowledge_sub && $academic->regional_knowledge_main) {
@@ -1239,34 +1369,65 @@ class QsSurveyController extends Controller
 
     /**
      * Page 3: Specific Subjects
+     * 
+     * Shows selected specific subjects AND all available sub-specializations
+     * for subjects that have them (Art & Design, Computer Science, etc.)
      */
     protected function getPage3Data(Academic $academic): array
     {
         $subjects = [];
-        $subSpecs = [];
+        $subjectKeys = [];
+        $allSubSpecializations = config('academic_options.subject_sub_specializations', []);
+        
+        // Collect available sub-specializations (all options for copy-paste)
+        $availableSubSpecs = [];
+        // Collect user's selected sub-specializations
+        $selectedSubSpecs = [];
+        $userSubSpecs = $academic->subject_sub_specializations ?? [];
 
         if ($academic->specific_subject_1) {
-            $subjects[] = academic_options('specific_subjects')[$academic->specific_subject_1] ?? $academic->specific_subject_1;
+            $subjectKey = $academic->specific_subject_1;
+            $subjectKeys[] = $subjectKey;
+            $subjects[] = academic_options('specific_subjects')[$subjectKey] ?? $subjectKey;
             
-            // Get sub-specializations for this subject
-            if (is_array($academic->subject_sub_specializations) && isset($academic->subject_sub_specializations[$academic->specific_subject_1])) {
+            // Get ALL available sub-specializations for this subject (for copy-paste guidance)
+            if (isset($allSubSpecializations[$subjectKey])) {
+                $availableSubSpecs[$subjectKey] = [
+                    'subject_label' => academic_options('specific_subjects')[$subjectKey] ?? $subjectKey,
+                    'options' => $allSubSpecializations[$subjectKey],
+                ];
+            }
+            
+            // Get user's selected sub-specializations for this subject
+            if (is_array($userSubSpecs) && isset($userSubSpecs[$subjectKey])) {
                 $specLabels = [];
-                foreach ($academic->subject_sub_specializations[$academic->specific_subject_1] as $spec) {
-                    $specLabels[] = config("academic_options.subject_sub_specializations.{$academic->specific_subject_1}.{$spec}") ?? $spec;
+                foreach ($userSubSpecs[$subjectKey] as $spec) {
+                    $specLabels[] = $allSubSpecializations[$subjectKey][$spec] ?? $spec;
                 }
-                $subSpecs[$academic->specific_subject_1] = $specLabels;
+                $selectedSubSpecs[$subjectKey] = $specLabels;
             }
         }
 
         if ($academic->specific_subject_2) {
-            $subjects[] = academic_options('specific_subjects')[$academic->specific_subject_2] ?? $academic->specific_subject_2;
+            $subjectKey = $academic->specific_subject_2;
+            $subjectKeys[] = $subjectKey;
+            $subjects[] = academic_options('specific_subjects')[$subjectKey] ?? $subjectKey;
             
-            if (is_array($academic->subject_sub_specializations) && isset($academic->subject_sub_specializations[$academic->specific_subject_2])) {
+            // Get ALL available sub-specializations for this subject (for copy-paste guidance)
+            if (isset($allSubSpecializations[$subjectKey])) {
+                $availableSubSpecs[$subjectKey] = [
+                    'subject_label' => academic_options('specific_subjects')[$subjectKey] ?? $subjectKey,
+                    'options' => $allSubSpecializations[$subjectKey],
+                ];
+            }
+            
+            // Get user's selected sub-specializations for this subject
+            if (is_array($userSubSpecs) && isset($userSubSpecs[$subjectKey])) {
                 $specLabels = [];
-                foreach ($academic->subject_sub_specializations[$academic->specific_subject_2] as $spec) {
-                    $specLabels[] = config("academic_options.subject_sub_specializations.{$academic->specific_subject_2}.{$spec}") ?? $spec;
+                foreach ($userSubSpecs[$subjectKey] as $spec) {
+                    $specLabels[] = $allSubSpecializations[$subjectKey][$spec] ?? $spec;
                 }
-                $subSpecs[$academic->specific_subject_2] = $specLabels;
+                $selectedSubSpecs[$subjectKey] = $specLabels;
             }
         }
 
@@ -1276,28 +1437,73 @@ class QsSurveyController extends Controller
                     'label' => 'Specific Subjects',
                     'value' => implode(', ', $subjects),
                     'items' => $subjects,
+                    'keys' => $subjectKeys,
                     'required' => true,
                 ],
             ],
-            'sub_specializations' => $subSpecs,
+            // All available options for subjects that have sub-specializations (for copy-paste)
+            'available_sub_specializations' => $availableSubSpecs,
+            // User's selected sub-specializations (if any)
+            'selected_sub_specializations' => $selectedSubSpecs,
+            // Legacy key for backward compatibility
+            'sub_specializations' => $selectedSubSpecs,
         ];
     }
 
     /**
-     * Pages 4-5: University Voting (Broad Categories)
+     * Page 4: Broad Category Voting #1
+     * Shows universities to nominate for the FIRST broad subject category selected.
      */
-    protected function getPage4_5Data(Academic $academic): array
+    protected function getPage4Data(Academic $academic): array
     {
-        $broadCategories = [];
-        if (is_array($academic->broad_subject_categories)) {
-            foreach ($academic->broad_subject_categories as $cat) {
-                $broadCategories[$cat] = academic_options('broad_subject_categories')[$cat] ?? $cat;
-            }
+        $broadCategories = $academic->broad_subject_categories ?? [];
+        $categoryIndex = 0; // First category
+        
+        if (empty($broadCategories) || !isset($broadCategories[$categoryIndex])) {
+            return [
+                'has_category' => false,
+                'message' => 'No broad subject categories selected.',
+            ];
         }
 
+        $categoryKey = $broadCategories[$categoryIndex];
+        $categoryLabel = academic_options('broad_subject_categories')[$categoryKey] ?? $categoryKey;
+
+        return $this->getBroadCategoryVotingData($academic, $categoryKey, $categoryLabel, $categoryIndex + 1);
+    }
+
+    /**
+     * Page 5: Broad Category Voting #2 (Conditional)
+     * Shows universities to nominate for the SECOND broad subject category selected.
+     * This page is skipped if only one category was selected.
+     */
+    protected function getPage5Data(Academic $academic): array
+    {
+        $broadCategories = $academic->broad_subject_categories ?? [];
+        $categoryIndex = 1; // Second category
+        
+        if (count($broadCategories) < 2 || !isset($broadCategories[$categoryIndex])) {
+            return [
+                'has_category' => false,
+                'message' => 'Only one broad subject category was selected. This page can be skipped.',
+            ];
+        }
+
+        $categoryKey = $broadCategories[$categoryIndex];
+        $categoryLabel = academic_options('broad_subject_categories')[$categoryKey] ?? $categoryKey;
+
+        return $this->getBroadCategoryVotingData($academic, $categoryKey, $categoryLabel, $categoryIndex + 1);
+    }
+
+    /**
+     * Helper method for broad category voting data.
+     * Provides 10 domestic + 30 international universities to nominate.
+     */
+    protected function getBroadCategoryVotingData(Academic $academic, string $categoryKey, string $categoryLabel, int $categoryNumber): array
+    {
         // Get the academic's country code and full name
-        $countryCode = $academic->expertise_region;
-        $countryName = academic_options('expertise_regions')[$countryCode] ?? $countryCode;
+        $countryCode = $this->getAcademicCountryCode($academic);
+        $countryName = $this->getAcademicCountryLabel($academic);
         
         // Get spotlight universities for this academic (does NOT log exposures yet)
         $activeSurvey = QsSurvey::academic()->active()->first();
@@ -1307,74 +1513,102 @@ class QsSurveyController extends Controller
             $spotlightData = $this->spotlightService->getSpotlightUniversitiesForAcademic($activeSurvey, $academic);
             
             // Store spotlight models in session for logging on form submission
-            // This prevents spotlights from disappearing on page refresh
-            session(['page4_spotlights' => $spotlightData['spotlights']->map(function($s) {
+            session(["page{$categoryNumber}_spotlights" => $spotlightData['spotlights']->map(function($s) {
                 return ['id' => $s->id, 'shown_as' => $s->shown_as ?? 'international'];
             })->toArray()]);
         }
         
         $spotlightIds = $spotlightData['spotlight_ids'];
         
+        // Get spotlight university names to exclude from regular results (prevent duplicates by name)
+        $spotlightNames = $spotlightData['domestic']->pluck('name')
+            ->merge($spotlightData['international']->pluck('name'))
+            ->unique()
+            ->toArray();
+        
         // Get domestic universities (same country as academic)
-        // Exclude spotlight universities to prevent duplicates
-        // Randomize order for unbiased voting
-        // Limit to ensure total (spotlight + regular) = exactly 10
         $domesticSpotlightCount = $spotlightData['domestic']->count();
         $domesticLimit = max(0, 10 - $domesticSpotlightCount);
+        
+        // Fetch extra to account for duplicates in the database, then deduplicate by name
+        $domesticFetchLimit = $domesticLimit * 3; // Fetch 3x to ensure enough unique results
         
         $domesticQuery = University::where(function ($query) use ($countryCode, $countryName) {
                 $query->where('country', $countryCode)
                       ->orWhere('country', $countryName);
             })
-            ->where('id', '!=', $academic->university_id); // Exclude academic's own institution
+            ->where('id', '!=', $academic->university_id);
         
         if (!empty($spotlightIds)) {
             $domesticQuery->whereNotIn('id', $spotlightIds);
         }
         
+        // Also exclude spotlight names to prevent name duplicates
+        if (!empty($spotlightNames)) {
+            $domesticQuery->whereNotIn('name', $spotlightNames);
+        }
+        
         $regularDomestic = $domesticQuery->inRandomOrder()
+            ->take($domesticFetchLimit)
+            ->get(['id', 'name', 'country', 'city'])
+            ->unique('name') // Deduplicate by university name
             ->take($domesticLimit)
-            ->get(['id', 'name', 'country', 'city']);
+            ->values(); // Reset keys
         
         // Get international universities (different country)
-        // Exclude spotlight universities to prevent duplicates
-        // Randomize order for unbiased voting
-        // Limit to ensure total (spotlight + regular) = exactly 30
         $internationalSpotlightCount = $spotlightData['international']->count();
         $internationalLimit = max(0, 30 - $internationalSpotlightCount);
+        
+        // Fetch extra to account for duplicates in the database, then deduplicate by name
+        $internationalFetchLimit = $internationalLimit * 3;
         
         $internationalQuery = University::where(function ($query) use ($countryCode, $countryName) {
                 $query->where('country', '!=', $countryCode)
                       ->where('country', '!=', $countryName);
             })
-            ->where('id', '!=', $academic->university_id); // Exclude academic's own institution
+            ->where('id', '!=', $academic->university_id);
         
         if (!empty($spotlightIds)) {
             $internationalQuery->whereNotIn('id', $spotlightIds);
         }
         
-        $regularInternational = $internationalQuery->inRandomOrder()
-            ->take($internationalLimit)
-            ->get(['id', 'name', 'country', 'city']);
+        // Also exclude spotlight names to prevent name duplicates
+        if (!empty($spotlightNames)) {
+            $internationalQuery->whereNotIn('name', $spotlightNames);
+        }
         
-        // Merge spotlight universities with regular universities and re-shuffle
-        // This ensures spotlight universities appear in random positions (no visual distinction)
-        // Total will be exactly 10 domestic and 30 international
+        $regularInternational = $internationalQuery->inRandomOrder()
+            ->take($internationalFetchLimit)
+            ->get(['id', 'name', 'country', 'city'])
+            ->unique('name') // Deduplicate by university name
+            ->take($internationalLimit)
+            ->values(); // Reset keys
+        
+        // Merge spotlights with regular universities, deduplicate again by name, and shuffle
         $domesticUniversities = $spotlightData['domestic']
             ->merge($regularDomestic)
-            ->shuffle();
-        
+            ->unique('name')
+            ->take(10)
+            ->shuffle()
+            ->values();
+            
         $internationalUniversities = $spotlightData['international']
             ->merge($regularInternational)
-            ->shuffle();
+            ->unique('name')
+            ->take(30)
+            ->shuffle()
+            ->values();
 
         return [
+            'has_category' => true,
+            'category_key' => $categoryKey,
+            'category_label' => $categoryLabel,
+            'category_number' => $categoryNumber,
             'instructions' => [
                 'domestic' => 'Up to 10 domestic institutions',
                 'international' => 'Up to 30 international institutions',
                 'other' => 'Other commended institutions (free text)',
             ],
-            'broad_categories' => $broadCategories,
             'country' => $countryName,
             'country_code' => $countryCode,
             'domestic_universities' => $domesticUniversities,
@@ -1383,44 +1617,290 @@ class QsSurveyController extends Controller
     }
 
     /**
-     * Pages 6-7: Specific Subject Voting
+     * Page 6: Influence Factors (Guidance)
+     * Shows the 13 factors that the user will rate in the QS Survey.
      */
-    protected function getPage6_7Data(Academic $academic): array
+    protected function getPage6Data(Academic $academic): array
     {
-        $subjects = [];
-        if ($academic->specific_subject_1) {
-            $subjects[$academic->specific_subject_1] = academic_options('specific_subjects')[$academic->specific_subject_1] ?? $academic->specific_subject_1;
-        }
-        if ($academic->specific_subject_2) {
-            $subjects[$academic->specific_subject_2] = academic_options('specific_subjects')[$academic->specific_subject_2] ?? $academic->specific_subject_2;
-        }
-
         return [
-            'instructions' => 'Up to 10 institutions per subject',
-            'specific_subjects' => $subjects,
+            'factors' => [
+                'quality_graduates' => 'Quality of graduates',
+                'volume_research' => 'Volume of research',
+                'faculty_international' => "Faculty's international profile",
+                'environmental_impact' => 'Environmental impact',
+                'social_impact' => 'Social impact',
+                'infrastructure' => 'Infrastructure',
+                'international_alumni' => 'International alumni',
+                'research_quality' => 'Research quality',
+                'industry_partnerships' => 'Partnerships with industry',
+                'highly_cited' => 'Highly cited papers',
+                'admission_criteria' => 'Admission criteria',
+                'teaching_quality' => 'Teaching quality',
+                'other' => 'Other (with text field)',
+            ],
+            'scale' => ['1 - No Influence', '2', '3', '4', '5 - Strong Influence'],
+            'note' => 'This question will not be considered in rankings analysis - for QS research only.',
         ];
     }
 
     /**
-     * Page 8: Business Schools (Conditional)
+     * Page 7: Subject Voting #1
+     * Shows universities to nominate for the FIRST specific subject selected.
+     */
+    protected function getPage7Data(Academic $academic): array
+    {
+        if (!$academic->specific_subject_1) {
+        return [
+                'has_subject' => false,
+                'message' => 'No specific subjects selected.',
+            ];
+        }
+
+        $subjectKey = $academic->specific_subject_1;
+        $subjectLabel = academic_options('specific_subjects')[$subjectKey] ?? $subjectKey;
+
+        return $this->getSubjectVotingData($academic, $subjectKey, $subjectLabel, 1);
+    }
+
+    /**
+     * Page 8: Subject Voting #2 (Conditional)
+     * Shows universities to nominate for the SECOND specific subject selected.
+     * This page is skipped if only one subject was selected.
      */
     protected function getPage8Data(Academic $academic): array
     {
-        // Check if business-related subjects are selected
-        $businessSubjects = ['business_management_studies', 'accounting_finance', 'marketing'];
-        $hasBusinessSubject = in_array($academic->specific_subject_1, $businessSubjects) 
-            || in_array($academic->specific_subject_2, $businessSubjects);
+        if (!$academic->specific_subject_2) {
+            return [
+                'has_subject' => false,
+                'message' => 'Only one specific subject was selected. This page can be skipped.',
+            ];
+        }
+
+        $subjectKey = $academic->specific_subject_2;
+        $subjectLabel = academic_options('specific_subjects')[$subjectKey] ?? $subjectKey;
+
+        return $this->getSubjectVotingData($academic, $subjectKey, $subjectLabel, 2);
+    }
+
+    /**
+     * Helper method for subject voting data.
+     * Provides 10 universities total (matching actual QS survey format for subject-specific voting).
+     * Includes spotlight universities as priority, then fills with domestic and international mix.
+     */
+    protected function getSubjectVotingData(Academic $academic, string $subjectKey, string $subjectLabel, int $subjectNumber): array
+    {
+        $countryCode = $this->getAcademicCountryCode($academic);
+        $countryName = $this->getAcademicCountryLabel($academic);
+
+        // 1. Get spotlight universities FIRST (priority for QS Subject Rankings)
+        $activeSurvey = QsSurvey::academic()->active()->first();
+        $spotlightUniversities = collect();
+        $spotlightIds = [];
+        $spotlightNames = [];
+
+        if ($activeSurvey) {
+            $spotlightData = $this->spotlightService->getSpotlightUniversitiesForAcademic($activeSurvey, $academic);
+            
+            // Combine domestic + international spotlights (max 5 to leave room for balance)
+            $spotlightUniversities = $spotlightData['domestic']
+                ->merge($spotlightData['international'])
+                ->unique('name')
+                ->take(5);
+            
+            $spotlightIds = $spotlightData['spotlight_ids'];
+            $spotlightNames = $spotlightUniversities->pluck('name')->toArray();
+            
+            // Store spotlight data in session for logging when academic progresses
+            $sessionKey = "page" . (6 + $subjectNumber) . "_subject_spotlights";
+            session([$sessionKey => $spotlightData['spotlights']->map(fn($s) => [
+                'id' => $s->id,
+                'shown_as' => $s->shown_as ?? 'international'
+            ])->toArray()]);
+        }
+
+        // 2. Calculate remaining slots after spotlights
+        $remainingSlots = 10 - $spotlightUniversities->count();
+        
+        // Allocate remaining slots: aim for ~2-3 domestic, rest international
+        $domesticSlots = min(3, max(2, (int) ceil($remainingSlots / 2)));
+        $internationalSlots = $remainingSlots - $domesticSlots;
+
+        // 3. Get domestic universities (excluding spotlights and own university)
+        // First try to get universities tagged with this subject
+        $domesticQuery = University::where(function ($query) use ($countryCode, $countryName) {
+                $query->where('country', $countryCode)
+                      ->orWhere('country', $countryName);
+            })
+            ->where('id', '!=', $academic->university_id);
+
+        if (!empty($spotlightIds)) {
+            $domesticQuery->whereNotIn('id', $spotlightIds);
+        }
+        if (!empty($spotlightNames)) {
+            $domesticQuery->whereNotIn('name', $spotlightNames);
+        }
+
+        // Try tagged universities first
+        $domesticTaggedQuery = clone $domesticQuery;
+        $domesticTaggedUniversities = $domesticTaggedQuery
+            ->bySubject($subjectKey)
+            ->inRandomOrder()
+            ->take($domesticSlots * 2)
+            ->get(['id', 'name', 'country', 'city'])
+            ->unique('name');
+
+        // If not enough tagged, supplement with untagged
+        $domesticUniversities = $domesticTaggedUniversities;
+        if ($domesticUniversities->count() < $domesticSlots) {
+            $additionalNeeded = $domesticSlots - $domesticUniversities->count();
+            $excludeIds = $domesticUniversities->pluck('id')->toArray();
+            
+            $additionalDomestic = $domesticQuery
+                ->whereNotIn('id', $excludeIds)
+                ->inRandomOrder()
+                ->take($additionalNeeded * 2)
+                ->get(['id', 'name', 'country', 'city'])
+                ->unique('name')
+                ->take($additionalNeeded);
+            
+            $domesticUniversities = $domesticUniversities->merge($additionalDomestic);
+        }
+        $domesticUniversities = $domesticUniversities->take($domesticSlots)->values();
+
+        // 4. Get international universities (excluding spotlights and own university)
+        // First try to get universities tagged with this subject
+        $internationalQuery = University::where(function ($query) use ($countryCode, $countryName) {
+                $query->where('country', '!=', $countryCode)
+                      ->where('country', '!=', $countryName);
+            })
+            ->where('id', '!=', $academic->university_id);
+
+        if (!empty($spotlightIds)) {
+            $internationalQuery->whereNotIn('id', $spotlightIds);
+        }
+        if (!empty($spotlightNames)) {
+            $internationalQuery->whereNotIn('name', $spotlightNames);
+        }
+
+        // Try tagged universities first
+        $internationalTaggedQuery = clone $internationalQuery;
+        $internationalTaggedUniversities = $internationalTaggedQuery
+            ->bySubject($subjectKey)
+            ->inRandomOrder()
+            ->take($internationalSlots * 2)
+            ->get(['id', 'name', 'country', 'city'])
+            ->unique('name');
+
+        // If not enough tagged, supplement with untagged
+        $internationalUniversities = $internationalTaggedUniversities;
+        if ($internationalUniversities->count() < $internationalSlots) {
+            $additionalNeeded = $internationalSlots - $internationalUniversities->count();
+            $excludeIds = $internationalUniversities->pluck('id')->toArray();
+            
+            $additionalInternational = $internationalQuery
+                ->whereNotIn('id', $excludeIds)
+                ->inRandomOrder()
+                ->take($additionalNeeded * 2)
+                ->get(['id', 'name', 'country', 'city'])
+                ->unique('name')
+                ->take($additionalNeeded);
+            
+            $internationalUniversities = $internationalUniversities->merge($additionalInternational);
+        }
+        $internationalUniversities = $internationalUniversities->take($internationalSlots)->values();
+
+        // 5. Merge all universities: spotlights + domestic + international
+        $universities = $spotlightUniversities
+            ->merge($domesticUniversities)
+            ->merge($internationalUniversities)
+            ->unique('name')
+            ->take(10)
+            ->shuffle() // Randomize order so spotlights aren't always first
+            ->values();
 
         return [
-            'show_business_schools' => $hasBusinessSubject,
-            'instructions' => 'Up to 10 business schools',
+            'has_subject' => true,
+            'subject_key' => $subjectKey,
+            'subject_label' => $subjectLabel,
+            'subject_number' => $subjectNumber,
+            'instructions' => "Please identify up to ten institutions that demonstrates academic excellence in {$subjectLabel}.",
+            'country' => $countryName,
+            'country_code' => $countryCode,
+            'universities' => $universities, // Single list of 10 total
+            'spotlight_count' => $spotlightUniversities->count(),
         ];
     }
 
     /**
-     * Page 9: Social Engagement
+     * Page 9: Education Level Focus (Guidance)
+     * Shows the education level question that determines if Business Schools page appears.
      */
     protected function getPage9Data(Academic $academic): array
+    {
+        return [
+            'question' => "In your role as {$this->getJobClassificationLabel($academic)}, what level of education are you primarily focused on?",
+            'options' => [
+                'undergraduate' => 'Undergraduate',
+                'masters' => 'Masters',
+                'doctoral' => 'Doctoral Degree (PhD, DBA)',
+                'executive' => 'Executive or Continuing Education',
+                'all' => 'All',
+                'other' => 'Other',
+            ],
+            'current_value' => $academic->education_level_focus,
+            'current_label' => $this->getEducationLevelLabel($academic),
+            'note' => 'If you select "Masters" or "All", you will also be asked about Business Schools.',
+        ];
+    }
+
+    /**
+     * Page 10: Business Schools (Conditional - Copy-Paste)
+     * Shows business schools to nominate. Only appears if education_level_focus is 'masters' or 'all'.
+     */
+    protected function getPage10Data(Academic $academic): array
+    {
+        // Business Schools page only appears if education level is 'masters' or 'all'
+        $showBusinessSchools = in_array($academic->education_level_focus, ['masters', 'all']);
+        
+        if (!$showBusinessSchools) {
+            return [
+                'show_business_schools' => false,
+                'message' => 'This page only appears if education level is "Masters" or "All".',
+            ];
+        }
+        
+        $countryCode = $this->getAcademicCountryCode($academic);
+        $countryName = $this->getAcademicCountryLabel($academic);
+        
+        // For Phase 1: Show all universities (no business school filtering)
+        // In Phase 2, we can add subject tagging to filter business schools
+        // Fetch extra to account for duplicates in the database, then deduplicate by name
+        $universities = University::where(function ($query) use ($countryCode, $countryName) {
+                $query->where('country', '!=', $countryCode)
+                      ->where('country', '!=', $countryName);
+            })
+            ->where('id', '!=', $academic->university_id)
+            ->inRandomOrder()
+            ->take(120) // Fetch 3x to ensure enough unique results after deduplication
+            ->get(['id', 'name', 'country', 'city'])
+            ->unique('name') // Deduplicate by university name
+            ->take(40)
+            ->shuffle()
+            ->values(); // Reset keys
+
+        return [
+            'show_business_schools' => true,
+            'instructions' => 'Up to 10 business schools',
+            'universities' => $universities,
+            'note' => 'Your nominations contribute to QS Global MBA Rankings, QS Business Masters Rankings, and QS Executive MBA Rankings.',
+        ];
+    }
+
+    /**
+     * Page 11: Social Engagement (Guidance)
+     * Shows the 6 social engagement statements to rate.
+     */
+    protected function getPage11Data(Academic $academic): array
     {
         return [
             'statements' => [
@@ -1433,22 +1913,89 @@ class QsSurveyController extends Controller
             ],
             'scale' => ['Strongly disagree', 'Disagree', 'Neither agree nor disagree', 'Agree', 'Strongly agree'],
             'university_name' => $academic->university?->name,
+            'note' => 'These responses contribute to QS Sustainability Rankings.',
         ];
     }
 
     /**
-     * Page 10: Summary & Completion
+     * Page 12: Contact Preferences (Guidance)
+     * Shows the contact preference options.
      */
-    protected function getPage10Data(Academic $academic): array
+    protected function getPage12Data(Academic $academic): array
+    {
+        return [
+            'preferences' => [
+                'insights' => [
+                    'label' => 'Yes, I would like to receive further insights from QS',
+                    'field' => 'contact_pref_insights',
+                    'current_value' => $academic->contact_pref_insights,
+                ],
+                'research' => [
+                    'label' => 'Yes, I would like to be contacted for further research',
+                    'field' => 'contact_pref_research',
+                    'current_value' => $academic->contact_pref_research,
+                ],
+                'future_surveys' => [
+                    'label' => 'Yes, I would like to participate in future editions of the academic survey',
+                    'field' => 'contact_pref_future_surveys',
+                    'current_value' => $academic->contact_pref_future_surveys,
+                ],
+            ],
+            'note' => 'Your details will not be passed to any third parties without your consent.',
+        ];
+    }
+
+    /**
+     * Page 13: Survey Complete (Summary)
+     * Shows completion message and optional sections.
+     */
+    protected function getPage13Data(Academic $academic): array
     {
         return [
             'optional_sections' => [
-                'student_experience' => 'Your experience as a student',
-                'global_flow' => 'Your view on global students\' flow',
                 'online_learning' => 'Online learning',
+                'global_flow' => "Your view on global students' flow",
+                'student_experience' => 'Your experience as a student',
             ],
-            'academic' => $academic,
+            'summary' => [
+                'academic_name' => $academic->full_name,
+                'institution' => $academic->university?->name ?? 'Not specified',
+                'broad_categories_count' => is_array($academic->broad_subject_categories) ? count($academic->broad_subject_categories) : 0,
+                'specific_subjects_count' => ($academic->specific_subject_1 ? 1 : 0) + ($academic->specific_subject_2 ? 1 : 0),
+            ],
         ];
+    }
+
+    /**
+     * Get job classification label for display.
+     */
+    protected function getJobClassificationLabel(Academic $academic): string
+    {
+        if (!$academic->job_classification) {
+            return 'Academic';
+        }
+        return academic_options('job_classifications')[$academic->job_classification] ?? $academic->job_classification;
+    }
+
+    /**
+     * Get education level label for display.
+     */
+    protected function getEducationLevelLabel(Academic $academic): ?string
+    {
+        if (!$academic->education_level_focus) {
+            return null;
+        }
+        
+        $options = [
+            'undergraduate' => 'Undergraduate',
+            'masters' => 'Masters',
+            'doctoral' => 'Doctoral Degree (PhD, DBA)',
+            'executive' => 'Executive or Continuing Education',
+            'all' => 'All',
+            'other' => 'Other',
+        ];
+        
+        return $options[$academic->education_level_focus] ?? $academic->education_level_focus;
     }
 
     /**
@@ -1460,15 +2007,52 @@ class QsSurveyController extends Controller
             return null;
         }
 
-        if ($academic->expertise_region === 'US') {
+        $countryCode = $this->getAcademicCountryCode($academic);
+
+        if ($countryCode === 'US') {
             return academic_options('us_states')[$academic->state_province] ?? $academic->state_province;
         }
 
-        if ($academic->expertise_region === 'CN') {
+        if ($countryCode === 'CN') {
             return academic_options('chinese_provinces')[$academic->state_province] ?? $academic->state_province;
         }
 
         return $academic->state_province;
+    }
+
+    /**
+     * Get academic's country code.
+     * Falls back to university's country if academic's country is not set.
+     */
+    protected function getAcademicCountryCode(Academic $academic): ?string
+    {
+        // First try academic's own country field
+        if ($academic->country) {
+            return $academic->country;
+        }
+
+        // Fallback to university's country
+        if ($academic->university && $academic->university->country) {
+            return $academic->university->country;
+        }
+
+        return null;
+    }
+
+    /**
+     * Get academic's country label (full name).
+     * Uses the countries option list to get the label.
+     */
+    protected function getAcademicCountryLabel(Academic $academic): ?string
+    {
+        $countryCode = $this->getAcademicCountryCode($academic);
+        
+        if (!$countryCode) {
+            return null;
+        }
+
+        // Try to get label from countries options
+        return academic_options('countries')[$countryCode] ?? $countryCode;
     }
 
     // =========================================================================
@@ -1623,7 +2207,7 @@ class QsSurveyController extends Controller
             'qs_survey_id' => $activeSurvey->id,
             'participant_type' => EmployerContact::class,
             'participant_id' => $employerContact->id,
-        ])->first();
+        ])->with('surveyUrls')->first();
 
         if (!$participation) {
             return redirect()->route('qs-surveys.employer.start', $employerContact);
@@ -1681,7 +2265,7 @@ class QsSurveyController extends Controller
     public function saveEmployerVotingData(Request $request, EmployerContact $employerContact)
     {
         $validated = $request->validate([
-            'page' => 'required|integer|min:1|max:10',
+            'page' => 'required|integer|min:1|max:' . QsSurveyParticipation::EMPLOYER_TOTAL_PAGES,
             'voting_type' => 'nullable|string',
             'universities_voted' => 'nullable|array',
             'universities_voted.*' => 'string',
@@ -2115,8 +2699,8 @@ class QsSurveyController extends Controller
     public function saveVotingData(Request $request, Academic $academic)
     {
         $validated = $request->validate([
-            'page' => 'required|integer|min:1|max:10',
-            'voting_type' => 'required|string|in:broad_subject,specific_subject,business_school',
+            'page' => 'required|integer|min:1|max:' . QsSurveyParticipation::ACADEMIC_TOTAL_PAGES,
+            'voting_type' => 'required|string|in:broad_subject,broad_subject_2,specific_subject,specific_subject_2,business_school',
             'domestic_voted' => 'nullable|array',
             'domestic_voted.*' => 'string',
             'international_voted' => 'nullable|array',
@@ -2666,7 +3250,7 @@ class QsSurveyController extends Controller
             ], [
                 'academic_email_id' => $academicEmail?->id,
                 'status' => 'completed',
-                'current_page' => 10,
+                'current_page' => QsSurveyParticipation::ACADEMIC_TOTAL_PAGES,
                 'notes' => 'Legacy data imported from 2026 survey via Add Survey Link feature',
                 'started_at' => now()->subYear(),
                 'completed_at' => now()->subYear(),

@@ -147,7 +147,7 @@
                 <div class="space-y-3">
                     @foreach($academicRanks as $rank)
                         <div class="flex items-center justify-between">
-                            <span class="text-gray-700 dark:text-gray-300 font-medium">{{ ucfirst(str_replace('_', ' ', $rank->academic_rank)) }}</span>
+                            <span class="text-gray-700 dark:text-gray-300 font-medium">{{ ucfirst(str_replace('_', ' ', $rank->job_classification)) }}</span>
                             <div class="flex items-center">
                                 <div class="w-32 bg-gray-200 dark:bg-gray-700 rounded-full h-2 mr-3">
                                     <div class="bg-green-600 dark:bg-green-500 h-2 rounded-full" style="width: {{ ($rank->total / $academicRanks->first()->total) * 100 }}%"></div>

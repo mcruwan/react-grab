@@ -42,30 +42,21 @@ return [
     ],
 
     'country' => [
-        'importance' => 'medium',
-        'qs_page' => 1,
-        'title' => 'Country (Nationality/Residence)',
-        'description' => 'Country of nationality or current residence.',
-        'qs_impact' => 'Used for geographic distribution analysis. Does not directly affect vote weight.',
-        'tip' => 'Select current country of residence for most accurate survey targeting.',
-    ],
-
-    'expertise_region' => [
         'importance' => 'critical',
         'qs_page' => 1,
-        'title' => 'Region of Higher Education Expertise',
-        'description' => 'The specific country/territory where you have the deepest knowledge of higher education and academic research.',
+        'title' => 'Country/Territory',
+        'description' => 'The location with which you have greatest familiarity in terms of higher education and academic research.',
         'qs_impact' => 'CRITICAL: Determines which universities appear as "domestic" options in the survey (up to 10 domestic nominations). Affects regional ranking weighting and vote distribution.',
-        'tip' => 'Select the country whose universities and academic system you know best. This is different from nationality - it\'s about expertise.',
+        'tip' => 'Select the country whose universities and academic system you know best. This determines your "home" country for QS survey voting.',
     ],
 
     'state_province' => [
         'importance' => 'medium',
         'qs_page' => 1,
         'title' => 'State/Province',
-        'description' => 'State (for USA) or Province (for China) - conditional field based on expertise region.',
+        'description' => 'State (for USA) or Province (for China) - conditional field based on country selection.',
         'qs_impact' => 'Required by QS Survey for USA and China academics. Provides granular geographic data.',
-        'tip' => 'Only appears when USA or China is selected as expertise region.',
+        'tip' => 'Only appears when USA or China is selected as country.',
     ],
 
     /**
@@ -134,7 +125,7 @@ return [
         'title' => 'Regional Knowledge Area',
         'description' => 'Broader geographical area of expertise (Americas, Europe/MEA, Asia/Pacific).',
         'qs_impact' => 'CRITICAL: "Your answers to this section govern the questions you will be asked on subsequent pages and may also have some influence on how the results are interpreted" (QS Survey quote).',
-        'tip' => 'Select "All regions" to maximize voting eligibility across all regional rankings. This differs from expertise_region (specific country).',
+        'tip' => 'Select "All regions" to maximize voting eligibility across all regional rankings. This is broader than the country field (which determines domestic/international classification).',
     ],
 
     'regional_knowledge_sub' => [

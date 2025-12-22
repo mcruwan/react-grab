@@ -161,11 +161,6 @@
                                                     {{ $participant->country ? (academic_options('countries')[$participant->country] ?? $participant->country) : 'N/A' }}
                                                 @endif
                                             </div>
-                                            @if($isAcademic && $participant->expertise_region)
-                                                <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                                                    {{ academic_options('expertise_regions')[$participant->expertise_region] ?? $participant->expertise_region }}
-                                                </div>
-                                            @endif
                                         </td>
                                         <td class="px-6 py-4 whitespace-nowrap">
                                             <div class="text-sm text-gray-900 dark:text-white">

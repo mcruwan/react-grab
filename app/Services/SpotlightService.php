@@ -115,8 +115,8 @@ class SpotlightService
      */
     public function isDomesticForAcademic(University $university, Academic $academic): bool
     {
-        $countryCode = $academic->expertise_region;
-        $countryName = academic_options('expertise_regions')[$countryCode] ?? $countryCode;
+        $countryCode = $academic->country;
+        $countryName = academic_options('countries')[$countryCode] ?? $countryCode;
         
         return $university->country === $countryCode || $university->country === $countryName;
     }
@@ -175,6 +175,60 @@ class SpotlightService
             'exposures_today' => $exposuresToday,
             'average_progress' => round($avgProgress, 1),
             'completion_rate' => $completionRate,
+        ];
+    }
+
+    /**
+     * Get spotlight universities filtered by subject for an academic.
+     * Returns spotlights where the university is tagged with the given subject.
+     *
+     * @param QsSurvey $survey
+     * @param Academic $academic
+     * @param string $subjectSlug The subject slug to filter by
+     * @return array{domestic: Collection, international: Collection, spotlight_ids: array, spotlights: Collection}
+     */
+    public function getSpotlightsBySubject(QsSurvey $survey, Academic $academic, string $subjectSlug): array
+    {
+        $eligible = SpotlightUniversity::with(['university.subjects'])
+            ->where('qs_survey_id', $survey->id)
+            ->forAcademics()
+            ->eligible()
+            ->where('university_id', '!=', $academic->university_id)
+            ->whereDoesntHave('exposureLogs', function ($query) use ($academic) {
+                $query->where('participant_type', Academic::class)
+                    ->where('participant_id', $academic->id);
+            })
+            ->whereHas('university', function ($query) use ($subjectSlug) {
+                $query->bySubject($subjectSlug);
+            })
+            ->get();
+        
+        $domestic = collect();
+        $international = collect();
+        $spotlightIds = [];
+        $spotlightModels = collect();
+
+        foreach ($eligible as $spotlight) {
+            $university = $spotlight->university;
+            $shownAs = $this->isDomesticForAcademic($university, $academic) ? 'domestic' : 'international';
+            
+            $spotlight->shown_as = $shownAs;
+            $spotlightModels->push($spotlight);
+
+            if ($shownAs === 'domestic') {
+                $domestic->push($university);
+            } else {
+                $international->push($university);
+            }
+            
+            $spotlightIds[] = $university->id;
+        }
+
+        return [
+            'domestic' => $domestic,
+            'international' => $international,
+            'spotlight_ids' => $spotlightIds,
+            'spotlights' => $spotlightModels,
         ];
     }
 

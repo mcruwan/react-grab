@@ -26,7 +26,7 @@ class AcademicController extends Controller
             'search', 'university_id', 'country', 'status', 
             'regional_knowledge_main', 'broad_subject_categories', 
             'years_min', 'years_max', 'research', 'teaching', 
-            'administration', 'consent_status', 'surveys', 'include_deleted',
+            'consent_status', 'surveys', 'include_deleted',
             'sort', 'direction', 'per_page'
         ];
 
@@ -40,7 +40,7 @@ class AcademicController extends Controller
         }
 
         // Define which keys are filters (to distinguish from pagination/sorting)
-        $checkboxKeys = ['research', 'teaching', 'administration', 'include_deleted'];
+        $checkboxKeys = ['research', 'teaching', 'include_deleted'];
         
         // Handle persistent filters in session
         // If the request has any filter keys in the query string, we update the session.
@@ -89,7 +89,6 @@ class AcademicController extends Controller
         $years_max = $request->query('years_max');
         $research = $request->boolean('research');
         $teaching = $request->boolean('teaching');
-        $administration = $request->boolean('administration');
         $consent_status = $request->query('consent_status');
         $surveys = $request->query('surveys', []);
         $include_deleted = $request->boolean('include_deleted');
@@ -145,10 +144,6 @@ class AcademicController extends Controller
 
         if ($teaching) {
             $query->where('teaching', true);
-        }
-
-        if ($administration) {
-            $query->where('administration', true);
         }
 
         if (!empty($consent_status)) {
@@ -214,7 +209,7 @@ class AcademicController extends Controller
             'search', 'university_id', 'country', 'status', 
             'regional_knowledge_main', 'broad_subject_categories', 
             'years_min', 'years_max', 'research', 'teaching', 
-            'administration', 'consent_status', 'surveys', 'include_deleted',
+            'consent_status', 'surveys', 'include_deleted',
             'sortField', 'sortDirection', 'perPage', 'selectedUniversityName'
         ));
     }
@@ -253,11 +248,6 @@ class AcademicController extends Controller
 
         DB::beginTransaction();
         try {
-            // Handle photo upload
-            if ($request->hasFile('profile_photo')) {
-                $validated['profile_photo'] = $this->handlePhotoUpload($request->file('profile_photo'));
-            }
-
             // Decode subject_sub_specializations from JSON string to array
             if (isset($validated['subject_sub_specializations']) && is_string($validated['subject_sub_specializations'])) {
                 $validated['subject_sub_specializations'] = json_decode($validated['subject_sub_specializations'], true) ?: [];
@@ -286,12 +276,6 @@ class AcademicController extends Controller
                 ->with('success', 'Academic created successfully.');
         } catch (\Exception $e) {
             DB::rollBack();
-            
-            // Delete uploaded photo if transaction fails
-            if (isset($validated['profile_photo'])) {
-                Storage::disk('public')->delete($validated['profile_photo']);
-            }
-
             return back()->withInput()->withErrors(['error' => 'Failed to create academic: ' . $e->getMessage()]);
         }
     }
@@ -385,8 +369,7 @@ class AcademicController extends Controller
         // Debug logging
         \Illuminate\Support\Facades\Log::info('Academic Update Started', [
             'academic_id' => $academic->id,
-            'request_data' => $request->except(['_token', '_method', 'profile_photo']),
-            'has_file' => $request->hasFile('profile_photo'),
+            'request_data' => $request->except(['_token', '_method']),
         ]);
 
         // Check if user is Manager (view-only access)
@@ -399,15 +382,6 @@ class AcademicController extends Controller
 
         DB::beginTransaction();
         try {
-            // Handle photo upload
-            if ($request->hasFile('profile_photo')) {
-                // Delete old photo
-                if ($academic->profile_photo) {
-                    Storage::disk('public')->delete($academic->profile_photo);
-                }
-                $validated['profile_photo'] = $this->handlePhotoUpload($request->file('profile_photo'));
-            }
-
             // Decode subject_sub_specializations from JSON string to array
             if (isset($validated['subject_sub_specializations']) && is_string($validated['subject_sub_specializations'])) {
                 $validated['subject_sub_specializations'] = json_decode($validated['subject_sub_specializations'], true) ?: [];
@@ -509,7 +483,6 @@ class AcademicController extends Controller
     {
         // Get available options from database for validation
         $countries = array_keys(academic_options('countries'));
-        $expertiseRegions = array_keys(academic_options('expertise_regions'));
         $mainRegions = array_keys(academic_options('regional_knowledge_main'));
         $broadCategories = array_keys(academic_options('broad_subject_categories'));
         $specificSubjects = array_keys(academic_options('specific_subjects'));
@@ -523,19 +496,12 @@ class AcademicController extends Controller
         $rules = [
             'given_name' => 'required|string|max:255',
             'family_name' => 'required|string|max:255',
-            'title' => 'nullable|in:mr,ms,mrs,dr,prof',
             'gender' => 'nullable|in:male,female,other,prefer_not_to_say',
             'country' => 'required|in:' . implode(',', $countries),
-            'expertise_region' => 'required|in:' . implode(',', $expertiseRegions),
             'state_province' => 'nullable|in:' . implode(',', $stateProvinceOptions), // Conditional for USA/China
-            'phone_number' => 'nullable|string|max:255',
-            'preferred_language' => 'nullable|string|max:255',
-            'profile_photo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'department' => 'nullable|string|max:255',
             'job_title' => 'nullable|string|max:255',
             'job_classification' => 'required|in:' . implode(',', $jobClassifications),
-            'academic_rank' => 'nullable|in:assistant_professor,associate_professor,full_professor,lecturer,senior_lecturer,researcher,postdoc,other',
-            'location' => 'nullable|string|max:255',
             'university_id' => 'nullable|exists:universities,id',
             'years_in_academia' => 'nullable|integer|min:0|max:70',
             'regional_knowledge_main' => 'required|in:' . implode(',', $mainRegions),
@@ -545,22 +511,13 @@ class AcademicController extends Controller
             'specific_subject_1' => 'nullable|in:' . implode(',', $specificSubjects),
             'specific_subject_2' => 'nullable|in:' . implode(',', $specificSubjects),
             'subject_sub_specializations' => 'nullable|json', // JSON string of sub-specializations
-            'specialized_in' => 'nullable|string',
             'research' => 'boolean',
             'teaching' => 'boolean',
-            'administration' => 'boolean',
-            'other' => 'boolean',
             'orcid_id' => 'nullable|string|max:255' . ($academicId ? "|unique:academics,orcid_id,{$academicId}" : '|unique:academics,orcid_id'),
-            'website_url' => 'nullable|url|max:255',
-            'linkedin_url' => 'nullable|url|max:255',
-            'publications_count' => 'nullable|integer|min:0',
-            'h_index' => 'nullable|integer|min:0',
             'status' => 'required|in:active,inactive,do_not_contact',
             'source_recruitment_method' => 'nullable|string|max:255',
             'consent_status' => 'required|in:consent_given,withdrawn,pending',
             'last_contacted_date' => 'nullable|date',
-            'influenced_decision' => 'nullable|string',
-            'social_engagement' => 'nullable|in:strongly_agree,agree,neutral,disagree,strongly_disagree',
             'notes' => 'nullable|string',
             'emails' => 'nullable|array',
             'emails.*.email' => 'required_with:emails|email|distinct',
@@ -676,12 +633,10 @@ class AcademicController extends Controller
             $academic = Academic::create([
                 'given_name' => $generatedData['given_name'],
                 'family_name' => $generatedData['family_name'],
-                'title' => $generatedData['title'],
                 'gender' => $generatedData['gender'],
                 'country' => $countryCode,
                 'university_id' => $university->id,
                 'job_classification' => $generatedData['job_classification'],
-                'academic_rank' => $generatedData['academic_rank'] ?? null,
                 'job_title' => $generatedData['job_title'],
                 'department' => $generatedData['department'],
                 'years_in_academia' => $generatedData['years_in_academia'],
@@ -691,14 +646,8 @@ class AcademicController extends Controller
                 'specific_subject_1' => $generatedData['specific_subject_1'],
                 'specific_subject_2' => $generatedData['specific_subject_2'] ?? null,
                 'subject_sub_specializations' => $generatedData['subject_sub_specializations'] ?? [],
-                'specialized_in' => $generatedData['specialized_in'] ?? null,
                 'research' => $generatedData['research'] ?? true,
                 'teaching' => $generatedData['teaching'] ?? true,
-                'administration' => $generatedData['administration'] ?? false,
-                'publications_count' => $generatedData['publications_count'] ?? null,
-                'h_index' => $generatedData['h_index'] ?? null,
-                'preferred_language' => $generatedData['preferred_language'] ?? 'English',
-                'expertise_region' => $countryCode, // Same as country
                 'status' => 'draft', // Mark as draft until user confirms
                 'consent_status' => 'pending',
                 'source_recruitment_method' => 'ai_generated',
@@ -870,15 +819,12 @@ class AcademicController extends Controller
             try {
                 // List of known fillable fields for validation
                 $fillableFields = [
-                    'given_name', 'family_name', 'title', 'gender', 'country', 'expertise_region',
-                    'state_province', 'phone_number', 'preferred_language', 'profile_photo',
-                    'department', 'job_title', 'job_classification', 'academic_rank', 'location',
+                    'given_name', 'family_name', 'gender', 'country',
+                    'state_province', 'department', 'job_title', 'job_classification',
                     'university_id', 'years_in_academia', 'regional_knowledge_main', 'regional_knowledge_sub',
                     'broad_subject_categories', 'specific_subject_1', 'specific_subject_2',
-                    'subject_sub_specializations', 'specialized_in', 'research', 'teaching',
-                    'administration', 'other', 'orcid_id', 'website_url', 'linkedin_url',
-                    'publications_count', 'h_index', 'influenced_decision', 'social_engagement',
-                    'status', 'consent_status', 'source_recruitment_method', 'notes'
+                    'subject_sub_specializations', 'research', 'teaching',
+                    'orcid_id', 'status', 'consent_status', 'source_recruitment_method', 'notes'
                 ];
                 
                 // Get valid option values for validation
@@ -909,25 +855,10 @@ class AcademicController extends Controller
                         }
                     }
                     
-                    if ($field === 'academic_rank' && !empty($value)) {
-                        $validRanks = array_keys($options['academic_ranks'] ?? []);
-                        if (!in_array($value, $validRanks)) {
-                            \Illuminate\Support\Facades\Log::warning('Invalid academic_rank value, skipping', [
-                                'field' => $field,
-                                'invalid_value' => $value,
-                                'valid_options' => $validRanks,
-                                'academic_id' => $academic->id,
-                            ]);
-                            continue; // Skip invalid academic rank
-                        }
-                    }
-                    
                     // Validate other option fields
                     $optionFieldMap = [
-                        'title' => 'titles',
                         'gender' => 'genders',
                         'job_classification' => 'job_classifications',
-                        'social_engagement' => 'social_engagement',
                     ];
                     
                     foreach ($optionFieldMap as $fieldName => $optionKey) {
@@ -947,10 +878,10 @@ class AcademicController extends Controller
                     
                     // Special handling for state_province - only valid for US and CN
                     if ($field === 'state_province' && !empty($value)) {
-                        $expertiseRegion = $acceptedFields['expertise_region'] ?? $academic->expertise_region;
-                        if (!in_array($expertiseRegion, ['US', 'CN'])) {
+                        $countryCode = $acceptedFields['country'] ?? $academic->country;
+                        if (!in_array($countryCode, ['US', 'CN'])) {
                             \Illuminate\Support\Facades\Log::warning('state_province only valid for US/CN, skipping', [
-                                'expertise_region' => $expertiseRegion,
+                                'country' => $countryCode,
                                 'value' => $value,
                                 'academic_id' => $academic->id,
                             ]);
@@ -959,7 +890,7 @@ class AcademicController extends Controller
                     }
                     
                     // Validate country code format (must be 2-letter uppercase)
-                    if (in_array($field, ['country', 'expertise_region']) && !empty($value)) {
+                    if ($field === 'country' && !empty($value)) {
                         $countryCodes = array_keys($options['countries'] ?? []);
                         $countryNames = $options['countries'] ?? [];
                         
@@ -1015,11 +946,11 @@ class AcademicController extends Controller
                         $academic->$field = $value;
                     }
                     // Handle boolean fields
-                    elseif (in_array($field, ['research', 'teaching', 'administration', 'other'])) {
+                    elseif (in_array($field, ['research', 'teaching'])) {
                         $academic->$field = filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false;
                     }
                     // Handle numeric fields
-                    elseif (in_array($field, ['years_in_academia', 'publications_count', 'h_index'])) {
+                    elseif ($field === 'years_in_academia') {
                         $academic->$field = is_numeric($value) ? (int) $value : null;
                     }
                     // Handle regular fields
@@ -1041,7 +972,6 @@ class AcademicController extends Controller
                     'academic_id' => $academic->id,
                     'fields_updated' => array_keys($acceptedFields),
                     'country_saved' => $academic->country,
-                    'expertise_region_saved' => $academic->expertise_region,
                 ]);
                 
                 return response()->json([
