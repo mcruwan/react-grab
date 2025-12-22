@@ -611,7 +611,7 @@ class AcademicController extends Controller
         ]);
 
         $university = University::findOrFail($validated['university_id']);
-        $service = new AcademicGeneratorService();
+        $service = new AcademicGeneratorService(app(\App\Services\AiPromptService::class));
 
         try {
             $generatedData = $service->generate(
@@ -640,14 +640,19 @@ class AcademicController extends Controller
                 'job_title' => $generatedData['job_title'],
                 'department' => $generatedData['department'],
                 'years_in_academia' => $generatedData['years_in_academia'],
-                'regional_knowledge_main' => $generatedData['regional_knowledge_main'],
-                'regional_knowledge_sub' => $generatedData['regional_knowledge_sub'] ?? null,
-                'broad_subject_categories' => $generatedData['broad_subject_categories'],
+                'regional_knowledge' => $generatedData['regional_knowledge'],
+                'broad_subject_category' => $generatedData['broad_subject_category'],
                 'specific_subject_1' => $generatedData['specific_subject_1'],
                 'specific_subject_2' => $generatedData['specific_subject_2'] ?? null,
-                'subject_sub_specializations' => $generatedData['subject_sub_specializations'] ?? [],
+                'specialized_in' => $generatedData['specialized_in'] ?? null,
                 'research' => $generatedData['research'] ?? true,
                 'teaching' => $generatedData['teaching'] ?? true,
+                'administration' => $generatedData['administration'] ?? false,
+                'publications_count' => $generatedData['publications_count'] ?? null,
+                'h_index' => $generatedData['h_index'] ?? null,
+                'orcid_id' => $generatedData['orcid_id'] ?? null,
+                'academic_rank' => $generatedData['academic_rank'] ?? null,
+                'preferred_language' => $generatedData['preferred_language'] ?? 'English',
                 'status' => 'draft', // Mark as draft until user confirms
                 'consent_status' => 'pending',
                 'source_recruitment_method' => 'ai_generated',
@@ -821,9 +826,10 @@ class AcademicController extends Controller
                 $fillableFields = [
                     'given_name', 'family_name', 'gender', 'country',
                     'state_province', 'department', 'job_title', 'job_classification',
-                    'university_id', 'years_in_academia', 'regional_knowledge_main', 'regional_knowledge_sub',
-                    'broad_subject_categories', 'specific_subject_1', 'specific_subject_2',
-                    'subject_sub_specializations', 'research', 'teaching',
+                    'university_id', 'years_in_academia', 'regional_knowledge',
+                    'broad_subject_category', 'specific_subject_1', 'specific_subject_2',
+                    'specialized_in', 'research', 'teaching', 'administration',
+                    'publications_count', 'h_index', 'academic_rank', 'preferred_language',
                     'orcid_id', 'status', 'consent_status', 'source_recruitment_method', 'notes'
                 ];
                 
@@ -842,10 +848,10 @@ class AcademicController extends Controller
                     }
                     
                     // Validate option fields against allowed values
-                    if ($field === 'regional_knowledge_main' && !empty($value)) {
+                    if ($field === 'regional_knowledge' && !empty($value)) {
                         $validRegions = array_keys($options['regional_knowledge_main'] ?? []);
                         if (!in_array($value, $validRegions)) {
-                            \Illuminate\Support\Facades\Log::warning('Invalid regional_knowledge_main value, defaulting to all_regions', [
+                            \Illuminate\Support\Facades\Log::warning('Invalid regional_knowledge value, defaulting to all_regions', [
                                 'field' => $field,
                                 'invalid_value' => $value,
                                 'valid_options' => $validRegions,
@@ -936,12 +942,11 @@ class AcademicController extends Controller
                         }
                     }
                     
-                    // Handle JSON fields - ensure proper format
-                    if (in_array($field, ['broad_subject_categories', 'subject_sub_specializations'])) {
-                        // If it's already an array, keep it. If it's a JSON string, decode it
-                        if (is_string($value)) {
-                            $decoded = json_decode($value, true);
-                            $value = $decoded !== null ? $decoded : $value;
+                    // Handle JSON fields - broad_subject_category should be a string now (not array)
+                    if ($field === 'broad_subject_category') {
+                        // If it's an array, convert to single value
+                        if (is_array($value)) {
+                            $value = !empty($value) ? $value[0] : null;
                         }
                         $academic->$field = $value;
                     }

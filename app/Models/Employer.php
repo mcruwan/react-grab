@@ -15,8 +15,8 @@ class Employer extends Model
         'name',
         'website_url',
         'organization_size',
+        'main_industry',
         'country',
-        'state_province',
         'notes',
         'status',
         'source_recruitment_method',
@@ -47,6 +47,17 @@ class Employer extends Model
             return null;
         }
         return config("employer_options.sizes.{$this->organization_size}", $this->organization_size);
+    }
+
+    /**
+     * Get the main industry label.
+     */
+    public function getMainIndustryLabelAttribute(): ?string
+    {
+        if (!$this->main_industry) {
+            return null;
+        }
+        return config("employer_options.industries.{$this->main_industry}", $this->main_industry);
     }
 
     /**

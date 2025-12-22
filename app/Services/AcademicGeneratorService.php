@@ -53,6 +53,16 @@ class AcademicGeneratorService
     protected ?string $lastModelId = null;
 
     /**
+     * AI Prompt Service for database-managed prompts.
+     */
+    protected AiPromptService $aiPromptService;
+
+    public function __construct(AiPromptService $aiPromptService)
+    {
+        $this->aiPromptService = $aiPromptService;
+    }
+
+    /**
      * Generate a realistic academic profile based on university context.
      * Optimized for QS survey vote weight maximization.
      * 
@@ -72,7 +82,7 @@ class AcademicGeneratorService
             throw new \Exception('OpenRouter API key not configured. Please go to Settings → API Settings and add your OpenRouter API key.');
         }
 
-        // Use specific model if provided and valid, otherwise auto-select
+        // Use specific model if provided and valid, otherwise get default from prompt or auto-select
         $enabledModelIds = AppSetting::getEnabledModelIds();
         
         if ($specificModel && in_array($specificModel, $enabledModelIds)) {
@@ -82,29 +92,42 @@ class AcademicGeneratorService
                 'selected_model' => $modelId,
             ]);
         } else {
-            // Auto-select the best available model
-            $modelId = $this->selectValidModel($enabledModelIds);
+            // Try to get default model from prompt first
+            $defaultModelId = $this->aiPromptService->getDefaultModelId('academic_profile_generate');
             
-            Log::info('AI Generation - Auto-selected model', [
-                'enabled_model_ids' => $enabledModelIds,
-                'selected_model' => $modelId,
-                'user_requested' => $specificModel,
-            ]);
+            if ($defaultModelId && in_array($defaultModelId, $enabledModelIds)) {
+                $modelId = $defaultModelId;
+                Log::info('AI Generation - Using prompt default model', [
+                    'default_model' => $modelId,
+                ]);
+            } else {
+                // Auto-select the best available model
+                $modelId = $this->selectValidModel($enabledModelIds);
+                
+                Log::info('AI Generation - Auto-selected model', [
+                    'enabled_model_ids' => $enabledModelIds,
+                    'selected_model' => $modelId,
+                    'user_requested' => $specificModel,
+                ]);
+            }
         }
         
         if (!$modelId) {
             throw new \Exception('No valid AI models enabled. Please go to Settings → API Settings and enable a real model like "anthropic/claude-3.5-sonnet" or "openai/gpt-4o". Current models: ' . json_encode($enabledModelIds));
         }
 
-        // Build the prompt with full context
-        $prompt = $this->buildPrompt($university, $subjectArea, $seniority);
+        // Build variables for the prompt
+        $variables = $this->buildPromptVariables($university, $subjectArea, $seniority);
         
-        // Store for later retrieval
-        $this->lastPrompt = $prompt;
+        // Render the prompt using AiPromptService
+        $renderedPrompt = $this->aiPromptService->render('academic_profile_generate', $variables);
+        
+        // Store for later retrieval (combine system + user for display)
+        $this->lastPrompt = $renderedPrompt['system_message'] . "\n\n" . $renderedPrompt['user_prompt'];
         $this->lastModelId = $modelId;
 
         // Call OpenRouter API
-        $response = $this->callOpenRouter($apiKey, $modelId, $prompt);
+        $response = $this->callOpenRouter($apiKey, $modelId, $renderedPrompt['system_message'], $renderedPrompt['user_prompt']);
 
         // Parse and validate the response
         $data = $this->parseResponse($response);
@@ -142,15 +165,13 @@ class AcademicGeneratorService
                 'years_in_academia' => 'Years in Academia',
             ],
             'Regional Expertise' => [
-                'regional_knowledge_main' => 'Regional Knowledge (Main)',
-                'regional_knowledge_sub' => 'Regional Knowledge (Sub)',
+                'regional_knowledge' => 'Regional Knowledge',
                 'state_province' => 'State/Province',
             ],
             'Subject Expertise' => [
-                'broad_subject_categories' => 'Broad Subject Categories',
+                'broad_subject_category' => 'Broad Subject Category',
                 'specific_subject_1' => 'Specific Subject 1',
                 'specific_subject_2' => 'Specific Subject 2',
-                'subject_sub_specializations' => 'Subject Sub-Specializations',
                 'specialized_in' => 'Specialized In',
             ],
             'Research & Teaching' => [
@@ -267,8 +288,8 @@ class AcademicGeneratorService
             throw new \Exception('No valid AI models enabled. Please go to Settings → API Settings and enable a model.');
         }
 
-        // Build context-aware prompt
-        $prompt = $this->buildCompletionPrompt($academic, $fieldsToGenerate);
+        // Build context-aware prompt using the database-stored prompt
+        $prompt = $this->buildCompletionPromptFromDatabase($academic, $fieldsToGenerate);
         
         // Store for later retrieval
         $this->lastPrompt = $prompt;
@@ -361,7 +382,7 @@ class AcademicGeneratorService
             'country' => 'countries',
             'job_classification' => 'job_classifications',
             'academic_rank' => 'academic_ranks',
-            'regional_knowledge_main' => 'regional_knowledge_main',
+            'regional_knowledge' => 'regional_knowledge_main', // Database field is regional_knowledge, options key is regional_knowledge_main
             'social_engagement' => 'social_engagement',
         ];
 
@@ -376,7 +397,96 @@ class AcademicGeneratorService
     }
 
     /**
-     * Build a context-aware prompt for profile completion.
+     * Build completion prompt using database-stored prompt template.
+     */
+    protected function buildCompletionPromptFromDatabase($academic, array $fieldsToGenerate): string
+    {
+        $options = academic_options();
+
+        // Get existing data
+        $existingData = [
+            'Name' => $academic->full_name,
+            'Given Name' => $academic->given_name,
+            'Family Name' => $academic->family_name,
+            'University' => optional($academic->university)->name ?? 'Not specified',
+            'Country' => $academic->country ?? 'Not specified',
+            'Title' => $academic->title ? $this->formatFieldValue($academic->title, 'title') : 'Not specified',
+            'Gender' => $academic->gender ? $this->formatFieldValue($academic->gender, 'gender') : 'Not specified',
+            'Department' => $academic->department ?? 'Not specified',
+            'Job Title' => $academic->job_title ?? 'Not specified',
+            'Job Classification' => $academic->job_classification ? $this->formatFieldValue($academic->job_classification, 'job_classification') : 'Not specified',
+            'Years in Academia' => $academic->years_in_academia ?? 'Not specified',
+        ];
+
+        // Build existing data string
+        $existingDataStr = '';
+        foreach ($existingData as $label => $value) {
+            $existingDataStr .= "- **{$label}**: {$value}\n";
+        }
+
+        // Add detailed university context if university is attached
+        $universityContext = '';
+        if ($academic->university && $academic->university_id) {
+            $university = $academic->university;
+
+            // Helper function to convert arrays/JSON to string
+            $arrayToString = function($value, $default = 'Not specified') {
+                if (is_null($value) || $value === '') return $default;
+                if (is_array($value)) return implode(', ', $value);
+                if (is_string($value)) {
+                    if (str_starts_with(trim($value), '[') || str_starts_with(trim($value), '{')) {
+                        $decoded = json_decode($value, true);
+                        if (is_array($decoded)) return implode(', ', $decoded);
+                    }
+                    return $value;
+                }
+                return (string) $value;
+            };
+
+            $universityContext = "\n\n## UNIVERSITY CONTEXT (IMPORTANT FOR GENERATING RELEVANT FIELDS)\n\n";
+            $universityContext .= "- **University Name**: {$university->name}\n";
+            $universityContext .= "- **City**: " . ($university->city ?? 'Not specified') . "\n";
+            $universityContext .= "- **Country**: " . ($university->country ?? $academic->country ?? 'Not specified') . "\n";
+            $universityContext .= "- **QS World Ranking**: " . ($university->qs_world_ranking ?? 'Unranked') . "\n";
+            $universityContext .= "- **Academic Reputation Score**: " . ($university->academic_reputation_score ?? 'N/A') . "\n";
+            $universityContext .= "- **Research Output Level**: " . ($university->research_output ?? 'Not specified') . "\n";
+            $universityContext .= "- **Total Faculty**: " . ($university->total_faculty ?? 'Not specified') . "\n";
+            $universityContext .= "- **Subject Strengths**: " . $arrayToString($university->subject_strengths, 'Not specified') . "\n";
+            $universityContext .= "\nWhen generating subjects, specializations, or research focus, align them with this university's context and strengths.\n";
+        }
+
+        // Prepare variables for the prompt template
+        $variables = [
+            'existing_data' => $existingDataStr,
+            'university_context' => $universityContext,
+            'fields_to_generate' => implode(', ', $fieldsToGenerate),
+            'country_code' => $academic->country ?? 'SG',
+            'job_classifications_json' => json_encode(array_keys($options['job_classifications'] ?? [])),
+            'broad_subjects_json' => json_encode(array_keys($options['broad_subject_categories'] ?? [])),
+            'specific_subjects_by_category_json' => json_encode($options['specific_subjects_by_category'] ?? []),
+            'genders_json' => json_encode(array_keys($options['genders'] ?? [])),
+            'titles_json' => json_encode(array_keys($options['titles'] ?? [])),
+            'academic_ranks_json' => json_encode(array_keys($options['academic_ranks'] ?? [])),
+            'regional_knowledge_json' => json_encode(array_keys($options['regional_knowledge_main'] ?? [])),
+            'social_engagement_json' => json_encode(array_keys($options['social_engagement'] ?? [])),
+        ];
+
+        // Render the prompt using the AiPromptService
+        try {
+            $rendered = $this->aiPromptService->render('academic_profile_complete', $variables);
+            return $rendered;
+        } catch (\Exception $e) {
+            Log::error('Failed to render academic_profile_complete prompt, falling back to hardcoded prompt', [
+                'error' => $e->getMessage(),
+            ]);
+            
+            // Fallback to the old hardcoded method if prompt not found
+            return $this->buildCompletionPrompt($academic, $fieldsToGenerate);
+        }
+    }
+
+    /**
+     * Build a context-aware prompt for profile completion (legacy hardcoded version - kept as fallback).
      */
     protected function buildCompletionPrompt($academic, array $fieldsToGenerate): string
     {
@@ -441,12 +551,10 @@ class AcademicGeneratorService
         $jobClassificationsJson = json_encode(array_keys($options['job_classifications'] ?? []));
         $broadSubjectsJson = json_encode(array_keys($options['broad_subject_categories'] ?? []));
         $specificSubjectsByCategoryJson = json_encode($options['specific_subjects_by_category'] ?? []);
-        $subSpecializationsJson = json_encode($options['subject_sub_specializations'] ?? []);
         $gendersJson = json_encode(array_keys($options['genders'] ?? []));
         $titlesJson = json_encode(array_keys($options['titles'] ?? []));
         $socialEngagementJson = json_encode(array_keys($options['social_engagement'] ?? []));
-        $regionalKnowledgeMainJson = json_encode(array_keys($options['regional_knowledge_main'] ?? []));
-        $regionalKnowledgeSubJson = json_encode($options['regional_knowledge_sub'] ?? []);
+        $regionalKnowledgeJson = json_encode(array_keys($options['regional_knowledge_main'] ?? [])); // Now just 'regional_knowledge'
         $academicRanksJson = json_encode(array_keys($options['academic_ranks'] ?? []));
 
         $countryCode = $academic->country ?? 'SG';
@@ -481,17 +589,13 @@ Generate ONLY these fields: {$fieldsToGenerateStr}
 
 **specific_subjects_by_category**: {$specificSubjectsByCategoryJson}
 
-**subject_sub_specializations**: {$subSpecializationsJson}
-
 **genders**: {$gendersJson}
 
 **titles**: {$titlesJson}
 
 **academic_ranks**: {$academicRanksJson}
 
-**regional_knowledge_main**: {$regionalKnowledgeMainJson}
-
-**regional_knowledge_sub** (hierarchical, depends on main region): {$regionalKnowledgeSubJson}
+**regional_knowledge**: {$regionalKnowledgeJson}
 
 **social_engagement**: {$socialEngagementJson}
 
@@ -511,9 +615,9 @@ CRITICAL RULES:
 - Use exact lowercase keys from the valid options lists
 - For "country" field: Use UPPERCASE 2-letter ISO codes ONLY (e.g., "PK" not "Pakistan", "US" not "USA", "GB" not "United Kingdom")
 - NEVER use full country names in these fields - ONLY 2-letter codes!
-- For broad_subject_categories, return an array like ["engineering_technology"]
-- For subject_sub_specializations, return an object like {{"subject_key": ["spec1", "spec2"]}}
-- For regional_knowledge_main, use ONLY these values: "all_regions", "americas", "asia_australia_new_zealand", or "europe_middle_east_africa" (NOT country names!)
+- For broad_subject_category, return a SINGLE string value like "engineering_technology" (NOT an array)
+- For specific_subject_1 and specific_subject_2, ensure they align with the selected broad_subject_category
+- For regional_knowledge, use ONLY these values: "all_regions", "americas", "asia_australia_new_zealand", or "europe_middle_east_africa" (NOT country names!)
 - For academic_rank, use ONLY values from the academic_ranks list (NOT job classifications!)
 - For state_province, ONLY generate if country is "US" or "CN" (leave empty otherwise)
 - For boolean fields (research, teaching, administration, other), use true/false
@@ -566,12 +670,32 @@ PROMPT;
         }
 
         // Ensure proper types for specific fields
-        if (isset($data['broad_subject_categories']) && !is_array($data['broad_subject_categories'])) {
-            $data['broad_subject_categories'] = [$data['broad_subject_categories']];
+        // broad_subject_category should be a string, but if AI returns an array, convert to string
+        if (isset($data['broad_subject_category'])) {
+            if (is_array($data['broad_subject_category'])) {
+                $data['broad_subject_category'] = !empty($data['broad_subject_category']) 
+                    ? $data['broad_subject_category'][0] 
+                    : null;
+            }
         }
 
-        if (isset($data['subject_sub_specializations']) && !is_array($data['subject_sub_specializations'])) {
-            $data['subject_sub_specializations'] = [];
+        // Handle backward compatibility: if AI returns old field names, convert them
+        if (isset($data['regional_knowledge_main']) && !isset($data['regional_knowledge'])) {
+            $data['regional_knowledge'] = $data['regional_knowledge_main'];
+            unset($data['regional_knowledge_main']);
+        }
+        if (isset($data['regional_knowledge_sub'])) {
+            unset($data['regional_knowledge_sub']); // No longer used
+        }
+        if (isset($data['broad_subject_categories']) && !isset($data['broad_subject_category'])) {
+            // Convert array to single value
+            $data['broad_subject_category'] = is_array($data['broad_subject_categories']) 
+                ? (!empty($data['broad_subject_categories']) ? $data['broad_subject_categories'][0] : null)
+                : $data['broad_subject_categories'];
+            unset($data['broad_subject_categories']);
+        }
+        if (isset($data['subject_sub_specializations'])) {
+            unset($data['subject_sub_specializations']); // No longer exists in database
         }
 
         // Type casting for numeric fields
@@ -732,8 +856,178 @@ PROMPT;
      * 
      * ENHANCED: Includes QS Survey optimization guidance to generate profiles
      * that maximize Academic Reputation vote weight.
+     * 
+     * @deprecated Use buildPromptVariables() with AiPromptService instead
      */
     protected function buildPrompt(University $university, ?string $subjectArea, ?string $seniority): string
+    {
+        // This method is deprecated but kept for backward compatibility
+        // It now uses the new buildPromptVariables method and reconstructs a full prompt
+        $variables = $this->buildPromptVariables($university, $subjectArea, $seniority);
+        
+        // Get the prompt template (for backward compatibility)
+        try {
+            $rendered = $this->aiPromptService->render('academic_profile_generate', $variables);
+            return $rendered['system_message'] . "\n\n" . $rendered['user_prompt'];
+        } catch (\Exception $e) {
+            // Fallback to old hardcoded prompt if database prompt not available
+            Log::warning('Failed to load academic_profile_generate prompt from database, using fallback', [
+                'error' => $e->getMessage()
+            ]);
+            return $this->buildLegacyPrompt($university, $subjectArea, $seniority);
+        }
+    }
+
+    /**
+     * Build variables for the academic profile generation prompt.
+     * 
+     * @param University $university
+     * @param string|null $subjectArea
+     * @param string|null $seniority
+     * @return array Variables for prompt rendering
+     */
+    protected function buildPromptVariables(University $university, ?string $subjectArea, ?string $seniority): array
+    {
+        $options = academic_options();
+
+        // Determine seniority parameters
+        $seniorityParams = $this->getSeniorityParameters($seniority);
+
+        // Build subject context
+        $subjectContext = $subjectArea
+            ? "The academic should specialize in the '{$subjectArea}' broad subject category."
+            : "Choose an appropriate subject area based on the university's strengths and typical academic profiles.";
+
+        // Helper function to convert potential arrays/JSON to string
+        $arrayToString = function($value, $default = '') {
+            if (is_null($value) || $value === '') {
+                return $default;
+            }
+            if (is_array($value)) {
+                return implode(', ', $value);
+            }
+            if (is_string($value)) {
+                if (str_starts_with(trim($value), '[') || str_starts_with(trim($value), '{')) {
+                    $decoded = json_decode($value, true);
+                    if (is_array($decoded)) {
+                        return implode(', ', $decoded);
+                    }
+                }
+                return $value;
+            }
+            return (string) $value;
+        };
+
+        // Handle fields that might be arrays or JSON strings
+        $subjectStrengths = $arrayToString($university->subject_strengths, 'General academic programs');
+
+        // Safely get values, converting nulls to appropriate defaults
+        $universityName = $university->name ?? 'Unknown University';
+        $universityCountryCode = $university->country ?? 'SG';  // Country code like 'SG', 'US', etc.
+        $universityCountryName = academic_options('countries')[$universityCountryCode] ?? $universityCountryCode;
+        $universityCity = $university->city ?? 'Unknown';
+        $qsRanking = $university->qs_world_ranking ?? 'Unranked';
+        $academicRepScore = $university->academic_reputation_score ?? 'N/A';
+        $researchOutput = $university->research_output ?? 'medium';
+        $totalFaculty = $university->total_faculty ?? 'Unknown';
+
+        // Build university context
+        $universityContext = <<<CONTEXT
+- **University Name**: {$universityName}
+- **Country**: {$universityCountryName} (Code: {$universityCountryCode})
+- **City**: {$universityCity}
+- **QS World Ranking**: {$qsRanking}
+- **Academic Reputation Score**: {$academicRepScore}
+- **Research Output Level**: {$researchOutput}
+- **Total Faculty**: {$totalFaculty}
+- **Subject Strengths**: {$subjectStrengths}
+CONTEXT;
+
+        // Build seniority details
+        $seniorityDetails = <<<DETAILS
+- Years in Academia: {$seniorityParams['years_min']}-{$seniorityParams['years_max']} years
+- Publications Count: {$seniorityParams['publications_min']}-{$seniorityParams['publications_max']}
+- H-Index: {$seniorityParams['h_index_min']}-{$seniorityParams['h_index_max']}
+- Job Classifications appropriate: {$seniorityParams['job_classifications']}
+- QS Vote Weight: {$seniorityParams['qs_vote_weight']}
+DETAILS;
+
+        // Build QS optimization guidance if applicable
+        $isQsOptimized = ($seniority === 'qs_optimized' || $seniority === null);
+        $qsOptimizationGuidance = '';
+        
+        if ($isQsOptimized) {
+            $qsOptimizationGuidance = <<<QS_OPT
+
+## QS SURVEY OPTIMIZATION (IMPORTANT)
+
+This profile should be optimized for MAXIMUM VOTE WEIGHT in the QS Academic Reputation Survey.
+Based on QS methodology research, the following factors increase vote weight:
+
+### Priority 1: Job Classification (CRITICAL)
+- STRONGLY PREFER these high-weight classifications: professor_associate_professor, president_vice_chancellor, vice_president_deputy_vc, head_of_department, senior_administrator
+- Use "prof" or "dr" as title for these senior roles
+- Avoid: assistant_professor, lecturer, research_assistant, postdoctoral_researcher (lower weight)
+
+### Priority 2: Years in Academia (HIGH IMPACT)
+- TARGET: 12-25 years (optimal range for credibility without being near retirement)
+- MINIMUM: 10 years for meaningful vote weight
+- Academics with more experience carry more weight in QS surveys
+
+### Priority 3: Research Credentials (MEDIUM IMPACT)
+- H-Index: Aim for 18-45 (established researcher range)
+- Publications: 50-150 (shows sustained research output)
+- Higher metrics = more credible academic = better vote weight
+
+### Priority 4: Profile Completeness
+- ALL fields should be filled with realistic data
+- ORCID ID pattern: Generate a realistic 16-digit ORCID like "0000-0002-XXXX-XXXX"
+- specialized_in: Include 2-3 specific research interests that align with subject area
+QS_OPT;
+        }
+
+        // Build valid options JSON strings
+        $validOptions = <<<OPTIONS
+**job_classifications** (PREFER senior roles for QS optimization):
+{$this->formatOptionsJson($options['job_classifications'] ?? [])}
+
+**broad_subject_categories**:
+{$this->formatOptionsJson($options['broad_subject_categories'] ?? [])}
+
+**specific_subjects_by_category**:
+{$this->formatOptionsJson($options['specific_subjects_by_category'] ?? [])}
+
+**genders**:
+{$this->formatOptionsJson($options['genders'] ?? [])}
+
+**titles**:
+{$this->formatOptionsJson($options['titles'] ?? [])}
+OPTIONS;
+
+        return [
+            'university_context' => $universityContext,
+            'subject_context' => $subjectContext,
+            'seniority_level' => $seniorityParams['level'],
+            'seniority_details' => $seniorityDetails,
+            'qs_optimization_guidance' => $qsOptimizationGuidance,
+            'country_name' => $universityCountryName,
+            'country_code' => $universityCountryCode,
+            'valid_options' => $validOptions,
+        ];
+    }
+
+    /**
+     * Format options array as JSON string for prompt.
+     */
+    protected function formatOptionsJson(array $options): string
+    {
+        return json_encode(array_keys($options));
+    }
+
+    /**
+     * Legacy hardcoded prompt builder (fallback only).
+     */
+    protected function buildLegacyPrompt(University $university, ?string $subjectArea, ?string $seniority): string
     {
         $options = academic_options();
         
@@ -1075,7 +1369,7 @@ PROMPT;
     /**
      * Call OpenRouter API with the prompt.
      */
-    protected function callOpenRouter(string $apiKey, string $modelId, string $prompt): string
+    protected function callOpenRouter(string $apiKey, string $modelId, string $systemMessage, string $userPrompt): string
     {
         $response = Http::withHeaders([
             'Authorization' => 'Bearer ' . $apiKey,
@@ -1087,11 +1381,11 @@ PROMPT;
             'messages' => [
                 [
                     'role' => 'system',
-                    'content' => 'You are an expert academic profile generator. You generate realistic faculty profiles for universities. Always respond with valid JSON only, no markdown formatting or explanations.',
+                    'content' => $systemMessage,
                 ],
                 [
                     'role' => 'user',
-                    'content' => $prompt,
+                    'content' => $userPrompt,
                 ],
             ],
             'temperature' => 0.8, // Some creativity for variety
@@ -1109,7 +1403,7 @@ PROMPT;
         }
 
         $content = $response->json('choices.0.message.content');
-        
+
         if (!$content) {
             // Log the full response for debugging
             Log::error('OpenRouter Empty Response', [
@@ -1153,7 +1447,7 @@ PROMPT;
         $requiredFields = [
             'given_name', 'family_name', 'title', 'gender', 'country',
             'job_classification', 'job_title', 'department', 'years_in_academia',
-            'broad_subject_categories', 'specific_subject_1',
+            'broad_subject_category', 'specific_subject_1',
         ];
 
         foreach ($requiredFields as $field) {
@@ -1163,14 +1457,9 @@ PROMPT;
             }
         }
 
-        // Ensure broad_subject_categories is an array
-        if (!is_array($data['broad_subject_categories'])) {
-            $data['broad_subject_categories'] = [$data['broad_subject_categories']];
-        }
-
-        // Ensure subject_sub_specializations is an array/object
-        if (!isset($data['subject_sub_specializations']) || !is_array($data['subject_sub_specializations'])) {
-            $data['subject_sub_specializations'] = [];
+        // Ensure broad_subject_category is a string (not an array)
+        if (is_array($data['broad_subject_category'])) {
+            $data['broad_subject_category'] = $data['broad_subject_category'][0] ?? null;
         }
 
         // Set defaults for optional fields
@@ -1184,9 +1473,8 @@ PROMPT;
         $data['specialized_in'] = $data['specialized_in'] ?? '';
         $data['academic_rank'] = $data['academic_rank'] ?? 'associate_professor';
         $data['preferred_language'] = $data['preferred_language'] ?? 'English';
-        $data['regional_knowledge_main'] = $data['regional_knowledge_main'] ?? 'all_regions';
-        $data['regional_knowledge_sub'] = $data['regional_knowledge_sub'] ?? '';
-        
+        $data['regional_knowledge'] = $data['regional_knowledge'] ?? $data['regional_knowledge_main'] ?? 'all_regions';
+
         // QS-specific fields
         $data['orcid_id'] = $data['orcid_id'] ?? null;
 
@@ -1204,8 +1492,8 @@ PROMPT;
             'years_in_academia' => $data['years_in_academia'],
             'h_index' => $data['h_index'],
             'publications_count' => $data['publications_count'],
-            'regional_knowledge_main' => $data['regional_knowledge_main'],
-            'broad_subject_categories' => $data['broad_subject_categories'],
+            'regional_knowledge' => $data['regional_knowledge'],
+            'broad_subject_category' => $data['broad_subject_category'],
             'qs_vote_weight_score' => $data['qs_vote_weight_score'],
         ]);
 

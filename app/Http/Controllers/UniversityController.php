@@ -774,51 +774,20 @@ class UniversityController extends Controller
         $country = $validated['country'] ?? '';
         $countryContext = $country ? " in {$country}" : '';
 
-        // Construct the prompt with explicit online search instructions
-        $prompt = <<<PROMPT
-You are a research assistant that MUST search the internet for current, verified information. 
-
-IMPORTANT INSTRUCTIONS:
-1. You MUST search online for real, verified information about this university
-2. DO NOT make up, guess, or hallucinate ANY information
-3. If you cannot find verified data for a field, return null for that field
-4. Only include information you can verify from official or authoritative online sources
-5. For QS Rankings, include the most recent year's data if available
-
-Search for information about: "{$universityName}"{$countryContext}
-
-Return ONLY a valid JSON object with these exact fields (use null for unknown values):
-{
-    "city": "city where the university is located",
-    "country": "country name",
-    "established_year": numeric year or null,
-    "website_url": "official website URL",
-    "type": "public" or "private" or "private_non_profit" or null,
-    "qs_world_ranking": numeric ranking or null,
-    "qs_asia_ranking": numeric ranking or null (only for Asian universities),
-    "qs_overall_score": numeric score 0-100 or null,
-    "academic_reputation_score": numeric score 0-100 or null,
-    "employer_reputation_score": numeric score 0-100 or null,
-    "faculty_student_ratio_score": numeric score 0-100 or null,
-    "citations_per_faculty_score": numeric score 0-100 or null,
-    "international_faculty_ratio_score": numeric score 0-100 or null,
-    "international_student_ratio_score": numeric score 0-100 or null,
-    "international_research_network_score": numeric score 0-100 or null,
-    "employment_outcomes_score": numeric score 0-100 or null,
-    "sustainability_score": numeric score 0-100 or null,
-    "total_students": numeric count or null,
-    "total_faculty": numeric count or null,
-    "international_students_count": numeric count or null,
-    "international_faculty_count": numeric count or null,
-    "research_output": "very_high" or "high" or "medium" or "low" or null (assess based on publication volume, citations, research grants, and academic impact),
-    "subject_strengths": "comma-separated list of strong subjects/programs",
-    "affiliations": "academic associations and memberships",
-    "accreditations": "official accreditations",
-    "description": "brief 2-3 sentence description of the university"
-}
-
-Return ONLY the JSON object, no additional text or markdown formatting.
-PROMPT;
+        // Get prompt from AI Prompt Service
+        $aiPromptService = app(\App\Services\AiPromptService::class);
+        
+        try {
+            $promptMessages = $aiPromptService->render('university_lookup', [
+                'university_name' => $universityName,
+                'country_context' => $countryContext,
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to load AI prompt: ' . $e->getMessage(),
+            ], 500);
+        }
 
         try {
             $response = Http::withHeaders([
@@ -831,11 +800,11 @@ PROMPT;
                 'messages' => [
                     [
                         'role' => 'system',
-                        'content' => 'You are a research assistant that searches the internet for verified university information. Always search online and never make up information. Return data in valid JSON format only.',
+                        'content' => $promptMessages['system'],
                     ],
                     [
                         'role' => 'user',
-                        'content' => $prompt,
+                        'content' => $promptMessages['user'],
                     ],
                 ],
                 'max_tokens' => 2000,

@@ -26,7 +26,6 @@ class EmployerContact extends Model
         'graduated_from_university_id',
         'masters_graduation_timing',
         'manages_staff',
-        'industries',
         'hiring_decision_levels',
         'recruitment_regions',
         'graduate_business_programs',
@@ -42,7 +41,6 @@ class EmployerContact extends Model
 
     protected $casts = [
         'manages_staff' => 'boolean',
-        'industries' => 'array',
         'hiring_decision_levels' => 'array',
         'recruitment_regions' => 'array',
         'graduate_business_programs' => 'array',

@@ -17,7 +17,17 @@
     <div class="space-y-4">
         <!-- Model Selector -->
         <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">AI Model</label>
+            <div class="flex items-center justify-between mb-2">
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">AI Model</label>
+                <button type="button" @click="showPrompt = true"
+                    class="inline-flex items-center px-2 py-1 text-xs font-medium text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded transition-colors">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                    </svg>
+                    View Prompt
+                </button>
+            </div>
             <select x-model="selectedModel" id="ai_model_selector"
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 dark:focus:ring-purple-400 focus:border-purple-500 dark:focus:border-purple-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                 :disabled="loading">
@@ -90,6 +100,104 @@
                         <span x-text="usageInfo ? usageInfo.total_tokens + ' tokens' : ''"></span>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Prompt Viewer Modal -->
+    <div x-show="showPrompt" x-cloak @click.self="showPrompt = false"
+        class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4"
+        style="margin: 0;">
+        <div @click.stop class="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
+                <h3 class="text-lg font-semibold text-gray-900 dark:text-white">AI Prompt Used for Lookup</h3>
+                <button type="button" @click="showPrompt = false" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="flex-1 overflow-y-auto p-6 space-y-4" x-data="{ promptData: null }" x-init="
+                fetch('{{ route('api.ai-prompts.info', 'university_lookup') }}')
+                    .then(r => r.json())
+                    .then(data => { if (data.success) promptData = data.data; })
+                    .catch(e => console.error('Failed to load prompt:', e));
+            ">
+                <template x-if="!promptData">
+                    <div class="text-center py-8">
+                        <svg class="animate-spin h-8 w-8 mx-auto text-purple-600" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">Loading prompt...</p>
+                    </div>
+                </template>
+                
+                <template x-if="promptData">
+                    <div>
+                        <!-- System Message -->
+                        <div class="mb-4">
+                            <h4 class="text-sm font-semibold text-purple-700 dark:text-purple-400 mb-2 flex items-center">
+                                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                </svg>
+                                System Message
+                            </h4>
+                            <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+                                <pre class="text-xs text-gray-700 dark:text-gray-300 whitespace-pre-wrap font-mono" x-text="promptData.system_message"></pre>
+                            </div>
+                        </div>
+
+                        <!-- User Prompt -->
+                        <div class="mb-4">
+                            <h4 class="text-sm font-semibold text-blue-700 dark:text-blue-400 mb-2 flex items-center">
+                                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                                </svg>
+                                User Prompt
+                            </h4>
+                            <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
+                                <pre class="text-xs text-gray-700 dark:text-gray-300 whitespace-pre-wrap font-mono" x-text="promptData.user_prompt"></pre>
+                            </div>
+                        </div>
+
+                        <!-- Variables -->
+                        <template x-if="promptData.variables && promptData.variables.length > 0">
+                            <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-lg p-4">
+                                <h5 class="text-sm font-semibold text-blue-900 dark:text-blue-300 mb-2">Variables</h5>
+                                <div class="space-y-2">
+                                    <template x-for="variable in promptData.variables" :key="variable.name">
+                                        <div class="text-xs text-blue-800 dark:text-blue-200">
+                                            <code class="bg-blue-100 dark:bg-blue-800 px-1 py-0.5 rounded" x-text="'{' + variable.name + '}'"></code>
+                                            <span class="mx-1">-</span>
+                                            <span x-text="variable.description"></span>
+                                            <span x-show="variable.required" class="ml-1 text-red-600 dark:text-red-400">(Required)</span>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+
+                        <!-- Note -->
+                        <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-lg p-4">
+                            <p class="text-xs text-blue-700 dark:text-blue-300">
+                                <strong>Note:</strong> This prompt is managed in <a href="{{ route('settings.ai-prompts.index') }}" target="_blank" class="underline hover:text-blue-900 dark:hover:text-blue-100">Settings > AI Prompts</a>. Placeholders like <code>{university_name}</code> are replaced with actual values when the AI is called.
+                            </p>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="flex items-center justify-end p-6 border-t border-gray-200 dark:border-gray-700">
+                <button type="button" @click="showPrompt = false"
+                    class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium rounded-lg transition-colors">
+                    Close
+                </button>
             </div>
         </div>
     </div>
@@ -419,6 +527,7 @@ function universityAiLookup() {
         success: null,
         usageInfo: null,
         universityName: '',
+        showPrompt: false,
 
         init() {
             this.loadModels();
@@ -440,22 +549,47 @@ function universityAiLookup() {
 
         async loadModels() {
             try {
-                const response = await fetch('{{ route("settings.api.enabled-models") }}');
-                const data = await response.json();
+                // Load enabled models
+                const modelsResponse = await fetch('{{ route("settings.api.enabled-models") }}');
+                const modelsData = await modelsResponse.json();
                 
-                if (data.success && data.models) {
-                    this.models = data.models;
+                if (modelsData.success && modelsData.models) {
+                    this.models = modelsData.models;
                     
-                    // Find and select Perplexity/Sonar model by default
-                    const perplexityModel = this.models.find(m => 
-                        m.id.toLowerCase().includes('sonar') || 
-                        m.id.toLowerCase().includes('perplexity')
-                    );
-                    
-                    if (perplexityModel) {
-                        this.selectedModel = perplexityModel.id;
-                    } else if (this.models.length > 0) {
-                        this.selectedModel = this.models[0].id;
+                    // Try to get the default model from the prompt
+                    try {
+                        const promptResponse = await fetch('{{ route("api.ai-prompts.info", "university_lookup") }}');
+                        const promptData = await promptResponse.json();
+                        
+                        if (promptData.success && promptData.data.default_model_id) {
+                            // Use the default model from the prompt
+                            this.selectedModel = promptData.data.default_model_id;
+                        } else {
+                            // Fall back to Perplexity/Sonar or first model
+                            const perplexityModel = this.models.find(m => 
+                                m.id.toLowerCase().includes('sonar') || 
+                                m.id.toLowerCase().includes('perplexity')
+                            );
+                            
+                            if (perplexityModel) {
+                                this.selectedModel = perplexityModel.id;
+                            } else if (this.models.length > 0) {
+                                this.selectedModel = this.models[0].id;
+                            }
+                        }
+                    } catch (promptError) {
+                        console.warn('Failed to load prompt default model, using fallback:', promptError);
+                        // Fall back to Perplexity/Sonar or first model
+                        const perplexityModel = this.models.find(m => 
+                            m.id.toLowerCase().includes('sonar') || 
+                            m.id.toLowerCase().includes('perplexity')
+                        );
+                        
+                        if (perplexityModel) {
+                            this.selectedModel = perplexityModel.id;
+                        } else if (this.models.length > 0) {
+                            this.selectedModel = this.models[0].id;
+                        }
                     }
                 }
             } catch (error) {
@@ -560,12 +694,7 @@ function universityAiLookup() {
             
             const fields = [
                 'city', 'established_year', 'website_url', 'type', 'status',
-                'qs_world_ranking', 'qs_asia_ranking', 'qs_overall_score',
-                'academic_reputation_score', 'employer_reputation_score',
-                'faculty_student_ratio_score', 'citations_per_faculty_score',
-                'international_faculty_ratio_score', 'international_student_ratio_score',
-                'international_research_network_score', 'employment_outcomes_score',
-                'sustainability_score', 'total_students', 'total_faculty',
+                'total_students', 'total_faculty',
                 'international_students_count', 'international_faculty_count',
                 'research_output', 'subject_strengths', 'affiliations',
                 'accreditations', 'description'

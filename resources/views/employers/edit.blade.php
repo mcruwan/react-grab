@@ -20,9 +20,9 @@
         <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Edit {{ $employer->name }}</h1>
     </div>
 
-    <!-- Form -->
+    <!-- Update Form -->
     <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm">
-        <form action="{{ route('employers.update', $employer) }}" method="POST" class="p-6 space-y-6">
+        <form action="{{ route('employers.update', $employer) }}" method="POST" id="updateForm" class="p-6 space-y-6">
             @csrf
             @method('PUT')
 
@@ -30,15 +30,10 @@
 
             <!-- Actions -->
             <div class="flex items-center justify-between pt-6 border-t border-gray-200 dark:border-gray-700">
-                <form action="{{ route('employers.destroy', $employer) }}" method="POST" 
-                      onsubmit="return confirm('Are you sure you want to delete this employer? This will also delete all associated contacts.')">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit"
-                            class="px-4 py-2 text-sm font-medium text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 transition-colors">
-                        Delete Employer
-                    </button>
-                </form>
+                <a href="{{ route('employers.confirm-delete', $employer) }}"
+                   class="px-4 py-2 text-sm font-medium text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 transition-colors">
+                    Delete Employer
+                </a>
 
                 <div class="flex items-center gap-3">
                     <a href="{{ route('employers.show', $employer) }}"

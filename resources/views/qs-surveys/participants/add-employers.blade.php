@@ -189,8 +189,6 @@
                         <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                             @forelse ($availableContacts as $contact)
                                 @php
-                                    $industries = $contact->industries ?? [];
-                                    $industryLabels = collect($industries)->map(fn($i) => config("employer_options.industries.{$i}", $i))->take(2);
                                     $hiringLevels = $contact->hiring_decision_levels ?? [];
                                     $hiringLabels = collect($hiringLevels)->map(fn($l) => config("employer_options.hiring_decision_levels.{$l}", $l))->take(2);
                                     $regions = $contact->recruitment_regions ?? [];
@@ -203,7 +201,7 @@
                                         'employer_id' => $contact->employer_id,
                                         'employer_name' => $contact->employer?->name,
                                         'country' => $contact->country,
-                                        'industries' => $industries,
+                                        'main_industry' => $contact->employer?->main_industry,
                                         'hiring_decision_levels' => $hiringLevels,
                                         'recruitment_regions' => $regions,
                                     ]) }})"
@@ -252,16 +250,11 @@
                                         @endif
                                     </td>
                                     <td class="px-4 py-3">
-                                        @if(count($industryLabels) > 0)
+                                        @if($contact->employer?->main_industry)
                                             <div class="flex flex-wrap gap-1">
-                                                @foreach($industryLabels as $label)
-                                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300">
-                                                        {{ Str::limit($label, 18) }}
-                                                    </span>
-                                                @endforeach
-                                                @if(count($industries) > 2)
-                                                    <span class="text-xs text-gray-400">+{{ count($industries) - 2 }}</span>
-                                                @endif
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300">
+                                                    {{ Str::limit(config("employer_options.industries.{$contact->employer->main_industry}", $contact->employer->main_industry), 18) }}
+                                                </span>
                                             </div>
                                         @else
                                             <span class="text-xs text-gray-400">—</span>
@@ -391,8 +384,7 @@ function employerContactSelector() {
             
             // Industry filter
             if (this.filters.industry) {
-                const industries = contact.industries || [];
-                if (!industries.includes(this.filters.industry)) return false;
+                if (contact.main_industry !== this.filters.industry) return false;
             }
             
             // Hiring Level filter

@@ -150,8 +150,8 @@ class EmployerController extends Controller
             'name' => 'required|string|max:255',
             'website_url' => 'nullable|url|max:255',
             'organization_size' => 'nullable|string|in:' . implode(',', array_keys(config('employer_options.sizes', []))),
+            'main_industry' => 'nullable|string|in:' . implode(',', array_keys(config('employer_options.industries', []))),
             'country' => 'nullable|string|max:2',
-            'state_province' => 'nullable|string|max:255',
             'notes' => 'nullable|string',
             'status' => 'required|string|in:active,inactive',
         ]);
@@ -202,6 +202,14 @@ class EmployerController extends Controller
     }
 
     /**
+     * Show delete confirmation page.
+     */
+    public function confirmDelete(Employer $employer): View
+    {
+        return view('employers.confirm-delete', compact('employer'));
+    }
+
+    /**
      * Update the specified employer.
      */
     public function update(Request $request, Employer $employer): RedirectResponse
@@ -210,8 +218,8 @@ class EmployerController extends Controller
             'name' => 'required|string|max:255',
             'website_url' => 'nullable|url|max:255',
             'organization_size' => 'nullable|string|in:' . implode(',', array_keys(config('employer_options.sizes', []))),
+            'main_industry' => 'nullable|string|in:' . implode(',', array_keys(config('employer_options.industries', []))),
             'country' => 'nullable|string|max:2',
-            'state_province' => 'nullable|string|max:255',
             'notes' => 'nullable|string',
             'status' => 'required|string|in:active,inactive',
         ]);
@@ -226,13 +234,27 @@ class EmployerController extends Controller
     /**
      * Remove the specified employer.
      */
-    public function destroy(Employer $employer): RedirectResponse
+    public function destroy(Request $request, Employer $employer): RedirectResponse
     {
+        // Validate that the user typed the correct name
+        $request->validate([
+            'confirm_name' => [
+                'required',
+                'string',
+                function ($attribute, $value, $fail) use ($employer) {
+                    if ($value !== $employer->name) {
+                        $fail('The employer name you entered does not match. Please type exactly: "' . $employer->name . '"');
+                    }
+                },
+            ],
+        ]);
+
+        $employerName = $employer->name;
         $employer->delete();
 
         return redirect()
             ->route('employers.index')
-            ->with('success', 'Employer deleted successfully.');
+            ->with('success', "Employer \"{$employerName}\" and all associated data have been permanently deleted.");
     }
 
     /**
@@ -266,7 +288,6 @@ class EmployerController extends Controller
                 'size_label' => $employer->size_label,
                 'country' => $employer->country,
                 'country_label' => $employer->country_label,
-                'state_province' => $employer->state_province,
                 'status' => $employer->status,
                 'notes' => $employer->notes,
                 'source_recruitment_method' => $employer->source_recruitment_method,

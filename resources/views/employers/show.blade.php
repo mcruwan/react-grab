@@ -66,14 +66,18 @@
                         </div>
                     @endif
 
+                    @if($employer->main_industry)
+                        <div>
+                            <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Main Industry</dt>
+                            <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $employer->main_industry_label }}</dd>
+                        </div>
+                    @endif
+
                     @if($employer->country)
                         <div>
-                            <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Location</dt>
+                            <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Country</dt>
                             <dd class="mt-1 text-sm text-gray-900 dark:text-white">
                                 {{ $employer->country_label }}
-                                @if($employer->state_province)
-                                    <span class="text-gray-500">({{ $employer->state_province }})</span>
-                                @endif
                             </dd>
                         </div>
                     @endif

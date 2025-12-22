@@ -94,6 +94,7 @@ Route::middleware('auth')->group(function () {
     Route::post('academics/{academic}/complete-with-ai', [AcademicController::class, 'completeWithAi'])->name('academics.complete-with-ai');
     
     // Employers Management
+    Route::get('employers/{employer}/confirm-delete', [EmployerController::class, 'confirmDelete'])->name('employers.confirm-delete');
     Route::resource('employers', EmployerController::class);
     Route::get('employers/{employer}/quick-view', [EmployerController::class, 'quickView'])->name('employers.quick-view');
     
@@ -217,6 +218,17 @@ Route::middleware('auth')->group(function () {
         // Version History
         Route::get('/version', [SettingsController::class, 'showVersion'])->name('version');
 
+        // AI Prompt Management
+        Route::prefix('ai-prompts')->name('ai-prompts.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\AiPromptController::class, 'index'])->name('index');
+            Route::get('/{prompt}', [\App\Http\Controllers\AiPromptController::class, 'show'])->name('show');
+            Route::get('/{prompt}/edit', [\App\Http\Controllers\AiPromptController::class, 'edit'])->name('edit');
+            Route::put('/{prompt}', [\App\Http\Controllers\AiPromptController::class, 'update'])->name('update');
+            Route::get('/{prompt}/versions', [\App\Http\Controllers\AiPromptController::class, 'versions'])->name('versions');
+            Route::post('/{prompt}/rollback/{version}', [\App\Http\Controllers\AiPromptController::class, 'rollback'])->name('rollback');
+            Route::post('/preview', [\App\Http\Controllers\AiPromptController::class, 'preview'])->name('preview');
+        });
+
         // Ranking Methodologies
         Route::prefix('methodologies')->name('methodologies.')->group(function () {
             Route::get('/', [\App\Http\Controllers\RankingMethodologyController::class, 'index'])->name('index');
@@ -338,4 +350,5 @@ Route::middleware('auth')->prefix('api')->group(function () {
 // Settings API routes (accessible to authenticated users for AI features)
 Route::middleware('auth')->group(function () {
     Route::get('/settings/api/enabled-models', [SettingsController::class, 'getEnabledModels'])->name('settings.api.enabled-models');
+    Route::get('/api/ai-prompts/{key}', [\App\Http\Controllers\AiPromptController::class, 'info'])->name('api.ai-prompts.info');
 });

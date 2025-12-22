@@ -580,7 +580,7 @@ class QsSurveyController extends Controller
                 'employer_id' => $c->employer_id,
                 'employer_name' => $c->employer?->name,
                 'country' => $c->country,
-                'industries' => $c->industries ?? [],
+                'main_industry' => $c->employer?->main_industry,
                 'hiring_decision_levels' => $c->hiring_decision_levels ?? [],
                 'recruitment_regions' => $c->recruitment_regions ?? [],
             ];
@@ -2431,21 +2431,19 @@ class QsSurveyController extends Controller
      */
     protected function getEmployerPage3Data(EmployerContact $contact): array
     {
-        $industriesLabels = [];
-        if ($contact->industries) {
-            foreach ($contact->industries as $industry) {
-                $industriesLabels[] = config("employer_options.industries.{$industry}") ?? $industry;
-            }
-        }
+        $mainIndustry = $contact->employer?->main_industry;
+        $mainIndustryLabel = $mainIndustry 
+            ? config("employer_options.industries.{$mainIndustry}", $mainIndustry)
+            : null;
 
         return [
             'fields' => [
-                'industries' => [
+                'main_industry' => [
                     'label' => 'Main Industry',
-                    'value' => $industriesLabels,
+                    'value' => $mainIndustryLabel,
                     'required' => true,
                     'options' => config('employer_options.industries'),
-                    'is_array' => true,
+                    'is_array' => false,
                 ],
                 'organization_size' => [
                     'label' => 'Organisation Size',

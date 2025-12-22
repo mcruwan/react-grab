@@ -12,8 +12,8 @@ class EmployerObserver
      */
     public function updated(Employer $employer): void
     {
-        // If country was changed during save, update all contacts
-        if ($employer->wasChanged('country')) {
+        // If country changed, update all contacts
+        if ($employer->isDirty('country')) {
             $employer->contacts()->update([
                 'country' => $employer->country
             ]);

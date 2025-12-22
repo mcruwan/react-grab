@@ -1,38 +1,37 @@
 # System Documentation Index
 
-## 🏛️ Core Domains
-- [**Universities**](DOMAIN_UNIVERSITIES.md) - Registry, Rankings, Spotlights.
-- [**Academics**](DOMAIN_ACADEMICS.md) - Profiles, AI Generation, QS Optimization.
-- [**Surveys**](DOMAIN_SURVEYS.md) - Campaigns, Participation Wizard, Snapshots.
+## 🏛️ 01_System (Core Guides)
+- [**Architecture**](01_System/ARCHITECTURE.md)
+- [**Guidelines**](01_System/GUIDELINES.md)
+- [**Deployment Guide**](01_System/GUIDE_DEPLOYMENT.md)
+- [**Performance Guide**](01_System/GUIDE_PERFORMANCE.md)
+- [**UI Guide**](01_System/GUIDE_UI.md)
+- [**AI Prompt Integration Guide**](01_System/GUIDE_AI_PROMPT_INTEGRATION.md) ⭐ *For AI Agents*
 
-## ⚙️ Administration & Operations
-- [**Settings & Configuration**](DOMAIN_SETTINGS.md) - API Keys, Dropdowns, Names Database.
-- [**Legacy Data Import**](DOMAIN_LEGACY_IMPORT.md) - Historical data migration and staging.
-- [**Authentication & Users**](DOMAIN_AUTH.md) - Roles, Permissions, User Management.
-- [**Utilities & Operations**](DOMAIN_UTILITIES.md) - Dashboard, Console Commands, System Logging.
+## 📦 02_Domains (Functional Areas)
 
-## 📘 Developer Guides
-- [**Development Guidelines**](GUIDELINES.md) - Tech Stack, Architecture, File Structure.
-- [**Deployment Guide**](GUIDE_DEPLOYMENT.md) - Server Setup, Env Config, Updates.
-- [**UI Design Guide**](GUIDE_UI.md) - Color Palette, Components, Patterns.
-- [**Performance Guide**](GUIDE_PERFORMANCE.md) - Indexes, Caching, Optimization.
-- [**Legacy Import Guide**](GUIDE_LEGACY_IMPORT.md) - User guide for CSV imports.
+### Universities
+- [**Universities Domain**](02_Domains/Universities/DOMAIN_UNIVERSITIES.md)
 
-## 📚 Reference
+### Academics
+- [**Academics Domain**](02_Domains/Academics/DOMAIN_ACADEMICS.md)
 
-### QS Academic Survey
-- [**QS Academic Survey Complete**](reference/QS_ACADEMIC_SURVEY_COMPLETE.md) - Complete page-by-page survey documentation.
-- [**QS Academic Survey Analysis**](reference/QS_SURVEY_ANALYSIS.md) - Deep dive into QS Academic methodology.
-- [**QS Academic Field Mapping**](reference/QS_FIELD_MAPPING.md) - Academic survey field definitions.
-- [**QS Academic Gap Analysis**](reference/QS_ACADEMIC_GAP_ANALYSIS.md) - Gap analysis between survey requirements and system implementation.
-- [**QS Academic Profile Analysis**](reference/QS_ACADEMIC_PROFILE_ANALYSIS.md) - Analysis of extra/redundant fields in academic profiles.
+### Employers
+- [**Employers Domain**](02_Domains/Employers/README.md)
 
-### QS Employer Survey
-- [**QS Employer Survey Analysis**](reference/QS_EMPLOYER_SURVEY_ANALYSIS.md) - Deep dive into QS Employer methodology.
-- [**QS Employer Field Mapping**](reference/QS_EMPLOYER_FIELD_MAPPING.md) - Employer survey field definitions.
+### Surveys
+- [**Surveys Domain**](02_Domains/Surveys/DOMAIN_SURVEYS.md)
+- **Reference**:
+    - [QS Academic Survey Complete](02_Domains/Surveys/Reference/QS_ACADEMIC_SURVEY_COMPLETE.md)
+    - [QS Survey Analysis](02_Domains/Surveys/Reference/QS_SURVEY_ANALYSIS.md)
+    - [See all QS References](02_Domains/Surveys/Reference/)
 
-### Architecture
-- [**System Architecture**](ARCHITECTURE.md) - High-level map.
+### Settings & Operations
+- [**Settings**](02_Domains/Settings/DOMAIN_SETTINGS.md)
+- [**Auth & Users**](02_Domains/Auth/DOMAIN_AUTH.md)
+- [**Legacy Import**](02_Domains/Legacy_Import/DOMAIN_LEGACY_IMPORT.md) ([Guide](02_Domains/Legacy_Import/GUIDE_LEGACY_IMPORT.md))
+- [**Utilities**](02_Domains/Utilities/DOMAIN_UTILITIES.md)
 
-## Getting Started
-See [README.md](../README.md) for setup and deployment instructions.
+## 🗄️ 99_Archive
+- [**Archive**](99_Archive/)
+> *Note: This folder contains historical plans, bug fix logs, and verification notes. Consult these files only if you need context on past changes or specific debugging scenarios.*

@@ -16,13 +16,13 @@ The application is structured around three primary domains and three support dom
 
 | Domain | Description | Documentation |
 |--------|-------------|---------------|
-| **Universities** | The central registry of institutions. Handles data completeness, multi-provider rankings, and "Spotlight" visibility logic. | [Universities](DOMAIN_UNIVERSITIES.md) |
-| **Academics** | Faculty profiles optimized for QS voting weights. Features AI-powered profile generation. | [Academics](DOMAIN_ACADEMICS.md) |
-| **Surveys** | The operational engine. Manages survey campaigns, participation links, and the voting wizard interface. | [Surveys](DOMAIN_SURVEYS.md) |
-| **Settings** | System configuration, API keys, and the dynamic "Options" system (Dropdowns). | [Settings](DOMAIN_SETTINGS.md) |
-| **Legacy Import** | Specialized pipeline for migrating historical CSV data. | [Legacy Import](DOMAIN_LEGACY_IMPORT.md) |
-| **Auth** | Role-based access control (Super Admin, Admin, Manager). | [Auth](DOMAIN_AUTH.md) |
-| **Utilities** | Dashboard, Console Commands, and General Logging. | [Utilities](DOMAIN_UTILITIES.md) |
+| **Universities** | The central registry of institutions. Handles data completeness, multi-provider rankings, and "Spotlight" visibility logic. | [Universities](../02_Domains/Universities/DOMAIN_UNIVERSITIES.md) |
+| **Academics** | Faculty profiles optimized for QS voting weights. Features AI-powered profile generation. | [Academics](../02_Domains/Academics/DOMAIN_ACADEMICS.md) |
+| **Surveys** | The operational engine. Manages survey campaigns, participation links, and the voting wizard interface. | [Surveys](../02_Domains/Surveys/DOMAIN_SURVEYS.md) |
+| **Settings** | System configuration, API keys, and the dynamic "Options" system (Dropdowns). | [Settings](../02_Domains/Settings/DOMAIN_SETTINGS.md) |
+| **Legacy Import** | Specialized pipeline for migrating historical CSV data. | [Legacy Import](../02_Domains/Legacy_Import/DOMAIN_LEGACY_IMPORT.md) |
+| **Auth** | Role-based access control (Super Admin, Admin, Manager). | [Auth](../02_Domains/Auth/DOMAIN_AUTH.md) |
+| **Utilities** | Dashboard, Console Commands, and General Logging. | [Utilities](../02_Domains/Utilities/DOMAIN_UTILITIES.md) |
 
 ---
 
