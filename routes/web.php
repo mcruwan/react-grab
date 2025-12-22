@@ -99,6 +99,7 @@ Route::middleware('auth')->group(function () {
     Route::get('employers/{employer}/quick-view', [EmployerController::class, 'quickView'])->name('employers.quick-view');
     
     // Employer Contacts Management
+    Route::get('employer-contacts/{employerContact}/confirm-delete', [EmployerContactController::class, 'confirmDelete'])->name('employer-contacts.confirm-delete');
     Route::resource('employer-contacts', EmployerContactController::class);
     Route::get('employer-contacts/{employerContact}/quick-view', [EmployerContactController::class, 'quickView'])->name('employer-contacts.quick-view');
     Route::post('employer-contacts/{employerContact}/emails', [EmployerContactController::class, 'addEmail'])

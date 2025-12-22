@@ -30,15 +30,10 @@
 
             <!-- Actions -->
             <div class="flex items-center justify-between pt-6 border-t border-gray-200 dark:border-gray-700">
-                <form action="{{ route('employer-contacts.destroy', $contact) }}" method="POST" 
-                      onsubmit="return confirm('Are you sure you want to delete this contact?')">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit"
-                            class="px-4 py-2 text-sm font-medium text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 transition-colors">
-                        Delete Contact
-                    </button>
-                </form>
+                <a href="{{ route('employer-contacts.confirm-delete', $contact) }}"
+                   class="px-4 py-2 text-sm font-medium text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 transition-colors">
+                    Delete Contact
+                </a>
 
                 <div class="flex items-center gap-3">
                     <a href="{{ route('employer-contacts.show', $contact) }}"

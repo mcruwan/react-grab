@@ -234,4 +234,107 @@ return [
         'non_binary' => 'Non-binary',
         'prefer_not_to_say' => 'Prefer not to say',
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Contact Preferences (QS Survey Page 25)
+    |--------------------------------------------------------------------------
+    */
+    'contact_preferences' => [
+        'receive_insights' => 'Receive further insights from QS',
+        'further_research' => 'Be contacted for further research',
+        'future_surveys' => 'Participate in future editions of this survey',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Engineering Specializations (QS Survey Page 11 - Conditional)
+    |--------------------------------------------------------------------------
+    */
+    'engineering_specializations' => [
+        'aeronautical_aerospace' => 'Aeronautical & Aerospace',
+        'chemical' => 'Chemical',
+        'civil_structural' => 'Civil & Structural',
+        'electrical_electronic' => 'Electrical & Electronic',
+        'manufacturing' => 'Manufacturing',
+        'mechanical' => 'Mechanical',
+        'mineral_mining' => 'Mineral & Mining',
+        'any' => 'Any',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Performing Arts Fields (QS Survey Page 11 - Conditional)
+    |--------------------------------------------------------------------------
+    */
+    'performing_arts_fields' => [
+        'dance' => 'Dance',
+        'drama' => 'Drama',
+        'film' => 'Film',
+        'music' => 'Music',
+        'other' => 'Other',
+        'none' => 'None',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Art & Design Fields (QS Survey Page 11 - Conditional)
+    |--------------------------------------------------------------------------
+    */
+    'art_design_fields' => [
+        'fashion_design' => 'Fashion design',
+        'graphic_design' => 'Graphic design',
+        'painting' => 'Painting',
+        'photography' => 'Photography',
+        'printmaking' => 'Printmaking',
+        'sculpture' => 'Sculpture',
+        'ux_design' => 'User Experience Design',
+        'other' => 'Other',
+        'none' => 'None',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Computer Science Specializations (QS Survey Page 11 - Conditional)
+    |--------------------------------------------------------------------------
+    */
+    'computer_science_specializations' => [
+        'ai' => 'Artificial Intelligence',
+        'data_analytics' => 'Data Analytics',
+        'data_science' => 'Data Science',
+        'hardware_architecture' => 'Hardware and Architecture',
+        'information_systems' => 'Information Systems',
+        'machine_learning' => 'Machine Learning',
+        'software_engineering' => 'Software Engineering',
+        'ux_design' => 'User Experience Design',
+        'visual_computing_robotics' => 'Visual Computing & Robotics',
+        'other' => 'Other',
+        'any' => 'Any',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Business & Administration Fields (QS Survey Page 11 - Conditional)
+    |--------------------------------------------------------------------------
+    */
+    'business_admin_fields' => [
+        'accounting' => 'Accounting',
+        'business_analytics' => 'Business Analytics',
+        'entrepreneurship' => 'Entrepreneurship / Innovation',
+        'finance_economics' => 'Finance / Economics',
+        'healthcare' => 'Healthcare',
+        'human_resources' => 'Human Resources',
+        'international_trade' => 'International Trade',
+        'leadership' => 'Leadership',
+        'law' => 'Law',
+        'management' => 'Management',
+        'marketing' => 'Marketing',
+        'operations' => 'Operations Management',
+        'real_estate' => 'Real Estate',
+        'strategy' => 'Strategy',
+        'supply_chain' => 'Supply Chain',
+        'sustainability' => 'Sustainability Management (CSR)',
+        'technology' => 'Technology',
+        'none' => 'None',
+    ],
 ];

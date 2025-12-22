@@ -241,10 +241,29 @@ class EmployerContactController extends Controller
     }
 
     /**
+     * Show confirmation page for deleting a contact.
+     */
+    public function confirmDelete(EmployerContact $employerContact): View
+    {
+        return view('employer-contacts.confirm-delete', ['contact' => $employerContact]);
+    }
+
+    /**
      * Remove the specified contact.
      */
-    public function destroy(EmployerContact $employerContact): RedirectResponse
+    public function destroy(Request $request, EmployerContact $employerContact): RedirectResponse
     {
+        // Server-side validation: require name confirmation
+        $request->validate([
+            'confirm_name' => 'required|string',
+        ]);
+
+        if ($request->confirm_name !== $employerContact->full_name) {
+            return back()
+                ->withInput()
+                ->withErrors(['confirm_name' => 'The name you entered does not match. Please type the exact name: ' . $employerContact->full_name]);
+        }
+
         $employerContact->delete();
 
         return redirect()
@@ -371,13 +390,18 @@ class EmployerContactController extends Controller
                 'highest_education' => $employerContact->highest_education,
                 'masters_graduation_timing' => $employerContact->masters_graduation_timing,
                 'manages_staff' => $employerContact->manages_staff,
-                'industries' => $employerContact->industries,
                 'hiring_decision_levels' => $employerContact->hiring_decision_levels,
                 'recruitment_regions' => $employerContact->recruitment_regions,
                 'graduate_business_programs' => $employerContact->graduate_business_programs,
                 'preferred_disciplines' => $employerContact->preferred_disciplines,
+                'engineering_specializations' => $employerContact->engineering_specializations,
+                'performing_arts_fields' => $employerContact->performing_arts_fields,
+                'art_design_fields' => $employerContact->art_design_fields,
+                'computer_science_specializations' => $employerContact->computer_science_specializations,
+                'business_admin_fields' => $employerContact->business_admin_fields,
                 'hiring_functions' => $employerContact->hiring_functions,
                 'occupational_categories' => $employerContact->occupational_categories,
+                'values_international_experience' => $employerContact->values_international_experience,
                 'contact_preferences' => $employerContact->contact_preferences,
                 'status' => $employerContact->status,
                 'consent_status' => $employerContact->consent_status,
@@ -414,20 +438,25 @@ class EmployerContactController extends Controller
             'family_name' => 'required|string|max:255',
             'email' => 'nullable|email|max:255',
             'linkedin_url' => 'nullable|url|max:255',
-            // country is auto-populated from employer via observer
+            'country' => 'nullable|string|max:2',
             'state_province' => 'nullable|string|max:255',
-            'gender' => 'nullable|string|in:' . implode(',', array_keys(config('employer_options.genders', []))),
-            'highest_education' => 'nullable|string|in:' . implode(',', array_keys(config('employer_options.education_levels', []))),
+            'gender' => 'nullable|string',
+            'highest_education' => 'nullable|string',
             'graduated_from_university_id' => 'nullable|exists:universities,id',
-            'masters_graduation_timing' => 'nullable|string|in:' . implode(',', array_keys(config('employer_options.masters_graduation_timing', []))),
+            'masters_graduation_timing' => 'nullable|string',
             'manages_staff' => 'nullable|boolean',
-            'industries' => 'nullable|array',
             'hiring_decision_levels' => 'nullable|array',
             'recruitment_regions' => 'nullable|array',
             'graduate_business_programs' => 'nullable|array',
             'preferred_disciplines' => 'nullable|array',
+            'engineering_specializations' => 'nullable|array',
+            'performing_arts_fields' => 'nullable|array',
+            'art_design_fields' => 'nullable|array',
+            'computer_science_specializations' => 'nullable|array',
+            'business_admin_fields' => 'nullable|array',
             'hiring_functions' => 'nullable|array',
             'occupational_categories' => 'nullable|array',
+            'values_international_experience' => 'nullable|boolean',
             'contact_preferences' => 'nullable|array',
             'status' => 'required|string|in:active,inactive,do_not_contact',
             'consent_status' => 'nullable|string|in:pending,granted,denied,withdrawn',

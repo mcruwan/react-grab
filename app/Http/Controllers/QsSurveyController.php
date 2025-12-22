@@ -2345,6 +2345,8 @@ class QsSurveyController extends Controller
      */
     protected function getEmployerPage1Data(EmployerContact $contact): array
     {
+        $countries = \App\Models\Country::getOptions();
+        
         return [
             'fields' => [
                 'given_name' => [
@@ -2384,7 +2386,7 @@ class QsSurveyController extends Controller
                 ],
                 'country' => [
                     'label' => 'Country/Territory',
-                    'value' => $contact->country ? (config("academic_options.countries.{$contact->country}") ?? $contact->country) : null,
+                    'value' => $contact->country ? ($countries[$contact->country] ?? $contact->country) : null,
                     'required' => true,
                 ],
                 'state_province' => [
@@ -2402,13 +2404,16 @@ class QsSurveyController extends Controller
      */
     protected function getEmployerPage2Data(EmployerContact $contact): array
     {
+        $educationLevels = \App\Models\EducationLevel::getOptions();
+        $mastersGraduationTimings = \App\Models\MastersGraduationTiming::getOptions();
+        
         return [
             'fields' => [
                 'highest_education' => [
                     'label' => 'Highest Educational Attainment',
-                    'value' => config("employer_options.education_levels.{$contact->highest_education}") ?? $contact->highest_education,
+                    'value' => $educationLevels[$contact->highest_education] ?? $contact->highest_education,
                     'required' => true,
-                    'options' => config('employer_options.education_levels'),
+                    'options' => $educationLevels,
                 ],
                 'graduated_from_university' => [
                     'label' => 'University Graduated From',
@@ -2417,9 +2422,9 @@ class QsSurveyController extends Controller
                 ],
                 'masters_graduation_timing' => [
                     'label' => 'Masters Degree Graduation Timing',
-                    'value' => config("employer_options.masters_graduation_timing.{$contact->masters_graduation_timing}") ?? $contact->masters_graduation_timing,
+                    'value' => $mastersGraduationTimings[$contact->masters_graduation_timing] ?? $contact->masters_graduation_timing,
                     'required' => false,
-                    'options' => config('employer_options.masters_graduation_timing'),
+                    'options' => $mastersGraduationTimings,
                 ],
             ],
             'contact' => $contact,
@@ -2431,10 +2436,11 @@ class QsSurveyController extends Controller
      */
     protected function getEmployerPage3Data(EmployerContact $contact): array
     {
+        $industries = \App\Models\Industry::getOptions();
+        $organizationSizes = \App\Models\OrganizationSize::getOptions();
+        
         $mainIndustry = $contact->employer?->main_industry;
-        $mainIndustryLabel = $mainIndustry 
-            ? config("employer_options.industries.{$mainIndustry}", $mainIndustry)
-            : null;
+        $mainIndustryLabel = $mainIndustry ? ($industries[$mainIndustry] ?? $mainIndustry) : null;
 
         return [
             'fields' => [
@@ -2442,14 +2448,14 @@ class QsSurveyController extends Controller
                     'label' => 'Main Industry',
                     'value' => $mainIndustryLabel,
                     'required' => true,
-                    'options' => config('employer_options.industries'),
+                    'options' => $industries,
                     'is_array' => false,
                 ],
                 'organization_size' => [
                     'label' => 'Organisation Size',
-                    'value' => config("employer_options.sizes.{$contact->employer?->organization_size}") ?? $contact->employer?->organization_size,
+                    'value' => $organizationSizes[$contact->employer?->organization_size] ?? $contact->employer?->organization_size,
                     'required' => true,
-                    'options' => config('employer_options.sizes'),
+                    'options' => $organizationSizes,
                 ],
             ],
             'contact' => $contact,
@@ -2461,24 +2467,28 @@ class QsSurveyController extends Controller
      */
     protected function getEmployerPage4Data(EmployerContact $contact): array
     {
+        $hiringDecisionLevels = \App\Models\HiringDecisionLevel::getOptions();
+        $recruitmentRegions = \App\Models\RecruitmentRegion::getOptions();
+        $graduateBusinessPrograms = \App\Models\GraduateBusinessProgram::getOptions();
+        
         $hiringLevelsLabels = [];
         if ($contact->hiring_decision_levels) {
             foreach ($contact->hiring_decision_levels as $level) {
-                $hiringLevelsLabels[] = config("employer_options.hiring_decision_levels.{$level}") ?? $level;
+                $hiringLevelsLabels[] = $hiringDecisionLevels[$level] ?? $level;
             }
         }
 
         $regionsLabels = [];
         if ($contact->recruitment_regions) {
             foreach ($contact->recruitment_regions as $region) {
-                $regionsLabels[] = config("employer_options.recruitment_regions.{$region}") ?? $region;
+                $regionsLabels[] = $recruitmentRegions[$region] ?? $region;
             }
         }
 
         $programsLabels = [];
         if ($contact->graduate_business_programs) {
             foreach ($contact->graduate_business_programs as $program) {
-                $programsLabels[] = config("employer_options.graduate_business_programs.{$program}") ?? $program;
+                $programsLabels[] = $graduateBusinessPrograms[$program] ?? $program;
             }
         }
 
@@ -2488,21 +2498,21 @@ class QsSurveyController extends Controller
                     'label' => 'Hiring Decision Levels',
                     'value' => $hiringLevelsLabels,
                     'required' => true,
-                    'options' => config('employer_options.hiring_decision_levels'),
+                    'options' => $hiringDecisionLevels,
                     'is_array' => true,
                 ],
                 'recruitment_regions' => [
                     'label' => 'Recruitment Regions',
                     'value' => $regionsLabels,
                     'required' => false,
-                    'options' => config('employer_options.recruitment_regions'),
+                    'options' => $recruitmentRegions,
                     'is_array' => true,
                 ],
                 'graduate_business_programs' => [
                     'label' => 'Graduate Business Programs',
                     'value' => $programsLabels,
                     'required' => false,
-                    'options' => config('employer_options.graduate_business_programs'),
+                    'options' => $graduateBusinessPrograms,
                     'is_array' => true,
                 ],
             ],
@@ -2515,12 +2525,12 @@ class QsSurveyController extends Controller
      */
     protected function getEmployerPage5Data(EmployerContact $contact): array
     {
+        $subjects = \App\Models\Subject::getOptions();
+        
         $disciplinesLabels = [];
         if ($contact->preferred_disciplines) {
             foreach ($contact->preferred_disciplines as $discipline) {
-                // Check if it's a key like 'engineering' or a value
-                $label = config("academic_options.subjects.{$discipline}") ?? $discipline;
-                $disciplinesLabels[] = $label;
+                $disciplinesLabels[] = $subjects[$discipline] ?? $discipline;
             }
         }
 
@@ -2530,7 +2540,7 @@ class QsSurveyController extends Controller
                     'label' => 'Preferred Disciplines for Hiring',
                     'value' => $disciplinesLabels,
                     'required' => false,
-                    'options' => config('academic_options.subjects'),
+                    'options' => $subjects,
                     'is_array' => true,
                 ],
             ],
@@ -2543,10 +2553,12 @@ class QsSurveyController extends Controller
      */
     protected function getEmployerPage6Data(EmployerContact $contact): array
     {
+        $hiringFunctions = \App\Models\HiringFunction::getOptions();
+        
         $functionsLabels = [];
         if ($contact->hiring_functions) {
             foreach ($contact->hiring_functions as $function) {
-                $functionsLabels[] = config("employer_options.hiring_functions.{$function}") ?? $function;
+                $functionsLabels[] = $hiringFunctions[$function] ?? $function;
             }
         }
 
@@ -2556,7 +2568,7 @@ class QsSurveyController extends Controller
                     'label' => 'Hiring Functions',
                     'value' => $functionsLabels,
                     'required' => true,
-                    'options' => config('employer_options.hiring_functions'),
+                    'options' => $hiringFunctions,
                     'is_array' => true,
                 ],
             ],
@@ -2619,17 +2631,20 @@ class QsSurveyController extends Controller
      */
     protected function getEmployerPage9Data(EmployerContact $contact): array
     {
+        $occupationalCategories = \App\Models\OccupationalCategory::getOptions();
+        
         $categoriesLabels = [];
         if ($contact->occupational_categories) {
             foreach ($contact->occupational_categories as $category) {
-                $categoriesLabels[] = config("employer_options.occupational_categories.{$category}") ?? $category;
+                $categoriesLabels[] = $occupationalCategories[$category] ?? $category;
             }
         }
 
         return [
             'fields' => [
-                'international_experience_value' => [
+                'values_international_experience' => [
                     'label' => 'Do you value international study experience?',
+                    'value' => $contact->values_international_experience === true ? 'Yes' : ($contact->values_international_experience === false ? 'No' : null),
                     'description' => 'When hiring, is it valuable for candidates to have studied abroad or gained international experience?',
                     'required' => true,
                 ],
@@ -2637,7 +2652,7 @@ class QsSurveyController extends Controller
                     'label' => 'Occupational Categories',
                     'value' => $categoriesLabels,
                     'required' => false,
-                    'options' => config('employer_options.occupational_categories'),
+                    'options' => $occupationalCategories,
                     'is_array' => true,
                 ],
             ],

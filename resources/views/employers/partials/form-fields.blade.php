@@ -1,6 +1,8 @@
 @php
     $employer = $employer ?? null;
     $organizationSizes = \App\Models\OrganizationSize::getOptions();
+    $industries = \App\Models\Industry::getOptions();
+    $countries = \App\Models\Country::getOptions();
 @endphp
 
 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -65,7 +67,7 @@
                 id="main_industry"
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 @error('main_industry') border-red-500 @enderror">
             <option value="">Select industry...</option>
-            @foreach(config('employer_options.industries', []) as $key => $label)
+            @foreach($industries as $key => $label)
                 <option value="{{ $key }}" {{ old('main_industry', $employer?->main_industry) === $key ? 'selected' : '' }}>
                     {{ $label }}
                 </option>
@@ -102,7 +104,7 @@
                 id="country"
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 @error('country') border-red-500 @enderror">
             <option value="">Select country...</option>
-            @foreach(config('academic_options.countries', []) as $code => $name)
+            @foreach($countries as $code => $name)
                 <option value="{{ $code }}" {{ old('country', $employer?->country) === $code ? 'selected' : '' }}>
                     {{ $name }}
                 </option>
