@@ -12,6 +12,7 @@ use App\Http\Controllers\UniversityImportController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\SpotlightUniversityController;
 use App\Http\Controllers\UniversitySubjectController;
+use App\Http\Controllers\QsSurveyPlanController;
 use Illuminate\Support\Facades\Route;
 
 // Guest routes (not logged in)
@@ -174,6 +175,34 @@ Route::middleware('auth')->group(function () {
         Route::prefix('{qsSurvey}/analytics')->name('analytics.')->group(function () {
             Route::get('/email-statistics', [QsSurveyController::class, 'emailStatistics'])->name('email-statistics');
             Route::get('/universities', [QsSurveyController::class, 'universityAnalytics'])->name('universities');
+        });
+        
+        // Plan Management (nested under survey)
+        Route::prefix('{qsSurvey}/plan')->name('plan.')->group(function () {
+            // Plan Overview / Initialize
+            Route::get('/', [QsSurveyPlanController::class, 'show'])->name('show');
+            Route::post('/initialize', [QsSurveyPlanController::class, 'initialize'])->name('initialize');
+            Route::get('/edit', [QsSurveyPlanController::class, 'edit'])->name('edit');
+            Route::put('/', [QsSurveyPlanController::class, 'update'])->name('update');
+            Route::delete('/', [QsSurveyPlanController::class, 'destroy'])->name('destroy');
+            Route::patch('/notes', [QsSurveyPlanController::class, 'updateNotes'])->name('update-notes');
+            
+            // Countries Management
+            Route::get('/countries', [QsSurveyPlanController::class, 'countries'])->name('countries');
+            Route::post('/countries', [QsSurveyPlanController::class, 'addCountry'])->name('countries.add');
+            Route::patch('/countries/{country}', [QsSurveyPlanController::class, 'updateCountry'])->name('countries.update');
+            Route::delete('/countries/{country}', [QsSurveyPlanController::class, 'removeCountry'])->name('countries.remove');
+            Route::patch('/regions/{region}', [QsSurveyPlanController::class, 'updateRegion'])->name('regions.update');
+            
+            // Universities Management
+            Route::get('/universities', [QsSurveyPlanController::class, 'universities'])->name('universities');
+            Route::get('/universities/search', [QsSurveyPlanController::class, 'searchUniversities'])->name('universities.search');
+            Route::post('/universities', [QsSurveyPlanController::class, 'addUniversity'])->name('universities.add');
+            Route::patch('/universities/{university}', [QsSurveyPlanController::class, 'updateUniversity'])->name('universities.update');
+            Route::delete('/universities/{university}', [QsSurveyPlanController::class, 'removeUniversity'])->name('universities.remove');
+            
+            // Progress Dashboard
+            Route::get('/progress', [QsSurveyPlanController::class, 'progress'])->name('progress');
         });
     });
     

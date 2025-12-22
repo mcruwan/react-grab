@@ -107,6 +107,105 @@
                 </div>
             </a>
 
+            {{-- Plan Section (Collapsible) --}}
+            @php
+                $hasPlan = $qsSurvey->plan()->exists();
+                $planProgress = $hasPlan ? $qsSurvey->plan->calculateProgress() : 0;
+                $planTarget = $hasPlan ? $qsSurvey->plan->total_target_quota : 0;
+            @endphp
+            <div x-data="{ expanded: {{ request()->routeIs('qs-surveys.plan.*') ? 'true' : 'false' }} }" class="space-y-1">
+                <button 
+                    @click="expanded = !expanded"
+                    class="w-full block px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 rounded-lg hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:text-purple-700 dark:hover:text-purple-400 transition-colors {{ request()->routeIs('qs-surveys.plan.*') ? 'bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400 font-medium' : '' }}">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                            </svg>
+                            <span>Plan</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            @if($hasPlan)
+                                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300">
+                                    {{ $planProgress }}/{{ $planTarget }}
+                                </span>
+                            @else
+                                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400">
+                                    Not Set
+                                </span>
+                            @endif
+                            <svg 
+                                class="w-4 h-4 text-gray-500 dark:text-gray-400 transition-transform duration-200"
+                                :class="{ 'rotate-180': expanded }"
+                                fill="none" 
+                                stroke="currentColor" 
+                                viewBox="0 0 24 24"
+                            >
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                            </svg>
+                        </div>
+                    </div>
+                </button>
+                
+                <div 
+                    x-show="expanded"
+                    x-transition:enter="transition ease-out duration-200"
+                    x-transition:enter-start="opacity-0 transform -translate-y-2"
+                    x-transition:enter-end="opacity-100 transform translate-y-0"
+                    x-transition:leave="transition ease-in duration-150"
+                    x-transition:leave-start="opacity-100 transform translate-y-0"
+                    x-transition:leave-end="opacity-0 transform -translate-y-2"
+                    style="display: none;"
+                    class="pl-4 space-y-1"
+                >
+                    {{-- Plan Overview --}}
+                    <a href="{{ route('qs-surveys.plan.show', $qsSurvey) }}"
+                        class="block px-4 py-2 text-sm text-gray-600 dark:text-gray-400 rounded-lg hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:text-purple-700 dark:hover:text-purple-400 transition-colors {{ request()->routeIs('qs-surveys.plan.show') || request()->routeIs('qs-surveys.plan.edit') ? 'bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400 font-medium' : '' }}">
+                        <div class="flex items-center space-x-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
+                            </svg>
+                            <span>{{ $hasPlan ? 'Overview' : 'Initialize' }}</span>
+                        </div>
+                    </a>
+
+                    @if($hasPlan)
+                        {{-- Countries --}}
+                        <a href="{{ route('qs-surveys.plan.countries', $qsSurvey) }}"
+                            class="block px-4 py-2 text-sm text-gray-600 dark:text-gray-400 rounded-lg hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:text-purple-700 dark:hover:text-purple-400 transition-colors {{ request()->routeIs('qs-surveys.plan.countries') ? 'bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400 font-medium' : '' }}">
+                            <div class="flex items-center space-x-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                                <span>Countries</span>
+                            </div>
+                        </a>
+
+                        {{-- Universities --}}
+                        <a href="{{ route('qs-surveys.plan.universities', $qsSurvey) }}"
+                            class="block px-4 py-2 text-sm text-gray-600 dark:text-gray-400 rounded-lg hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:text-purple-700 dark:hover:text-purple-400 transition-colors {{ request()->routeIs('qs-surveys.plan.universities') ? 'bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400 font-medium' : '' }}">
+                            <div class="flex items-center space-x-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                                </svg>
+                                <span>Universities</span>
+                            </div>
+                        </a>
+
+                        {{-- Progress --}}
+                        <a href="{{ route('qs-surveys.plan.progress', $qsSurvey) }}"
+                            class="block px-4 py-2 text-sm text-gray-600 dark:text-gray-400 rounded-lg hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:text-purple-700 dark:hover:text-purple-400 transition-colors {{ request()->routeIs('qs-surveys.plan.progress') ? 'bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400 font-medium' : '' }}">
+                            <div class="flex items-center space-x-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                                </svg>
+                                <span>Progress</span>
+                            </div>
+                        </a>
+                    @endif
+                </div>
+            </div>
+
             {{-- Analytics Section (Collapsible) --}}
             <div x-data="{ expanded: {{ request()->routeIs('qs-surveys.analytics.*') ? 'true' : 'false' }} }" class="space-y-1">
                 <button 

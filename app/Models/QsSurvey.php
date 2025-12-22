@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class QsSurvey extends Model
 {
@@ -42,6 +43,22 @@ class QsSurvey extends Model
     public function participations(): HasMany
     {
         return $this->hasMany(QsSurveyParticipation::class);
+    }
+
+    /**
+     * Get the plan for this survey (one-to-one relationship).
+     */
+    public function plan(): HasOne
+    {
+        return $this->hasOne(QsPlan::class, 'qs_survey_id');
+    }
+
+    /**
+     * Check if this survey has a plan.
+     */
+    public function hasPlan(): bool
+    {
+        return $this->plan()->exists();
     }
 
     /**
