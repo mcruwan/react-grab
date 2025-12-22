@@ -10,6 +10,27 @@ use Illuminate\Support\Facades\Cache;
 class EmployerContactObserver
 {
     /**
+     * Handle the EmployerContact "creating" event.
+     * Auto-populate country from employer before saving.
+     */
+    public function creating(EmployerContact $contact): void
+    {
+        $this->syncCountryFromEmployer($contact);
+    }
+
+    /**
+     * Handle the EmployerContact "updating" event.
+     * Auto-populate country from employer if employer changed.
+     */
+    public function updating(EmployerContact $contact): void
+    {
+        // If employer_id changed, sync the country
+        if ($contact->isDirty('employer_id')) {
+            $this->syncCountryFromEmployer($contact);
+        }
+    }
+
+    /**
      * Handle the EmployerContact "created" event.
      */
     public function created(EmployerContact $contact): void
@@ -61,6 +82,19 @@ class EmployerContactObserver
             'user_agent' => request()->userAgent(),
             'created_at' => now(),
         ]);
+    }
+
+    /**
+     * Sync country from employer to contact.
+     */
+    protected function syncCountryFromEmployer(EmployerContact $contact): void
+    {
+        if ($contact->employer_id) {
+            $employer = $contact->employer ?? \App\Models\Employer::find($contact->employer_id);
+            if ($employer && $employer->country) {
+                $contact->country = $employer->country;
+            }
+        }
     }
 
     /**

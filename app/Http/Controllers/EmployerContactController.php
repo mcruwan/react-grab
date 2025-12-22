@@ -414,7 +414,7 @@ class EmployerContactController extends Controller
             'family_name' => 'required|string|max:255',
             'email' => 'nullable|email|max:255',
             'linkedin_url' => 'nullable|url|max:255',
-            'country' => 'nullable|string|max:2',
+            // country is auto-populated from employer via observer
             'state_province' => 'nullable|string|max:255',
             'gender' => 'nullable|string|in:' . implode(',', array_keys(config('employer_options.genders', []))),
             'highest_education' => 'nullable|string|in:' . implode(',', array_keys(config('employer_options.education_levels', []))),
