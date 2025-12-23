@@ -8,13 +8,13 @@
     {{-- International Experience Question --}}
     <div class="data-field p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600">
         <label class="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">
-            {{ $pageData['fields']['international_experience_value']['label'] ?? 'Do you value international study experience?' }}
-            @if($pageData['fields']['international_experience_value']['required'] ?? false)
+            {{ $pageData['fields']['values_international_experience']['label'] ?? 'Do you value international study experience?' }}
+            @if($pageData['fields']['values_international_experience']['required'] ?? false)
                 <span class="text-red-500">*</span>
             @endif
         </label>
         <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">
-            {{ $pageData['fields']['international_experience_value']['description'] ?? '' }}
+            {{ $pageData['fields']['values_international_experience']['description'] ?? '' }}
         </p>
         <div class="flex gap-4">
             <button type="button" 
