@@ -126,7 +126,7 @@ class QsPlanCountry extends Model
     {
         $existingIds = $this->universities()->pluck('university_id')->toArray();
 
-        return University::where('country', $this->country_name)
+        return University::where('country', $this->country_code)
             ->whereNotIn('id', $existingIds)
             ->orderBy('name')
             ->get();

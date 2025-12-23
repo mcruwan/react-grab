@@ -379,7 +379,7 @@ class QsSurveyPlanController extends Controller
         $existingIds = $plan->universities()->pluck('university_id')->toArray();
 
         // Search universities in this country
-        $query = University::where('country', $planCountry->country_name)
+        $query = University::where('country', $planCountry->country_code)
             ->whereNotIn('id', $existingIds)
             ->withCount('academics');
 
