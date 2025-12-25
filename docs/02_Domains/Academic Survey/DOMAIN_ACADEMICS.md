@@ -1,5 +1,32 @@
 # Academics Domain Documentation
 
+## QS Academic Survey Documentation
+
+The complete QS Global Academic Survey documentation has been split into multiple files for easier navigation and AI processing:
+
+### Quick Start
+- **[Survey Overview](./SURVEY_OVERVIEW.md)** - Start here for metadata, table of contents, and quick navigation
+- **[Survey Flow Diagrams](./SURVEY_FLOW_DIAGRAMS.md)** - Complete flow diagrams and conditional logic visualization
+
+### Individual Page Documentation
+1. [Page 1: Welcome & Personal Details](./PAGE_01_WELCOME_PERSONAL_DETAILS.md)
+2. [Page 2: Knowledge Specification](./PAGE_02_KNOWLEDGE_SPECIFICATION.md)
+3. [Page 3: Specific Subjects](./PAGE_03_SPECIFIC_SUBJECTS.md)
+4-5. [Pages 4-5: Broad Category Voting (Conditional)](./PAGES_04_05_BROAD_CATEGORY_VOTING.md)
+6. [Page 6: Influence Factors Rating](./PAGE_06_INFLUENCE_FACTORS.md)
+7-8. [Pages 7-8: Subject-Specific Voting (Conditional)](./PAGES_07_08_SUBJECT_SPECIFIC_VOTING.md)
+9. [Page 9: Education Level Focus](./PAGE_09_EDUCATION_LEVEL_FOCUS.md)
+10A. [Page 10A: Social Engagement](./PAGE_10A_SOCIAL_ENGAGEMENT.md)
+10B. [Page 10B: Business Schools (Conditional)](./PAGE_10B_BUSINESS_SCHOOLS.md)
+11. [Page 11: Survey Completion & Optional Sections](./PAGE_11_SURVEY_COMPLETION.md)
+12. [Page 12: Contact Preferences](./PAGE_12_CONTACT_PREFERENCES.md)
+13. [Page 13: Final Thank You](./PAGE_13_THANK_YOU.md)
+
+### Complete Reference
+- **[Complete Documentation (V2)](./QS_ACADEMIC_SURVEY_COMPLETE_V2.md)** - Full single-file reference (retained for completeness)
+
+---
+
 ## 1. Domain Overview
 The **Academics** domain manages the profiles of faculty members who participate in QS Global Academic Reputation Surveys. It is designed not just to store contact info, but to **maximize survey vote weight** by capturing specific metrics (seniority, research output, job titles) that influence QS ranking algorithms.
 

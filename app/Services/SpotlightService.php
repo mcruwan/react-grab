@@ -233,6 +233,111 @@ class SpotlightService
     }
 
     /**
+     * Get eligible spotlight universities for an employer contact that haven't been seen yet.
+     *
+     * @return Collection<int, SpotlightUniversity>
+     */
+    public function getEligibleSpotlightsForEmployer(QsSurvey $survey, \App\Models\EmployerContact $contact): Collection
+    {
+        return SpotlightUniversity::with('university')
+            ->where('qs_survey_id', $survey->id)
+            ->forEmployers()
+            ->eligible()
+            // Exclude spotlights already seen by this employer contact
+            ->whereDoesntHave('exposureLogs', function ($query) use ($contact) {
+                $query->where('participant_type', \App\Models\EmployerContact::class)
+                    ->where('participant_id', $contact->id);
+            })
+            ->get();
+    }
+
+    /**
+     * Get spotlight universities classified as domestic/international for an employer contact.
+     * Does NOT log exposures - call logSpotlightExposuresForEmployer() separately when appropriate.
+     *
+     * @return array{domestic: Collection, international: Collection, spotlight_ids: array, spotlights: Collection}
+     */
+    public function getSpotlightUniversitiesForEmployer(QsSurvey $survey, \App\Models\EmployerContact $contact): array
+    {
+        $eligible = $this->getEligibleSpotlightsForEmployer($survey, $contact);
+        
+        $domestic = collect();
+        $international = collect();
+        $spotlightIds = [];
+        $spotlightModels = collect();
+
+        foreach ($eligible as $spotlight) {
+            $university = $spotlight->university;
+            $shownAs = $this->isDomesticForEmployer($university, $contact) ? 'domestic' : 'international';
+            
+            // Store spotlight info for later logging
+            $spotlight->shown_as = $shownAs;
+            $spotlightModels->push($spotlight);
+
+            // Add to appropriate collection
+            if ($shownAs === 'domestic') {
+                $domestic->push($university);
+            } else {
+                $international->push($university);
+            }
+            
+            $spotlightIds[] = $university->id;
+        }
+
+        return [
+            'domestic' => $domestic,
+            'international' => $international,
+            'spotlight_ids' => $spotlightIds,
+            'spotlights' => $spotlightModels,
+        ];
+    }
+
+    /**
+     * Determine if a university should be shown as domestic for the given employer contact.
+     */
+    public function isDomesticForEmployer(University $university, \App\Models\EmployerContact $contact): bool
+    {
+        $countryCode = $contact->country;
+        $countries = \App\Models\Country::getOptions();
+        $countryName = $countries[$countryCode] ?? $countryCode;
+        
+        return $university->country === $countryCode || $university->country === $countryName;
+    }
+
+    /**
+     * Log exposures for spotlight universities when employer contact progresses to next page.
+     */
+    public function logSpotlightExposuresForEmployer(Collection $spotlights, \App\Models\EmployerContact $contact): void
+    {
+        foreach ($spotlights as $spotlight) {
+            $shownAs = $spotlight->shown_as ?? 'international';
+            
+            // Only log if not already logged
+            $alreadyLogged = SpotlightExposureLog::where('spotlight_university_id', $spotlight->id)
+                ->where('participant_type', \App\Models\EmployerContact::class)
+                ->where('participant_id', $contact->id)
+                ->exists();
+            
+            if ($alreadyLogged) {
+                continue;
+            }
+            
+            DB::transaction(function () use ($spotlight, $contact, $shownAs) {
+                // Create exposure log
+                SpotlightExposureLog::create([
+                    'spotlight_university_id' => $spotlight->id,
+                    'participant_type' => \App\Models\EmployerContact::class,
+                    'participant_id' => $contact->id,
+                    'shown_as' => $shownAs,
+                ]);
+                
+                // Increment exposure count
+                $spotlight->incrementExposure();
+            });
+        }
+    }
+
+    /**
      * Get exposure statistics for a specific spotlight.
      */
     public function getSpotlightStats(SpotlightUniversity $spotlight): array

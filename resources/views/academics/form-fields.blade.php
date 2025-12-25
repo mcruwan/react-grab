@@ -428,11 +428,24 @@
         <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Select up to <strong>2</strong> broad subject categories with which you are most familiar. Specific subjects will be filtered based on your selection.</p>
         
         <!-- Selection Counter -->
-        <div class="flex items-center justify-between mb-3">
-            <p class="text-sm" :class="selectedCategories.length > 2 ? 'text-red-600 dark:text-red-400 font-medium' : 'text-gray-600 dark:text-gray-400'">
+        <div class="mb-3">
+            <p class="text-sm mb-2" :class="selectedCategories.length > 2 ? 'text-red-600 dark:text-red-400 font-medium' : 'text-gray-600 dark:text-gray-400'">
                 Selected: <span class="font-semibold" x-text="selectedCategories.length"></span> / 2
                 <span x-show="selectedCategories.length > 2" class="ml-2">(Maximum exceeded)</span>
             </p>
+            
+            <!-- Display Selected Categories -->
+            <div x-show="selectedCategories.length > 0" class="flex flex-wrap gap-2">
+                @foreach(academic_options('broad_subject_categories') as $key => $label)
+                    <span x-show="selectedCategories.includes('{{ $key }}')" 
+                          class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                        <svg class="w-3 h-3 mr-1.5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                        </svg>
+                        {{ $label }}
+                    </span>
+                @endforeach
+            </div>
         </div>
         
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -472,33 +485,34 @@
         </label>
         <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Please specify UP TO TWO SUBJECT areas with which you have most familiarity</p>
         
+        <!-- Selection Counter and Selected Subjects Display -->
+        <div class="mb-3">
+            <p class="text-sm mb-2" :class="getSelectedCount() > 2 ? 'text-red-600 dark:text-red-400 font-medium' : 'text-gray-600 dark:text-gray-400'">
+                Selected: <span class="font-semibold" x-text="getSelectedCount()"></span> / 2
+                <span x-show="getSelectedCount() > 2" class="ml-2">(Maximum exceeded)</span>
+            </p>
+            
+            <!-- Display Selected Subjects -->
+            <div x-show="selectedSubjects.length > 0" class="flex flex-wrap gap-2 mb-3">
+                <template x-for="subjectKey in selectedSubjects" :key="subjectKey">
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                        <svg class="w-3 h-3 mr-1.5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                        </svg>
+                        <span x-text="allSubjects[subjectKey] || subjectKey"></span>
+                    </span>
+                </template>
+            </div>
+        </div>
+        
         <!-- Search Box -->
         <input type="text" x-model="subjectSearch" placeholder="Search subjects..." 
             class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none mb-3 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
         
-        <!-- Currently Selected Subjects (Always Visible) - v2 CACHE BUSTER -->
-        <div x-show="selectedSubjects.length > 0" class="mb-3 p-4 bg-gradient-to-r from-green-50 to-blue-50 dark:from-green-900/20 dark:to-blue-900/20 border-2 border-green-500 dark:border-green-600 rounded-lg shadow-md">
-            <p class="text-sm font-bold text-green-800 dark:text-green-300 mb-3">✓ YOUR SELECTED SUBJECTS (<span x-text="selectedSubjects.length"></span>/2) - Click X to remove:</p>
-            <div class="flex flex-wrap gap-2">
-                <template x-for="subjectKey in selectedSubjects" :key="subjectKey">
-                    <button type="button" 
-                        @click="toggleSubject(subjectKey)"
-                        class="inline-flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-medium shadow transition-colors">
-                        <span x-text="allSubjects[subjectKey] || subjectKey" class="mr-2"></span>
-                        <span class="text-lg">✕</span>
-                    </button>
-                </template>
-            </div>
-            <p class="text-xs text-green-700 dark:text-green-400 mt-2">Click the X button to remove a subject and make room for new selections</p>
-        </div>
-
-        <!-- Subject Count -->
+        <!-- Subject Count Info -->
         <div class="flex items-center justify-between mb-2">
-            <p class="text-sm text-gray-600 dark:text-gray-400">
-                Selected: <span class="font-semibold" x-text="getSelectedCount()"></span> / 2
-            </p>
             <p class="text-xs text-gray-500 dark:text-gray-400" x-show="Object.keys(filteredSubjects).length > 0">
-                Showing <span x-text="Object.keys(filteredSubjects).length"></span> subjects
+                Showing <span x-text="Object.keys(filteredSubjects).length"></span> available subjects
             </p>
         </div>
 
@@ -687,47 +701,7 @@
     </div>
         </div>
 
-<!-- Section 9: Survey Preferences -->
-<div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-6 mb-6">
-    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Survey Preferences</h2>
-    <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Configure contact preferences and optional survey section participation.</p>
-    
-    <!-- Contact Preferences -->
-    <div class="mb-6">
-        <h3 class="text-lg font-medium text-gray-800 dark:text-gray-200 mb-3">Contact Preferences</h3>
-        <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Would you like to be contacted by QS?</p>
-        <div class="space-y-3">
-            <label class="flex items-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors">
-                <input type="checkbox" name="contact_pref_insights" value="1" {{ old('contact_pref_insights', $academic->contact_pref_insights ?? false) ? 'checked' : '' }} class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700">
-                <span class="ml-3 text-sm text-gray-700 dark:text-gray-300">Yes, I would like to receive further insights from QS</span>
-            </label>
-            <label class="flex items-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors">
-                <input type="checkbox" name="contact_pref_research" value="1" {{ old('contact_pref_research', $academic->contact_pref_research ?? false) ? 'checked' : '' }} class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700">
-                <span class="ml-3 text-sm text-gray-700 dark:text-gray-300">Yes, I would like to be contacted for further research</span>
-            </label>
-            <label class="flex items-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors">
-                <input type="checkbox" name="contact_pref_future_surveys" value="1" {{ old('contact_pref_future_surveys', $academic->contact_pref_future_surveys ?? true) ? 'checked' : '' }} class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700">
-                <span class="ml-3 text-sm text-gray-700 dark:text-gray-300">Yes, I would like to participate in future editions of the academic survey</span>
-            </label>
-        </div>
-    </div>
-
-    <!-- Optional Section Preferences -->
-    <div>
-        <h3 class="text-lg font-medium text-gray-800 dark:text-gray-200 mb-3">Optional Survey Sections</h3>
-        <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Select which optional sections to complete during surveys.</p>
-        <div class="space-y-3">
-            @foreach(academic_options('optional_sections') as $field => $label)
-                <label class="flex items-center p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors">
-                    <input type="checkbox" name="{{ $field }}" value="1" {{ old($field, $academic->$field ?? false) ? 'checked' : '' }} class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700">
-                    <span class="ml-3 text-sm text-gray-700 dark:text-gray-300">{{ $label }}</span>
-                    </label>
-                @endforeach
-        </div>
-            </div>
-        </div>
-
-<!-- Section 10: Additional Information -->
+<!-- Section 9: Additional Information -->
 <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-6 mb-6">
     <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Additional Information</h2>
     <div class="space-y-4">

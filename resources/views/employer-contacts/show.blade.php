@@ -157,8 +157,8 @@
                                 @foreach($contact->qsSurveyParticipations as $participation)
                                     <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/50">
                                         <td class="px-6 py-4 whitespace-nowrap text-sm">
-                                            <a href="{{ route('qs-surveys.show', $participation->qsSurvey) }}" class="text-blue-600 dark:text-blue-400 hover:underline">
-                                                {{ $participation->qsSurvey->name }}
+                                            <a href="{{ route('qs-surveys.show', $participation->survey) }}" class="text-blue-600 dark:text-blue-400 hover:underline">
+                                                {{ $participation->survey->name }}
                                             </a>
                                         </td>
                                         <td class="px-6 py-4 whitespace-nowrap">

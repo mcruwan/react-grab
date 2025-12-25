@@ -173,7 +173,15 @@
             <!-- Navigation -->
             <div class="bg-gray-50 dark:bg-gray-900 px-6 py-4 border-t border-gray-200 dark:border-gray-700">
                 <div class="flex items-center justify-between">
-                    @if($currentPage > 1)
+                    @if(isset($previousPage) && $previousPage < $currentPage)
+                        <a href="{{ route('qs-surveys.employer.page', ['employerContact' => $contact, 'page' => $previousPage]) }}" 
+                           class="inline-flex items-center px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors">
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                            </svg>
+                            Previous
+                        </a>
+                    @elseif($currentPage > 1)
                         <a href="{{ route('qs-surveys.employer.page', ['employerContact' => $contact, 'page' => $currentPage - 1]) }}" 
                            class="inline-flex items-center px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors">
                             <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -185,15 +193,15 @@
                         <div></div>
                     @endif
 
-                    @if($currentPage < $totalPages)
-                        <a id="next-page-btn" href="{{ route('qs-surveys.employer.page', ['employerContact' => $contact, 'page' => $currentPage + 1]) }}" 
+                    @if(isset($nextPage) && $nextPage > $currentPage && $nextPage <= $totalPages)
+                        <a id="next-page-btn" href="{{ route('qs-surveys.employer.page', ['employerContact' => $contact, 'page' => $nextPage]) }}" 
                            class="inline-flex items-center px-6 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors font-medium">
                             Next
                             <svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                             </svg>
                         </a>
-                    @else
+                    @elseif($currentPage >= $totalPages)
                         <form action="{{ route('qs-surveys.employer.complete', $contact) }}" method="POST">
                             @csrf
                             <button type="submit" class="inline-flex items-center px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium">
@@ -203,6 +211,14 @@
                                 Mark as Complete
                             </button>
                         </form>
+                    @else
+                        <a id="next-page-btn" href="{{ route('qs-surveys.employer.page', ['employerContact' => $contact, 'page' => $currentPage + 1]) }}" 
+                           class="inline-flex items-center px-6 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors font-medium">
+                            Next
+                            <svg class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                            </svg>
+                        </a>
                     @endif
                 </div>
             </div>

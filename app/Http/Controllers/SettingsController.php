@@ -47,6 +47,7 @@ class SettingsController extends Controller
         'education-levels' => \App\Models\EducationLevel::class,
         'masters-graduation-timing' => \App\Models\MastersGraduationTiming::class,
         'occupational-categories' => \App\Models\OccupationalCategory::class,
+        'role-categories' => \App\Models\RoleCategory::class,
         'employer-contact-statuses' => \App\Models\EmployerContactStatus::class,
         'employer-consent-statuses' => \App\Models\EmployerConsentStatus::class,
     ];
@@ -84,6 +85,7 @@ class SettingsController extends Controller
         'education-levels' => 'Education Levels',
         'masters-graduation-timing' => 'Masters Graduation Timing',
         'occupational-categories' => 'Occupational Categories',
+        'role-categories' => 'Role Categories',
         'employer-contact-statuses' => 'Employer Contact Statuses',
         'employer-consent-statuses' => 'Employer Consent Statuses',
     ];
@@ -2297,6 +2299,33 @@ class SettingsController extends Controller
     public function showVersion()
     {
         return view('settings.version');
+    }
+
+    /**
+     * Show prototypes page.
+     */
+    public function prototypes()
+    {
+        $prototypes = [
+            [
+                'title' => 'QS Global Employer Survey',
+                'description' => 'Complete employer survey covering demographics, hiring decisions, university nominations, skills assessment, and contact preferences.',
+                'pages' => 23,
+                'url' => asset('prototypes/surveys/employer-survey-page1.html'),
+                'status' => 'completed',
+                'last_updated' => 'December 25, 2025',
+            ],
+            [
+                'title' => 'QS Global Academic Survey',
+                'description' => 'Complete academic survey covering personal details, knowledge specification, subject expertise, university nominations, and social engagement.',
+                'pages' => 13,
+                'url' => asset('prototypes/surveys/academic-survey-page1.html'),
+                'status' => 'completed',
+                'last_updated' => 'December 25, 2025',
+            ],
+        ];
+
+        return view('settings.prototypes', compact('prototypes'));
     }
 
     // =========================================================================

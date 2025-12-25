@@ -487,6 +487,8 @@ class AcademicController extends Controller
         $broadCategories = array_keys(academic_options('broad_subject_categories'));
         $specificSubjects = array_keys(academic_options('specific_subjects'));
         $jobClassifications = array_keys(academic_options('job_classifications'));
+        $educationLevelOptions = array_keys(academic_options('education_level_focus'));
+        $likertOptions = array_keys(academic_options('social_engagement_likert'));
 
         // Get US states and Chinese provinces for validation
         $usStates = array_keys(academic_options('us_states', []));
@@ -504,6 +506,8 @@ class AcademicController extends Controller
             'job_classification' => 'required|in:' . implode(',', $jobClassifications),
             'university_id' => 'nullable|exists:universities,id',
             'years_in_academia' => 'nullable|integer|min:0|max:70',
+            // QS Survey Page 9 - Education Level Focus
+            'education_level_focus' => 'nullable|in:' . implode(',', $educationLevelOptions),
             'regional_knowledge_main' => 'required|in:' . implode(',', $mainRegions),
             'regional_knowledge_sub' => 'nullable|string|max:255',
             'broad_subject_categories' => 'required|array|min:1|max:2', // Max 2 categories per QS Survey
@@ -518,6 +522,21 @@ class AcademicController extends Controller
             'source_recruitment_method' => 'nullable|string|max:255',
             'consent_status' => 'required|in:consent_given,withdrawn,pending',
             'last_contacted_date' => 'nullable|date',
+            // QS Survey Page 10A - Social Engagement Statements (Likert scale)
+            'social_climate_impact' => 'nullable|in:' . implode(',', $likertOptions),
+            'social_disability_support' => 'nullable|in:' . implode(',', $likertOptions),
+            'social_lgbt_equality' => 'nullable|in:' . implode(',', $likertOptions),
+            'social_gender_equality' => 'nullable|in:' . implode(',', $likertOptions),
+            'social_ethical_conduct' => 'nullable|in:' . implode(',', $likertOptions),
+            'social_positive_impact' => 'nullable|in:' . implode(',', $likertOptions),
+            // QS Survey Pages 11-13 - Contact Preferences
+            'contact_pref_insights' => 'nullable|boolean',
+            'contact_pref_research' => 'nullable|boolean',
+            'contact_pref_future_surveys' => 'nullable|boolean',
+            // QS Survey Page 11 - Optional Section Preferences
+            'optional_section_online_learning' => 'nullable|boolean',
+            'optional_section_student_flow' => 'nullable|boolean',
+            'optional_section_student_experience' => 'nullable|boolean',
             'notes' => 'nullable|string',
             'emails' => 'nullable|array',
             'emails.*.email' => 'required_with:emails|email|distinct',

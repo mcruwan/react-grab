@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\EmployerContact;
 
 class SpotlightUniversity extends Model
 {
@@ -99,6 +100,14 @@ class SpotlightUniversity extends Model
     public function scopeForAcademics($query)
     {
         return $query->where('participant_type', Academic::class);
+    }
+
+    /**
+     * Scope: Filter for employers.
+     */
+    public function scopeForEmployers($query)
+    {
+        return $query->where('participant_type', EmployerContact::class);
     }
 
     /**

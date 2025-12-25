@@ -1,9 +1,31 @@
 @extends('qs-surveys.employer-wizard.layout')
 
-@section('page-title', 'Personal & Company Details')
-@section('page-description', 'Basic information about you and your organisation')
+@section('page-title', 'Welcome & Demographics')
+@section('page-description', 'Personal information for the QS Global Employer Survey')
 
 @section('page-content')
+<!-- Welcome Message -->
+<div class="mb-6 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+    <p class="text-gray-700 dark:text-gray-300 mb-3">
+        Thank you for taking part in the annual QS Global Employer Survey. Each year over 20,000 employers take part in the largest survey of its kind. Forming part of the <span class="text-blue-600 dark:text-blue-400 font-semibold">QS World University Rankings®</span>, your views are crucial to the future of universities and graduates.
+    </p>
+    <p class="text-gray-700 dark:text-gray-300 mb-3">
+        In this edition, we have a special section dedicated to skills development with the aim of helping universities and employers in bridging the skills gaps.
+    </p>
+    <p class="text-gray-700 dark:text-gray-300">
+        We thank you in advance for taking the time to share your views.
+    </p>
+</div>
+
+<!-- Demographics Section Header -->
+<div class="mb-4">
+    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Demographics</h3>
+    <p class="text-sm text-gray-500 dark:text-gray-400 italic mt-1">
+        Personal information will not be shared with third parties and your responses will only ever be used in de-identifiable form.
+    </p>
+</div>
+
+<!-- Fields -->
 <div class="space-y-4">
     @foreach($pageData['fields'] as $key => $field)
         @if(!isset($field['show']) || $field['show'])
@@ -13,13 +35,13 @@
                 <div class="flex-1">
                     <label class="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
                         {{ $field['label'] }}
-                        @if($field['required'] ?? false)
-                            <span class="text-red-500">*</span>
-                        @endif
                     </label>
                     <p class="text-lg font-medium text-gray-900 dark:text-white">
                         {{ $field['value'] ?? '—' }}
                     </p>
+                    @if(isset($field['help_text']))
+                        <p class="text-xs text-gray-500 dark:text-gray-400 italic mt-1">{{ $field['help_text'] }}</p>
+                    @endif
                 </div>
                 @if($field['value'])
                     <button onclick="copyField('{{ addslashes($field['value']) }}', this)" 
@@ -42,7 +64,7 @@
         <div>
             <h4 class="text-sm font-medium text-amber-800 dark:text-amber-200">QS Survey Note</h4>
             <p class="text-sm text-amber-700 dark:text-amber-300 mt-1">
-                Copy each field value and paste it into the corresponding field in the QS Employer Survey. Fields marked with * are required.
+                Copy each field value and paste it into the corresponding field in the QS Employer Survey.
             </p>
         </div>
     </div>

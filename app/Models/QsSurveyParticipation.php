@@ -70,14 +70,41 @@ class QsSurveyParticipation extends Model
      * 10: Business Schools (copy-paste, conditional)
      * 11: Social Engagement (guidance)
      * 12: Contact Preferences (guidance)
-     * 13: Survey Complete (summary)
+     * 12: Survey Completion Options (Thank You + Optional Sections)
+     * 13: Contact Preferences
+     * 14: Final Thank You (Survey Complete)
      */
-    const ACADEMIC_TOTAL_PAGES = 13;
+    const ACADEMIC_TOTAL_PAGES = 14;
 
     /**
      * The total number of pages in the employer survey wizard.
+     * 
+     * Pages:
+     * 1: Personal & Company Details
+     * 2: Education
+     * 3: Masters Graduation Timing (conditional: if Masters+)
+     * 4: Industry & Organization
+     * 5: Hiring Decision Levels
+     * 6: Recruitment Regions (conditional: based on Page 5)
+     * 7: Graduate Business Programs (conditional: if MBA track)
+     * 8: Graduate Business Programs OR Regional Experience (conditional)
+     * 9: Regional Experience (MBA path only)
+     * 10: Top Universities Nomination (domestic + international)
+     * 11: Disciplines & Specializations
+     * 12: Hiring Functions
+     * 13: Skills Importance Rating
+     * 14: Skills Satisfaction by Country
+     * 15: Most Active Recruitment University
+     * 16: Skills Satisfaction by University
+     * 17: International Study Experience
+     * 18: Occupational Categories Selection
+     * 19: Occupation-Specific Skills Selection
+     * 20: Skills Satisfaction by Country (filtered by Page 19)
+     * 21: Skills Satisfaction by University (filtered by Page 19)
+     * 22: Contact Preferences & Consent
+     * 23: Survey Completion
      */
-    const EMPLOYER_TOTAL_PAGES = 10;
+    const EMPLOYER_TOTAL_PAGES = 23;
 
     /**
      * Get the total pages based on participant type.

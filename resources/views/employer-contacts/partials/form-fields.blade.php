@@ -1,6 +1,7 @@
 @php
     $contact = $contact ?? null;
     $genders = \App\Models\Gender::getOptions();
+    $roleCategories = \App\Models\RoleCategory::getOptions();
     $educationLevels = \App\Models\EducationLevel::getOptions();
     $mastersGraduationTimings = \App\Models\MastersGraduationTiming::getOptions();
     $employerContactStatuses = \App\Models\EmployerContactStatus::getOptions();
@@ -25,8 +26,8 @@
     $computerScienceSpecializations = config('employer_options.computer_science_specializations', []);
     $businessAdminFields = config('employer_options.business_admin_fields', []);
     
-    // Get preferred disciplines for conditional display
-    $preferredDisciplines = \App\Models\Subject::getOptions();
+    // Get preferred disciplines from config (56 options matching QS Survey Page 11)
+    $preferredDisciplines = config('employer_options.preferred_disciplines', []);
     
     // Helper to check if array contains value
     $inArray = fn($value, $array) => is_array($array) && in_array($value, $array);
@@ -143,17 +144,48 @@
                 </select>
             </div>
 
-            <!-- Manages Staff -->
-            <div class="flex items-center">
+            <!-- Role Category -->
+            <div>
+                <label for="role_category" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Role Category
+                </label>
+                <select name="role_category" 
+                        id="role_category"
+                        class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    <option value="">Select...</option>
+                    @foreach($roleCategories as $key => $label)
+                        <option value="{{ $key }}" {{ old('role_category', $contact?->role_category) === $key ? 'selected' : '' }}>
+                            {{ $label }}
+                        </option>
+                    @endforeach
+                </select>
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Category that best reflects your role</p>
+            </div>
+
+            <!-- Manages Staff (Path B question from QS Survey Page 3) -->
+            <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Does your current role involve managing or supervising staff?
+                </label>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">This question is shown in the QS Survey for Consultant, Analyst, and Administrator roles.</p>
+                <div class="flex gap-6">
                 <label class="flex items-center">
-                    <input type="hidden" name="manages_staff" value="0">
-                    <input type="checkbox" 
+                        <input type="radio" 
                            name="manages_staff" 
                            value="1"
-                           {{ old('manages_staff', $contact?->manages_staff) ? 'checked' : '' }}
-                           class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700">
-                    <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">Manages or supervises staff</span>
+                               {{ old('manages_staff', $contact?->manages_staff) === true || old('manages_staff', $contact?->manages_staff) === '1' || old('manages_staff', $contact?->manages_staff) == 1 ? 'checked' : '' }}
+                               class="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700">
+                        <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">Yes</span>
+                    </label>
+                    <label class="flex items-center">
+                        <input type="radio" 
+                               name="manages_staff" 
+                               value="0"
+                               {{ old('manages_staff', $contact?->manages_staff) === false || old('manages_staff', $contact?->manages_staff) === '0' || old('manages_staff', $contact?->manages_staff) == 0 ? 'checked' : '' }}
+                               class="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700">
+                        <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">No</span>
                 </label>
+                </div>
             </div>
         </div>
     </div>
@@ -322,20 +354,150 @@
     <div class="bg-gray-50 dark:bg-gray-900/50 rounded-lg p-6">
         <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-4">Recruitment Preferences</h3>
         
+        <!-- Additional Universities Text -->
+        <div class="mb-6">
+            <label for="additional_universities_text" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Additional Universities (Not in List)
+            </label>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Universities your company prefers to recruit from that did not appear in our list</p>
+            <textarea id="additional_universities_text"
+                      name="additional_universities_text"
+                      rows="3"
+                      class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                      placeholder="Enter university names...">{{ old('additional_universities_text', $contact?->additional_universities_text) }}</textarea>
+        </div>
+
         <!-- Preferred Disciplines -->
         <div class="mb-6">
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Preferred Disciplines
             </label>
-            <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Disciplines from which your company prefers to recruit</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Disciplines from which your company prefers to recruit. Selecting certain disciplines reveals specialization options below.</p>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-2 max-h-64 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-lg p-3">
                 @foreach($preferredDisciplines as $key => $label)
+                    @php
+                        $hasConditional = in_array($key, ['engineering', 'performing_arts', 'art_design', 'computer_science', 'business_management']);
+                    @endphp
                     <label class="flex items-center p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800">
                         <input type="checkbox" 
                                name="preferred_disciplines[]" 
                                value="{{ $key }}"
                                {{ $inArray($key, old('preferred_disciplines', $contact?->preferred_disciplines)) ? 'checked' : '' }}
+                               class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 discipline-checkbox"
+                               data-discipline="{{ $key }}">
+                        <span class="ml-2 text-xs text-gray-700 dark:text-gray-300">
+                            {{ $label }}
+                            @if($hasConditional)
+                                <span class="text-blue-600 dark:text-blue-400" title="Has conditional specializations">★</span>
+                            @endif
+                        </span>
+                    </label>
+                @endforeach
+            </div>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">
+                <span class="text-blue-600 dark:text-blue-400">★</span> = Has additional specialization options
+            </p>
+        </div>
+
+        <!-- Conditional: Engineering Specializations -->
+        <div class="mb-6 specialization-section" id="engineering-section" style="{{ $inArray('engineering', old('preferred_disciplines', $contact?->preferred_disciplines ?? [])) ? '' : 'display: none;' }}">
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Engineering Specializations
+                <span class="text-xs text-blue-600 dark:text-blue-400 ml-2">(Conditional)</span>
+            </label>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Select which Engineering specializations your company prefers to recruit</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 border border-blue-200 dark:border-blue-800 rounded-lg p-3 bg-blue-50/30 dark:bg-blue-900/10">
+                @foreach($engineeringSpecializations as $key => $label)
+                    <label class="flex items-center p-1 rounded hover:bg-blue-100 dark:hover:bg-blue-900/20">
+                        <input type="checkbox" 
+                               name="engineering_specializations[]" 
+                               value="{{ $key }}"
+                               {{ $inArray($key, old('engineering_specializations', $contact?->engineering_specializations)) ? 'checked' : '' }}
                                class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700">
+                        <span class="ml-2 text-xs text-gray-700 dark:text-gray-300">{{ $label }}</span>
+                    </label>
+                @endforeach
+            </div>
+        </div>
+
+        <!-- Conditional: Performing Arts Fields -->
+        <div class="mb-6 specialization-section" id="performing-arts-section" style="{{ $inArray('performing_arts', old('preferred_disciplines', $contact?->preferred_disciplines ?? [])) ? '' : 'display: none;' }}">
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Performing Arts Fields
+                <span class="text-xs text-purple-600 dark:text-purple-400 ml-2">(Conditional)</span>
+            </label>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Select which Drama, Dance & Performing Arts fields your company prefers to recruit</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 border border-purple-200 dark:border-purple-800 rounded-lg p-3 bg-purple-50/30 dark:bg-purple-900/10">
+                @foreach($performingArtsFields as $key => $label)
+                    <label class="flex items-center p-1 rounded hover:bg-purple-100 dark:hover:bg-purple-900/20">
+                        <input type="checkbox" 
+                               name="performing_arts_fields[]" 
+                               value="{{ $key }}"
+                               {{ $inArray($key, old('performing_arts_fields', $contact?->performing_arts_fields)) ? 'checked' : '' }}
+                               class="w-4 h-4 text-purple-600 border-gray-300 rounded focus:ring-purple-500 dark:border-gray-600 dark:bg-gray-700">
+                        <span class="ml-2 text-xs text-gray-700 dark:text-gray-300">{{ $label }}</span>
+                    </label>
+                @endforeach
+            </div>
+        </div>
+
+        <!-- Conditional: Art & Design Fields -->
+        <div class="mb-6 specialization-section" id="art-design-section" style="{{ $inArray('art_design', old('preferred_disciplines', $contact?->preferred_disciplines ?? [])) ? '' : 'display: none;' }}">
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Art & Design Fields
+                <span class="text-xs text-pink-600 dark:text-pink-400 ml-2">(Conditional)</span>
+            </label>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Select which Art & Design fields your company prefers to recruit</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 border border-pink-200 dark:border-pink-800 rounded-lg p-3 bg-pink-50/30 dark:bg-pink-900/10">
+                @foreach($artDesignFields as $key => $label)
+                    <label class="flex items-center p-1 rounded hover:bg-pink-100 dark:hover:bg-pink-900/20">
+                        <input type="checkbox" 
+                               name="art_design_fields[]" 
+                               value="{{ $key }}"
+                               {{ $inArray($key, old('art_design_fields', $contact?->art_design_fields)) ? 'checked' : '' }}
+                               class="w-4 h-4 text-pink-600 border-gray-300 rounded focus:ring-pink-500 dark:border-gray-600 dark:bg-gray-700">
+                        <span class="ml-2 text-xs text-gray-700 dark:text-gray-300">{{ $label }}</span>
+                    </label>
+                @endforeach
+            </div>
+        </div>
+
+        <!-- Conditional: Computer Science Specializations -->
+        <div class="mb-6 specialization-section" id="computer-science-section" style="{{ $inArray('computer_science', old('preferred_disciplines', $contact?->preferred_disciplines ?? [])) ? '' : 'display: none;' }}">
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Computer Science Specializations
+                <span class="text-xs text-cyan-600 dark:text-cyan-400 ml-2">(Conditional)</span>
+            </label>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Select which Computer Science specializations your company prefers to recruit</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 border border-cyan-200 dark:border-cyan-800 rounded-lg p-3 bg-cyan-50/30 dark:bg-cyan-900/10">
+                @foreach($computerScienceSpecializations as $key => $label)
+                    <label class="flex items-center p-1 rounded hover:bg-cyan-100 dark:hover:bg-cyan-900/20">
+                        <input type="checkbox" 
+                               name="computer_science_specializations[]" 
+                               value="{{ $key }}"
+                               {{ $inArray($key, old('computer_science_specializations', $contact?->computer_science_specializations)) ? 'checked' : '' }}
+                               class="w-4 h-4 text-cyan-600 border-gray-300 rounded focus:ring-cyan-500 dark:border-gray-600 dark:bg-gray-700">
+                        <span class="ml-2 text-xs text-gray-700 dark:text-gray-300">{{ $label }}</span>
+                    </label>
+                @endforeach
+            </div>
+        </div>
+
+        <!-- Conditional: Business & Administration Fields -->
+        <div class="mb-6 specialization-section" id="business-admin-section" style="{{ $inArray('business_management', old('preferred_disciplines', $contact?->preferred_disciplines ?? [])) ? '' : 'display: none;' }}">
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Business & Administration Fields
+                <span class="text-xs text-amber-600 dark:text-amber-400 ml-2">(Conditional)</span>
+            </label>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Select which Business & Administration fields your company prefers to recruit</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 border border-amber-200 dark:border-amber-800 rounded-lg p-3 bg-amber-50/30 dark:bg-amber-900/10">
+                @foreach($businessAdminFields as $key => $label)
+                    <label class="flex items-center p-1 rounded hover:bg-amber-100 dark:hover:bg-amber-900/20">
+                        <input type="checkbox" 
+                               name="business_admin_fields[]" 
+                               value="{{ $key }}"
+                               {{ $inArray($key, old('business_admin_fields', $contact?->business_admin_fields)) ? 'checked' : '' }}
+                               class="w-4 h-4 text-amber-600 border-gray-300 rounded focus:ring-amber-500 dark:border-gray-600 dark:bg-gray-700">
                         <span class="ml-2 text-xs text-gray-700 dark:text-gray-300">{{ $label }}</span>
                     </label>
                 @endforeach
@@ -478,3 +640,39 @@
                   class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">{{ old('notes', $contact?->notes) }}</textarea>
     </div>
 </div>
+
+{{-- JavaScript for conditional discipline specialization sections --}}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Map discipline values to their section IDs
+    const disciplineSectionMap = {
+        'engineering': 'engineering-section',
+        'performing_arts': 'performing-arts-section',
+        'art_design': 'art-design-section',
+        'computer_science': 'computer-science-section',
+        'business_management': 'business-admin-section'
+    };
+    
+    // Get all discipline checkboxes
+    const disciplineCheckboxes = document.querySelectorAll('.discipline-checkbox');
+    
+    // Toggle section visibility based on checkbox state
+    function toggleSection(discipline, checked) {
+        const sectionId = disciplineSectionMap[discipline];
+        if (sectionId) {
+            const section = document.getElementById(sectionId);
+            if (section) {
+                section.style.display = checked ? '' : 'none';
+            }
+        }
+    }
+    
+    // Add event listeners to all discipline checkboxes
+    disciplineCheckboxes.forEach(function(checkbox) {
+        checkbox.addEventListener('change', function() {
+            const discipline = this.dataset.discipline;
+            toggleSection(discipline, this.checked);
+        });
+    });
+});
+</script>

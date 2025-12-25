@@ -207,7 +207,7 @@ class EmployerContactController extends Controller
             'employer',
             'emails',
             'graduatedFromUniversity',
-            'qsSurveyParticipations.qsSurvey',
+            'qsSurveyParticipations.survey',
         ]);
 
         return view('employer-contacts.show', ['contact' => $employerContact]);
@@ -441,6 +441,7 @@ class EmployerContactController extends Controller
             'country' => 'nullable|string|max:2',
             'state_province' => 'nullable|string|max:255',
             'gender' => 'nullable|string',
+            'role_category' => 'nullable|string',
             'highest_education' => 'nullable|string',
             'graduated_from_university_id' => 'nullable|exists:universities,id',
             'masters_graduation_timing' => 'nullable|string',

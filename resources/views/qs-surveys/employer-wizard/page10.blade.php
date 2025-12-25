@@ -1,131 +1,431 @@
 @extends('qs-surveys.employer-wizard.layout')
 
-@section('page-title', 'Survey Completion')
-@section('page-description', 'Contact preferences and survey completion')
+@section('page-title', 'Top Universities')
+@section('page-description', 'Convergence point - nominate domestic and international universities')
 
 @section('page-content')
 <div class="space-y-6">
-    {{-- Survey Summary --}}
-    <div class="bg-emerald-50 dark:bg-emerald-900/20 rounded-lg border border-emerald-200 dark:border-emerald-800 p-6">
-        <div class="flex items-center mb-4">
-            <svg class="w-8 h-8 text-emerald-500 mr-3" fill="currentColor" viewBox="0 0 20 20">
-                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+    {{-- Convergence Point Notice --}}
+    <div class="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+        <div class="flex">
+            <svg class="w-5 h-5 text-blue-500 mr-3 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
             </svg>
             <div>
-                <h3 class="text-lg font-semibold text-emerald-800 dark:text-emerald-200">Almost Complete!</h3>
-                <p class="text-sm text-emerald-700 dark:text-emerald-300">You have reviewed all pages of the QS Employer Survey.</p>
+                <h4 class="text-sm font-medium text-blue-800 dark:text-blue-200">Convergence Point</h4>
+                <p class="text-sm text-blue-700 dark:text-blue-300 mt-1">
+                    All paths converge here - everyone completes this page regardless of previous selections.
+                </p>
             </div>
+        </div>
+    </div>
+
+    {{-- Section Header --}}
+    <div>
+        <h2 class="text-xl font-bold text-gray-900 dark:text-white">{{ $pageData['page_title'] }}</h2>
+    </div>
+
+    {{-- Introduction Text --}}
+    <div class="prose dark:prose-invert max-w-none">
+        <p class="text-gray-700 dark:text-gray-300">{{ $pageData['intro_text'] }}</p>
+        <p class="text-gray-600 dark:text-gray-400 text-sm mt-3">
+            {{ $pageData['detail_text'] }}
+            <strong class="text-blue-600 dark:text-blue-400">QS World University Rankings®</strong>
+        </p>
+    </div>
+
+    {{-- Instructions --}}
+    <div class="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600">
+        <h3 class="font-medium text-gray-900 dark:text-white mb-3">Voting Instructions</h3>
+        <ul class="space-y-2 text-sm text-gray-600 dark:text-gray-400">
+            <li class="flex items-start">
+                <span class="w-6 h-6 flex items-center justify-center bg-green-200 dark:bg-green-800 text-green-700 dark:text-green-300 rounded-full text-xs font-bold mr-3 mt-0.5">1</span>
+                <span><strong>Domestic Institutions:</strong> {{ $pageData['instructions']['domestic'] }} ({{ $pageData['country'] }})</span>
+            </li>
+            <li class="flex items-start">
+                <span class="w-6 h-6 flex items-center justify-center bg-blue-200 dark:bg-blue-800 text-blue-700 dark:text-blue-300 rounded-full text-xs font-bold mr-3 mt-0.5">2</span>
+                <span><strong>International Institutions:</strong> {{ $pageData['instructions']['international'] }}</span>
+            </li>
+        </ul>
+    </div>
+
+    {{-- ============================================== --}}
+    {{-- DOMESTIC UNIVERSITIES SECTION --}}
+    {{-- ============================================== --}}
+    <div class="p-4 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="font-medium text-green-800 dark:text-green-200">
+                <svg class="w-5 h-5 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                </svg>
+                {{ $pageData['domestic_label'] }}
+                <span class="text-sm font-normal text-green-600 dark:text-green-400 ml-2">{{ $pageData['domestic_universities']->count() }} available</span>
+        </h3>
+            @if($pageData['domestic_universities']->count() > 0)
+                <button onclick="copyAllDomestic()" class="px-3 py-1.5 bg-green-200 dark:bg-green-800 text-green-800 dark:text-green-200 rounded hover:bg-green-300 dark:hover:bg-green-700 transition-colors text-sm font-medium">
+                    Copy All
+                </button>
+            @endif
         </div>
         
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
-            <div class="text-center p-3 bg-white dark:bg-gray-800 rounded-lg">
-                <div class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{{ $contact->full_name }}</div>
-                <div class="text-xs text-gray-500 dark:text-gray-400">Contact</div>
+        @if($pageData['domestic_universities']->count() > 0)
+            <div class="space-y-2" id="domestic-list">
+                @foreach($pageData['domestic_universities'] as $index => $university)
+                    <div class="university-row data-field flex items-center justify-between p-3 bg-white dark:bg-gray-800 rounded-lg border border-green-200 dark:border-green-700 hover:border-green-400 dark:hover:border-green-500 transition-all duration-300"
+                         data-copy-label="Domestic #{{ $index + 1 }}"
+                         data-copy-value="{{ $university->name }}"
+                         data-university-name="{{ $university->name }}">
+                        <div class="flex items-center min-w-0 flex-1">
+                            <span class="number-badge w-6 h-6 flex-shrink-0 flex items-center justify-center bg-green-100 dark:bg-green-900/50 text-green-700 dark:text-green-300 rounded-full text-xs font-bold mr-3">{{ $index + 1 }}</span>
+                            <span class="copied-badge hidden w-6 h-6 flex-shrink-0 flex items-center justify-center bg-emerald-500 text-white rounded-full mr-3">
+                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                                </svg>
+                    </span>
+                            <div class="min-w-0">
+                                <span class="university-name font-medium text-gray-900 dark:text-white block truncate">{{ $university->name }}</span>
+                            </div>
+                        </div>
+                        <button onclick="copyUniversity(this)" 
+                                class="copy-btn flex-shrink-0 ml-2 px-3 py-1.5 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 rounded hover:bg-green-200 dark:hover:bg-green-900/50 transition-all duration-300 text-sm">
+                            <span class="copy-text">Copy</span>
+                            <span class="copied-text hidden">✓ Copied</span>
+                        </button>
+                    </div>
+                @endforeach
             </div>
-            <div class="text-center p-3 bg-white dark:bg-gray-800 rounded-lg">
-                <div class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{{ $employer->name ?? '—' }}</div>
-                <div class="text-xs text-gray-500 dark:text-gray-400">Organisation</div>
-            </div>
-            <div class="text-center p-3 bg-white dark:bg-gray-800 rounded-lg">
-                <div class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{{ $currentPage }}/{{ $totalPages }}</div>
-                <div class="text-xs text-gray-500 dark:text-gray-400">Pages Viewed</div>
-            </div>
-            <div class="text-center p-3 bg-white dark:bg-gray-800 rounded-lg">
-                <div class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
-                    @if($participation->started_at)
-                        {{ $participation->started_at->diffForHumans(null, true) }}
-                    @else
-                        —
-                    @endif
-                </div>
-                <div class="text-xs text-gray-500 dark:text-gray-400">Duration</div>
-            </div>
-        </div>
+        @else
+            <p class="text-sm text-green-700 dark:text-green-300 italic">No domestic institutions found in the database for {{ $pageData['country'] }}.</p>
+        @endif
     </div>
 
-    {{-- Contact Preferences --}}
-    @if(isset($pageData['fields']['contact_preferences']))
-        @php $field = $pageData['fields']['contact_preferences']; @endphp
-        <div class="data-field p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600">
-            <label class="block text-sm font-medium text-gray-500 dark:text-gray-400 mb-2">
-                {{ $field['label'] }}
-            </label>
-            
-            @if(isset($field['is_array']) && $field['is_array'] && is_array($field['value'] ?? null))
-                <div class="flex flex-wrap gap-2">
-                    @forelse($field['value'] as $item)
-                        <span class="copyable-item inline-flex items-center px-3 py-1 bg-gray-200 dark:bg-gray-600 text-gray-800 dark:text-gray-200 rounded-full text-sm cursor-pointer hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors"
-                              onclick="copyField('{{ addslashes($item) }}', this)">
-                            {{ $item }}
-                        </span>
-                    @empty
-                        <span class="text-gray-400 dark:text-gray-500 italic">No preferences set</span>
-                    @endforelse
-                </div>
-            @else
-                <p class="text-lg font-medium text-gray-900 dark:text-white">
-                    {{ $field['value'] ?? '—' }}
-                </p>
-            @endif
-
-            <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">
-                In the QS survey, you can select preferences for receiving further information about QS events, rankings, and services.
-            </p>
-        </div>
-    @endif
-
-    {{-- QS Contact Preferences Options --}}
-    <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600 p-4">
-        <h4 class="text-sm font-medium text-gray-700 dark:text-gray-200 mb-3">QS Survey Contact Options</h4>
-        <div class="space-y-2">
-            @php
-                $contactOptions = [
-                    'QS World University Rankings',
-                    'QS Business School Rankings',
-                    'QS Employer Resources and Reports',
-                    'QS Events and Webinars',
-                    'QS Recruitment Solutions',
-                ];
-            @endphp
-            @foreach($contactOptions as $option)
-                <div class="flex items-center justify-between p-2 bg-white dark:bg-gray-800 rounded">
-                    <span class="text-sm text-gray-700 dark:text-gray-300">{{ $option }}</span>
-                    <button onclick="copyField('{{ addslashes($option) }}', this)" 
-                            class="copy-btn px-2 py-1 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 rounded hover:bg-emerald-200 dark:hover:bg-emerald-900/50 transition-colors">
-                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+    {{-- ============================================== --}}
+    {{-- INTERNATIONAL UNIVERSITIES SECTION --}}
+    {{-- ============================================== --}}
+    <div class="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="font-medium text-blue-800 dark:text-blue-200">
+                <svg class="w-5 h-5 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                         </svg>
+                {{ $pageData['international_label'] }}
+                <span class="text-sm font-normal text-blue-600 dark:text-blue-400 ml-2">{{ $pageData['international_universities']->count() }} available (randomized)</span>
+            </h3>
+            @if($pageData['international_universities']->count() > 0)
+                <button onclick="copyAllInternational()" class="px-3 py-1.5 bg-blue-200 dark:bg-blue-800 text-blue-800 dark:text-blue-200 rounded hover:bg-blue-300 dark:hover:bg-blue-700 transition-colors text-sm font-medium">
+                    Copy All
                     </button>
-                </div>
-            @endforeach
+            @endif
+        </div>
+
+        {{-- Region Note (if regions were selected) --}}
+        @if(!$pageData['not_involved_path'] && !empty($pageData['selected_regions']))
+            <div class="p-3 bg-blue-100 dark:bg-blue-900/30 border-l-4 border-blue-500 mb-4">
+                <p class="text-sm text-blue-800 dark:text-blue-200">
+                    <strong>{{ $pageData['region_note'] }}</strong><br>
+                    For reference, you selected: <span class="font-medium">{{ implode(', ', $pageData['selected_regions']) }}</span>
+                </p>
+            </div>
+        @endif
+        
+        @if($pageData['international_universities']->count() > 0)
+            <div class="space-y-2 max-h-[600px] overflow-y-auto" id="international-list">
+                @foreach($pageData['international_universities'] as $index => $university)
+                    <div class="university-row data-field flex items-center justify-between p-3 bg-white dark:bg-gray-800 rounded-lg border border-blue-200 dark:border-blue-700 hover:border-blue-400 dark:hover:border-blue-500 transition-all duration-300"
+                         data-copy-label="International #{{ $index + 1 }}"
+                         data-copy-value="{{ $university->name }}"
+                         data-university-name="{{ $university->name }}">
+                        <div class="flex items-center min-w-0 flex-1">
+                            <span class="number-badge w-6 h-6 flex-shrink-0 flex items-center justify-center bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 rounded-full text-xs font-bold mr-3">{{ $index + 1 }}</span>
+                            <span class="copied-badge hidden w-6 h-6 flex-shrink-0 flex items-center justify-center bg-emerald-500 text-white rounded-full mr-3">
+                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                </svg>
+                            </span>
+                            <div class="min-w-0">
+                                <span class="university-name font-medium text-gray-900 dark:text-white block truncate">{{ $university->name }}</span>
+                                <span class="text-xs text-gray-500 dark:text-gray-400">{{ $university->country }}</span>
+                            </div>
+                        </div>
+                        <button onclick="copyUniversity(this)" 
+                                class="copy-btn flex-shrink-0 ml-2 px-3 py-1.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded hover:bg-blue-200 dark:hover:bg-blue-900/50 transition-all duration-300 text-sm">
+                            <span class="copy-text">Copy</span>
+                            <span class="copied-text hidden">✓ Copied</span>
+            </button>
+                    </div>
+                @endforeach
+            </div>
+        @else
+            <p class="text-sm text-blue-700 dark:text-blue-300 italic">No international institutions found in the database.</p>
+        @endif
+    </div>
+
+    {{-- Progress Tracker --}}
+    <div class="p-4 bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 rounded-lg" id="progress-tracker">
+        <h4 class="text-sm font-medium text-purple-800 dark:text-purple-200 mb-3">
+            <svg class="w-5 h-5 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            Voting Progress
+        </h4>
+        <div class="space-y-3">
+            <!-- Domestic Progress -->
+            <div class="flex items-center justify-between">
+                <span class="text-sm text-purple-700 dark:text-purple-300">Domestic Institutions:</span>
+                <span id="domestic-progress" class="text-sm font-medium">
+                    <span id="domestic-copied-count">0</span> / <span id="domestic-total-count">{{ $pageData['domestic_universities']->count() }}</span> copied
+                </span>
+            </div>
+            <div class="w-full bg-purple-200 dark:bg-purple-900 rounded-full h-2">
+                <div id="domestic-progress-bar" class="bg-purple-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            
+            <!-- International Progress -->
+            <div class="flex items-center justify-between mt-2">
+                <span class="text-sm text-purple-700 dark:text-purple-300">International Institutions:</span>
+                <span id="international-progress" class="text-sm font-medium">
+                    <span id="international-copied-count">0</span> / <span id="international-total-count">{{ $pageData['international_universities']->count() }}</span> copied
+                </span>
+            </div>
+            <div class="w-full bg-purple-200 dark:bg-purple-900 rounded-full h-2">
+                <div id="international-progress-bar" class="bg-purple-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            
+            <!-- Status Message -->
+            <div id="progress-status" class="mt-3 p-3 rounded-lg bg-red-100 dark:bg-red-900/30 border border-red-200 dark:border-red-800">
+                <p class="text-sm text-red-700 dark:text-red-300 flex items-center">
+                    <svg class="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                    </svg>
+                    <span id="progress-message">Please copy all institutions before proceeding.</span>
+                </p>
+            </div>
         </div>
     </div>
 
-    {{-- Final Instructions --}}
+    {{-- Note --}}
     <div class="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg">
         <div class="flex">
             <svg class="w-5 h-5 text-amber-500 mr-3 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-                <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
             </svg>
             <div>
-                <h4 class="text-sm font-medium text-amber-800 dark:text-amber-200">Before Completing</h4>
-                <ul class="text-sm text-amber-700 dark:text-amber-300 mt-1 list-disc list-inside space-y-1">
-                    <li>Ensure all required fields in the QS survey are completed</li>
-                    <li>Review your university nominations on Page 7</li>
-                    <li>Submit the actual QS survey before marking complete here</li>
+                <h4 class="text-sm font-medium text-amber-800 dark:text-amber-200">Core Voting Section</h4>
+                <ul class="text-sm text-amber-700 dark:text-amber-300 mt-1 space-y-1">
+                    <li>• These nominations form the heart of the <strong>QS World University Rankings®</strong></li>
+                    <li>• You must copy ALL institutions to proceed</li>
+                    <li>• Click "Copy" or "Copy All" to select institutions</li>
+                    <li>• Paste each university name into the QS survey</li>
                 </ul>
             </div>
         </div>
     </div>
-
-    {{-- Completion Message --}}
-    <div class="text-center py-6">
-        <p class="text-gray-600 dark:text-gray-400 mb-4">
-            Click "Mark as Complete" below to record that this survey has been completed.
-        </p>
-        <p class="text-xs text-gray-500 dark:text-gray-500">
-            This will update the participation status and record the completion time.
-        </p>
-    </div>
 </div>
+
+@push('styles')
+<style>
+    /* Copied state for university rows */
+    .university-row.copied {
+        background-color: #d1fae5 !important; /* green-100 */
+        border-color: #10b981 !important; /* emerald-500 */
+    }
+    .dark .university-row.copied {
+        background-color: rgba(16, 185, 129, 0.15) !important;
+        border-color: #10b981 !important;
+    }
+    .university-row.copied .university-name {
+        color: #047857 !important; /* emerald-700 */
+    }
+    .dark .university-row.copied .university-name {
+        color: #6ee7b7 !important; /* emerald-300 */
+    }
+    .university-row.copied .copy-btn {
+        background-color: #10b981 !important; /* emerald-500 */
+        color: white !important;
+    }
+    .dark .university-row.copied .copy-btn {
+        background-color: #059669 !important; /* emerald-600 */
+    }
+</style>
+@endpush
+
+@push('scripts')
+<script>
+    // Store all displayed universities for saving
+    const displayedDomestic = @json($pageData['domestic_universities']->pluck('name')->toArray());
+    const displayedInternational = @json($pageData['international_universities']->pluck('name')->toArray());
+    
+    // Total counts
+    const totalDomestic = {{ $pageData['domestic_universities']->count() }};
+    const totalInternational = {{ $pageData['international_universities']->count() }};
+    
+    // Update progress UI
+    function updateProgress() {
+        const domesticCopied = document.querySelectorAll('#domestic-list .university-row.copied').length;
+        const internationalCopied = document.querySelectorAll('#international-list .university-row.copied').length;
+        
+        // Update counters
+        document.getElementById('domestic-copied-count').textContent = domesticCopied;
+        document.getElementById('international-copied-count').textContent = internationalCopied;
+        
+        // Update progress bars
+        const domesticPercent = totalDomestic > 0 ? (domesticCopied / totalDomestic) * 100 : 100;
+        const internationalPercent = totalInternational > 0 ? (internationalCopied / totalInternational) * 100 : 100;
+        
+        document.getElementById('domestic-progress-bar').style.width = domesticPercent + '%';
+        document.getElementById('international-progress-bar').style.width = internationalPercent + '%';
+        
+        // Check if all are copied
+        const allDomesticCopied = domesticCopied >= totalDomestic;
+        const allInternationalCopied = internationalCopied >= totalInternational;
+        const allCopied = allDomesticCopied && allInternationalCopied;
+        
+        // Update status message
+        const statusDiv = document.getElementById('progress-status');
+        const progressMessage = document.getElementById('progress-message');
+        
+        if (allCopied) {
+            statusDiv.classList.remove('bg-red-100', 'dark:bg-red-900/30', 'border-red-200', 'dark:border-red-800');
+            statusDiv.classList.add('bg-green-100', 'dark:bg-green-900/30', 'border-green-200', 'dark:border-green-800');
+            statusDiv.querySelector('p').classList.remove('text-red-700', 'dark:text-red-300');
+            statusDiv.querySelector('p').classList.add('text-green-700', 'dark:text-green-300');
+            statusDiv.querySelector('svg').innerHTML = '<path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>';
+            progressMessage.textContent = 'All institutions copied! You can now proceed to the next page.';
+        } else {
+            statusDiv.classList.add('bg-red-100', 'dark:bg-red-900/30', 'border-red-200', 'dark:border-red-800');
+            statusDiv.classList.remove('bg-green-100', 'dark:bg-green-900/30', 'border-green-200', 'dark:border-green-800');
+            statusDiv.querySelector('p').classList.add('text-red-700', 'dark:text-red-300');
+            statusDiv.querySelector('p').classList.remove('text-green-700', 'dark:text-green-300');
+            statusDiv.querySelector('svg').innerHTML = '<path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>';
+            
+            // Build message
+            let remaining = [];
+            if (!allDomesticCopied) {
+                remaining.push((totalDomestic - domesticCopied) + ' domestic');
+            }
+            if (!allInternationalCopied) {
+                remaining.push((totalInternational - internationalCopied) + ' international');
+            }
+            progressMessage.textContent = 'Please copy ' + remaining.join(' and ') + ' institution(s) to proceed.';
+            }
+        
+        return allCopied;
+    }
+
+    function copyUniversity(button) {
+        const row = button.closest('.university-row');
+        const universityName = row.dataset.universityName;
+        
+        // Fallback for older browsers or HTTP
+        function fallbackCopy(text) {
+            const textArea = document.createElement('textarea');
+            textArea.value = text;
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-9999px';
+            textArea.style.top = '-9999px';
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            
+            try {
+                document.execCommand('copy');
+                return true;
+            } catch (err) {
+                return false;
+            } finally {
+                document.body.removeChild(textArea);
+        }
+    }
+
+        function onSuccess() {
+            // Mark row as copied
+            row.classList.add('copied');
+            
+            // Toggle number badge to checkmark badge
+            const numberBadge = row.querySelector('.number-badge');
+            const copiedBadge = row.querySelector('.copied-badge');
+            if (numberBadge) numberBadge.classList.add('hidden');
+            if (copiedBadge) copiedBadge.classList.remove('hidden');
+            
+            // Toggle button text
+            const copyText = button.querySelector('.copy-text');
+            const copiedText = button.querySelector('.copied-text');
+            if (copyText) copyText.classList.add('hidden');
+            if (copiedText) copiedText.classList.remove('hidden');
+            
+            // Show toast
+            showToast('Copied: ' + (universityName.length > 40 ? universityName.substring(0, 40) + '...' : universityName));
+            
+            // Update progress
+            updateProgress();
+        }
+        
+        // Try modern clipboard API first, fallback to execCommand
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(universityName).then(onSuccess).catch(() => {
+                if (fallbackCopy(universityName)) {
+                    onSuccess();
+                } else {
+                    showToast('Failed to copy');
+                }
+            });
+        } else {
+            if (fallbackCopy(universityName)) {
+                onSuccess();
+            } else {
+                showToast('Failed to copy');
+            }
+        }
+    }
+    
+    function copyAllDomestic() {
+        const items = document.querySelectorAll('#domestic-list .university-row');
+        const names = Array.from(items).map(el => el.dataset.universityName).join('\n');
+        
+        navigator.clipboard.writeText(names).then(() => {
+            // Mark all as copied
+            items.forEach(row => {
+                row.classList.add('copied');
+                const numberBadge = row.querySelector('.number-badge');
+                const copiedBadge = row.querySelector('.copied-badge');
+                const copyText = row.querySelector('.copy-text');
+                const copiedText = row.querySelector('.copied-text');
+                if (numberBadge) numberBadge.classList.add('hidden');
+                if (copiedBadge) copiedBadge.classList.remove('hidden');
+                if (copyText) copyText.classList.add('hidden');
+                if (copiedText) copiedText.classList.remove('hidden');
+            });
+            showToast('All domestic institutions copied! (' + items.length + ' items)');
+            updateProgress();
+        });
+    }
+    
+    function copyAllInternational() {
+        const items = document.querySelectorAll('#international-list .university-row');
+        const names = Array.from(items).map(el => el.dataset.universityName).join('\n');
+        
+        navigator.clipboard.writeText(names).then(() => {
+            // Mark all as copied
+            items.forEach(row => {
+                row.classList.add('copied');
+                const numberBadge = row.querySelector('.number-badge');
+                const copiedBadge = row.querySelector('.copied-badge');
+                const copyText = row.querySelector('.copy-text');
+                const copiedText = row.querySelector('.copied-text');
+                if (numberBadge) numberBadge.classList.add('hidden');
+                if (copiedBadge) copiedBadge.classList.remove('hidden');
+                if (copyText) copyText.classList.add('hidden');
+                if (copiedText) copiedText.classList.remove('hidden');
+            });
+            showToast('All international institutions copied! (' + items.length + ' items)');
+            updateProgress();
+        });
+    }
+    
+    // Initialize progress on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        updateProgress();
+    });
+</script>
+@endpush
 @endsection

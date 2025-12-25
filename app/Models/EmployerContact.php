@@ -18,6 +18,7 @@ class EmployerContact extends Model
         'given_name',
         'family_name',
         'email',
+        'role_category', // QS Survey Page 2 - respondent's role category
         'linkedin_url',
         'country',
         'state_province',
@@ -35,6 +36,7 @@ class EmployerContact extends Model
         'art_design_fields',
         'computer_science_specializations',
         'business_admin_fields',
+        'additional_universities_text', // Page 11: open-ended text for universities not in list
         'hiring_functions',
         'occupational_categories',
         'values_international_experience',
@@ -43,6 +45,19 @@ class EmployerContact extends Model
         'consent_status',
         'notes',
         'source_recruitment_method',
+        // QS Survey Response Fields (added for complete survey alignment)
+        'primary_recruitment_university_id',
+        'skills_importance_ratings',
+        'domestic_university_votes',
+        'international_university_votes',
+        'business_school_votes',
+        'regional_business_school_votes',
+        'skills_satisfaction_domestic',
+        'skills_satisfaction_primary',
+        'online_mba_programs_text',
+        'executive_mba_programs_text',
+        'occupation_skills_selected',
+        'occupation_skills_satisfaction',
     ];
 
     protected $casts = [
@@ -60,6 +75,16 @@ class EmployerContact extends Model
         'occupational_categories' => 'array',
         'values_international_experience' => 'boolean',
         'contact_preferences' => 'array',
+        // QS Survey Response Field Casts
+        'skills_importance_ratings' => 'array',
+        'domestic_university_votes' => 'array',
+        'international_university_votes' => 'array',
+        'business_school_votes' => 'array',
+        'regional_business_school_votes' => 'array',
+        'skills_satisfaction_domestic' => 'array',
+        'skills_satisfaction_primary' => 'array',
+        'occupation_skills_selected' => 'array',
+        'occupation_skills_satisfaction' => 'array',
     ];
 
     /**
@@ -76,6 +101,14 @@ class EmployerContact extends Model
     public function graduatedFromUniversity(): BelongsTo
     {
         return $this->belongsTo(University::class, 'graduated_from_university_id');
+    }
+
+    /**
+     * Get the primary recruitment university (university most actively recruited from).
+     */
+    public function primaryRecruitmentUniversity(): BelongsTo
+    {
+        return $this->belongsTo(University::class, 'primary_recruitment_university_id');
     }
 
     /**

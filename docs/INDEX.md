@@ -13,11 +13,11 @@
 ### Universities
 - [**Universities Domain**](02_Domains/Universities/DOMAIN_UNIVERSITIES.md)
 
-### Academics
-- [**Academics Domain**](02_Domains/Academics/DOMAIN_ACADEMICS.md)
+### Academic Survey
+- [**Academic Survey Domain**](02_Domains/Academic Survey/DOMAIN_ACADEMICS.md)
 
-### Employers
-- [**Employers Domain**](02_Domains/Employers/README.md)
+### Employer Survey
+- [**Employer Survey Domain**](02_Domains/Employer Survey/README.md)
 
 ### Surveys
 - [**Surveys Domain**](02_Domains/Surveys/DOMAIN_SURVEYS.md)

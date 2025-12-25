@@ -192,7 +192,12 @@ Route::middleware('auth')->group(function () {
             Route::post('/countries', [QsSurveyPlanController::class, 'addCountry'])->name('countries.add');
             Route::patch('/countries/{country}', [QsSurveyPlanController::class, 'updateCountry'])->name('countries.update');
             Route::delete('/countries/{country}', [QsSurveyPlanController::class, 'removeCountry'])->name('countries.remove');
+            Route::post('/countries/{country}/accept', [QsSurveyPlanController::class, 'acceptCountrySuggestion'])->name('countries.accept');
+            Route::post('/countries/{country}/reset', [QsSurveyPlanController::class, 'resetCountryAcceptance'])->name('countries.reset');
+            Route::post('/countries/{country}/quota', [QsSurveyPlanController::class, 'updateCountryQuotaAjax'])->name('countries.quota');
             Route::patch('/regions/{region}', [QsSurveyPlanController::class, 'updateRegion'])->name('regions.update');
+            Route::post('/regions/{region}/accept-suggestions', [QsSurveyPlanController::class, 'acceptRegionSuggestions'])->name('regions.accept-suggestions');
+            Route::get('/regions/{region}/quota-data', [QsSurveyPlanController::class, 'getRegionQuotaData'])->name('regions.quota-data');
             
             // Universities Management
             Route::get('/universities', [QsSurveyPlanController::class, 'universities'])->name('universities');
@@ -247,6 +252,9 @@ Route::middleware('auth')->group(function () {
         
         // Version History
         Route::get('/version', [SettingsController::class, 'showVersion'])->name('version');
+
+        // Prototypes
+        Route::get('/prototypes', [SettingsController::class, 'prototypes'])->name('prototypes');
 
         // AI Prompt Management
         Route::prefix('ai-prompts')->name('ai-prompts.')->group(function () {

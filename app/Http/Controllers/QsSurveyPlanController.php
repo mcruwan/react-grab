@@ -11,6 +11,7 @@ use App\Models\QsSurvey;
 use App\Models\University;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class QsSurveyPlanController extends Controller
@@ -284,6 +285,197 @@ class QsSurveyPlanController extends Controller
         $region->update($validated);
 
         return back()->with('success', 'Region quota updated.');
+    }
+
+    /**
+     * Accept suggested quotas for all countries in a region (AJAX).
+     * Only updates countries where the suggested quota differs from current quota.
+     */
+    public function acceptRegionSuggestions(Request $request, QsSurvey $qsSurvey, QsPlanRegion $region)
+    {
+        $plan = $qsSurvey->plan;
+
+        // Validate region belongs to this survey's plan
+        if (!$plan || $region->qs_plan_id !== $plan->id) {
+            abort(404);
+        }
+
+        // Check if already balanced
+        if ($region->isBalanced()) {
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Quotas are already balanced.',
+                    'data' => $region->getQuotaDistributionData(),
+                ]);
+            }
+            return back()->with('info', 'Quotas are already balanced.');
+        }
+
+        // Get suggested quotas
+        $suggestions = $region->suggested_quotas;
+
+        if (empty($suggestions)) {
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'No suggestions available for this region.',
+                ]);
+            }
+            return back()->with('warning', 'No suggestions available for this region.');
+        }
+
+        // Update only countries with differences
+        $updatedCount = 0;
+        foreach ($suggestions as $countryId => $data) {
+            if ($data['diff'] !== 0) {
+                $country = QsPlanCountry::find($countryId);
+                if ($country) {
+                    $country->update(['target_quota' => $data['suggested']]);
+                    $updatedCount++;
+                }
+            }
+        }
+
+        // Refresh region data
+        $region->refresh();
+        $region->load('countries');
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => "Updated {$updatedCount} " . Str::plural('country', $updatedCount) . " to match suggested quotas.",
+                'data' => $region->getQuotaDistributionData(),
+            ]);
+        }
+
+        if ($updatedCount === 0) {
+            return back()->with('info', 'All country quotas already match the suggestions.');
+        }
+
+        return back()->with('success', "Updated {$updatedCount} " . Str::plural('country', $updatedCount) . " to match suggested quotas.");
+    }
+
+    /**
+     * Update country quota via AJAX for instant feedback.
+     */
+    public function updateCountryQuotaAjax(Request $request, QsSurvey $qsSurvey, QsPlanCountry $country)
+    {
+        $plan = $qsSurvey->plan;
+
+        if (!$plan || $country->qs_plan_id !== $plan->id) {
+            return response()->json(['success' => false, 'message' => 'Invalid country.'], 404);
+        }
+
+        $validated = $request->validate([
+            'target_quota' => 'required|integer|min:0',
+        ]);
+
+        // When quota is changed manually, reset the accepted status
+        // so suggestions appear again for this country
+        $country->update([
+            'target_quota' => $validated['target_quota'],
+            'is_accepted' => false,
+        ]);
+
+        // Get updated region data
+        $region = $country->region;
+        $region->refresh();
+        $region->load('countries');
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Quota updated.',
+            'data' => $region->getQuotaDistributionData(),
+        ]);
+    }
+
+    /**
+     * Get region quota data for Alpine.js (AJAX).
+     */
+    public function getRegionQuotaData(Request $request, QsSurvey $qsSurvey, QsPlanRegion $region)
+    {
+        $plan = $qsSurvey->plan;
+
+        if (!$plan || $region->qs_plan_id !== $plan->id) {
+            return response()->json(['success' => false, 'message' => 'Invalid region.'], 404);
+        }
+
+        $region->load('countries');
+
+        return response()->json([
+            'success' => true,
+            'data' => $region->getQuotaDistributionData(),
+        ]);
+    }
+
+    /**
+     * Accept/lock a country's quota (mark as accepted so suggestions won't appear).
+     * This doesn't change the quota - it marks the country as "settled".
+     */
+    public function acceptCountrySuggestion(Request $request, QsSurvey $qsSurvey, QsPlanCountry $country)
+    {
+        $plan = $qsSurvey->plan;
+
+        // Validate country belongs to this survey's plan
+        if (!$plan || $country->qs_plan_id !== $plan->id) {
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => 'Invalid country.'], 404);
+            }
+            abort(404);
+        }
+
+        // Mark as accepted (lock the quota)
+        $country->update(['is_accepted' => true]);
+
+        // Refresh region data
+        $region = $country->region;
+        $region->refresh();
+        $region->load('countries');
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Country quota accepted.',
+                'data' => $region->getQuotaDistributionData(),
+            ]);
+        }
+
+        return back()->with('success', 'Country quota accepted.');
+    }
+
+    /**
+     * Reset/unaccept a country's quota (allow suggestions to appear again).
+     */
+    public function resetCountryAcceptance(Request $request, QsSurvey $qsSurvey, QsPlanCountry $country)
+    {
+        $plan = $qsSurvey->plan;
+
+        // Validate country belongs to this survey's plan
+        if (!$plan || $country->qs_plan_id !== $plan->id) {
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'message' => 'Invalid country.'], 404);
+            }
+            abort(404);
+        }
+
+        // Mark as not accepted (unlock)
+        $country->update(['is_accepted' => false]);
+
+        // Refresh region data
+        $region = $country->region;
+        $region->refresh();
+        $region->load('countries');
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Country quota unlocked.',
+                'data' => $region->getQuotaDistributionData(),
+            ]);
+        }
+
+        return back()->with('success', 'Country quota unlocked.');
     }
 
     // =========================================================================

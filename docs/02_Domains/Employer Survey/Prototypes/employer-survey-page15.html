@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QS Global Employer Survey - Page 15 of 23</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+            font-style: italic;
+        }
+        
+        .help-text {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 15px;
+            line-height: 1.6;
+            padding: 12px;
+            background-color: #f9f9f9;
+            border-left: 3px solid #0066cc;
+        }
+        
+        .search-container {
+            position: relative;
+        }
+        
+        #universitySearch {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+        
+        #universitySearch:focus {
+            outline: none;
+            border-color: #0066cc;
+            box-shadow: 0 0 0 2px rgba(0, 102, 204, 0.1);
+        }
+        
+        .autocomplete-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #ddd;
+            border-top: none;
+            max-height: 250px;
+            overflow-y: auto;
+            display: none;
+            z-index: 1000;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .autocomplete-dropdown.show {
+            display: block;
+        }
+        
+        .autocomplete-item {
+            padding: 12px;
+            cursor: pointer;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .autocomplete-item:hover {
+            background-color: #f5f5f5;
+        }
+        
+        .autocomplete-item:last-child {
+            border-bottom: none;
+        }
+        
+        .selected-university {
+            margin-top: 15px;
+            padding: 12px;
+            background-color: #e8f4f8;
+            border: 1px solid #0066cc;
+            border-radius: 4px;
+            color: #333;
+            display: none;
+        }
+        
+        .selected-university.show {
+            display: block;
+        }
+        
+        .selected-university strong {
+            color: #0066cc;
+        }
+        
+        .navigation {
+            margin-top: 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .page-info {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .btn {
+            padding: 12px 30px;
+            background-color: #0066cc;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        .btn:hover {
+            background-color: #0052a3;
+        }
+        
+        .btn:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .btn-secondary {
+            background-color: #6c757d;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #5a6268;
+        }
+        
+        .no-match {
+            padding: 12px;
+            color: #666;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>QS Global Employer Survey</h1>
+        
+        <form id="page15Form">
+            <div class="form-group">
+                <label for="universitySearch">Please select the university which you recruit most actively from:</label>
+                
+                <div class="help-text">
+                    Typing in the box should return a number of matching institutions - click on the one you are looking for to define your choice. Try and choose a unique part of the name for best results. If no match is found, hit [Enter] to add your institution.
+                </div>
+                
+                <div class="search-container">
+                    <input 
+                        type="text" 
+                        id="universitySearch" 
+                        placeholder="Start typing university name..."
+                        autocomplete="off"
+                    >
+                    <div class="autocomplete-dropdown" id="autocompleteDropdown"></div>
+                </div>
+                
+                <div class="selected-university" id="selectedUniversity"></div>
+            </div>
+        </form>
+        
+        <div class="navigation">
+            <div>
+                <button class="btn btn-secondary" onclick="previousPage()">← Previous</button>
+            </div>
+            <div class="page-info">Page 15 of 23</div>
+            <div>
+                <button class="btn" id="nextBtn" onclick="nextPage()" disabled>Next →</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Sample university database (in real implementation, this would be an API call)
+        const universities = [
+            'National University of Singapore (NUS)',
+            'Nanyang Technological University (NTU)',
+            'Singapore Management University (SMU)',
+            'Singapore University of Technology and Design (SUTD)',
+            'Singapore Institute of Technology (SIT)',
+            'Singapore University of Social Sciences (SUSS)',
+            'Harvard University',
+            'Massachusetts Institute of Technology (MIT)',
+            'Stanford University',
+            'University of Cambridge',
+            'University of Oxford',
+            'Yale University',
+            'Princeton University',
+            'Columbia University',
+            'University of California, Berkeley',
+            'Imperial College London',
+            'ETH Zurich',
+            'University of Chicago',
+            'University of Pennsylvania',
+            'Cornell University'
+        ];
+        
+        let selectedUniversity = null;
+        
+        const searchInput = document.getElementById('universitySearch');
+        const dropdown = document.getElementById('autocompleteDropdown');
+        const selectedDiv = document.getElementById('selectedUniversity');
+        const nextBtn = document.getElementById('nextBtn');
+        
+        // Handle input
+        searchInput.addEventListener('input', function() {
+            const query = this.value.toLowerCase().trim();
+            
+            if (query.length < 2) {
+                dropdown.classList.remove('show');
+                return;
+            }
+            
+            const matches = universities.filter(uni => 
+                uni.toLowerCase().includes(query)
+            );
+            
+            if (matches.length > 0) {
+                dropdown.innerHTML = matches.slice(0, 10).map(uni => 
+                    `<div class="autocomplete-item" data-university="${uni}">${uni}</div>`
+                ).join('');
+                dropdown.classList.add('show');
+            } else {
+                dropdown.innerHTML = '<div class="no-match">No matches found. Press Enter to add your institution.</div>';
+                dropdown.classList.add('show');
+            }
+        });
+        
+        // Handle selection from dropdown
+        dropdown.addEventListener('click', function(e) {
+            if (e.target.classList.contains('autocomplete-item')) {
+                const university = e.target.getAttribute('data-university');
+                selectUniversity(university);
+            }
+        });
+        
+        // Handle Enter key to add custom institution
+        searchInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const customUniversity = this.value.trim();
+                if (customUniversity) {
+                    selectUniversity(customUniversity);
+                }
+            }
+        });
+        
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.search-container')) {
+                dropdown.classList.remove('show');
+            }
+        });
+        
+        function selectUniversity(university) {
+            selectedUniversity = university;
+            searchInput.value = '';
+            dropdown.classList.remove('show');
+            
+            selectedDiv.innerHTML = `<strong>Selected:</strong> ${university}`;
+            selectedDiv.classList.add('show');
+            
+            nextBtn.disabled = false;
+        }
+        
+        function previousPage() {
+            window.location.href = 'employer-survey-page14.html';
+        }
+        
+        function nextPage() {
+            if (!selectedUniversity) {
+                alert('Please select a university before continuing.');
+                return;
+            }
+            
+            // In real implementation, would save selection and navigate
+            window.location.href = 'employer-survey-page16.html';
+        }
+    </script>
+</body>
+</html>
+

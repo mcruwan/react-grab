@@ -123,4 +123,107 @@ class QsPlanRegion extends Model
         $progress = $this->calculateProgress();
         return round(($progress / $this->target_quota) * 100, 1);
     }
+
+    /**
+     * Get the gap between region target and sum of country quotas.
+     * Positive = need more quota assigned, Negative = over-assigned
+     */
+    public function getQuotaGapAttribute(): int
+    {
+        return $this->target_quota - $this->total_country_quota;
+    }
+
+    /**
+     * Check if country quotas are balanced (sum equals target).
+     */
+    public function isBalanced(): bool
+    {
+        return $this->quota_gap === 0;
+    }
+
+    /**
+     * Get suggested quotas for all countries in this region.
+     * Only provides suggestions when there's an imbalance (total != target).
+     * Distributes the gap across countries intelligently.
+     *
+     * @return array<int, array{suggested: int, current: int, diff: int}>
+     */
+    public function getSuggestedQuotasAttribute(): array
+    {
+        $countries = $this->countries;
+        $countryCount = $countries->count();
+        
+        if ($countryCount === 0) {
+            return [];
+        }
+        
+        $gap = $this->quota_gap;
+        
+        // If balanced, no suggestions needed - user has distributed as they want
+        if ($gap === 0) {
+            $suggestions = [];
+            foreach ($countries as $country) {
+                $suggestions[$country->id] = [
+                    'suggested' => $country->target_quota,
+                    'current' => $country->target_quota,
+                    'diff' => 0,
+                    'balanced' => true,
+                ];
+            }
+            return $suggestions;
+        }
+        
+        // There's an imbalance - suggest how to fix it
+        // Strategy: Distribute the gap evenly, with remainder to first N countries
+        $target = $this->target_quota;
+        $baseQuota = intdiv($target, $countryCount);
+        $remainder = $target % $countryCount;
+        
+        $suggestions = [];
+        foreach ($countries as $index => $country) {
+            $suggested = $baseQuota + ($index < $remainder ? 1 : 0);
+            $suggestions[$country->id] = [
+                'suggested' => $suggested,
+                'current' => $country->target_quota,
+                'diff' => $suggested - $country->target_quota,
+                'balanced' => false,
+            ];
+        }
+        
+        return $suggestions;
+    }
+
+    /**
+     * Check if suggestions should be shown (only when imbalanced).
+     */
+    public function hasSuggestionDifferences(): bool
+    {
+        // Only show suggestions when there's an actual imbalance
+        return !$this->isBalanced();
+    }
+
+    /**
+     * Get quota distribution data for Alpine.js
+     */
+    public function getQuotaDistributionData(): array
+    {
+        $countries = $this->countries->map(function ($country) {
+            return [
+                'id' => $country->id,
+                'name' => $country->country_name,
+                'code' => $country->country_code,
+                'quota' => $country->target_quota,
+                'isAccepted' => $country->is_accepted,
+            ];
+        })->values()->toArray();
+
+        return [
+            'regionId' => $this->id,
+            'regionTarget' => $this->target_quota,
+            'countries' => $countries,
+            'totalQuota' => $this->total_country_quota,
+            'gap' => $this->quota_gap,
+            'isBalanced' => $this->isBalanced(),
+        ];
+    }
 }

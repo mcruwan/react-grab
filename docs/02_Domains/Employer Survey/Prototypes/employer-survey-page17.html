@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QS Global Employer Survey - Page 17 of 23</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        
+        .form-group {
+            margin-bottom: 30px;
+        }
+        
+        .question {
+            font-size: 16px;
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+        
+        .radio-option {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 15px;
+            padding: 12px;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+        
+        .radio-option:hover {
+            background-color: #f9f9f9;
+        }
+        
+        .radio-option input[type="radio"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+        
+        .radio-option label {
+            cursor: pointer;
+            font-size: 15px;
+            color: #333;
+        }
+        
+        .navigation {
+            margin-top: 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .page-info {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .btn {
+            padding: 12px 30px;
+            background-color: #0066cc;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        .btn:hover {
+            background-color: #0052a3;
+        }
+        
+        .btn-secondary {
+            background-color: #6c757d;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #5a6268;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>QS Global Employer Survey</h1>
+        
+        <form id="page17Form">
+            <div class="form-group">
+                <div class="question">
+                    Do you actively seek or attribute value to an international study experience when recruiting graduates?
+                </div>
+                
+                <div class="radio-option">
+                    <input type="radio" id="intl_yes" name="international_experience" value="yes">
+                    <label for="intl_yes">Yes</label>
+                </div>
+                
+                <div class="radio-option">
+                    <input type="radio" id="intl_no" name="international_experience" value="no">
+                    <label for="intl_no">No</label>
+                </div>
+            </div>
+        </form>
+        
+        <div class="navigation">
+            <div>
+                <button class="btn btn-secondary" onclick="previousPage()">← Previous</button>
+            </div>
+            <div class="page-info">Page 17 of 23</div>
+            <div>
+                <button class="btn" onclick="nextPage()">Next →</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function previousPage() {
+            window.location.href = 'employer-survey-page16.html';
+        }
+        
+        function nextPage() {
+            // In real implementation, would validate form first
+            const selected = document.querySelector('input[name="international_experience"]:checked');
+            if (!selected) {
+                alert('Please select an option before continuing.');
+                return;
+            }
+            
+            window.location.href = 'employer-survey-page18.html';
+        }
+    </script>
+</body>
+</html>
+

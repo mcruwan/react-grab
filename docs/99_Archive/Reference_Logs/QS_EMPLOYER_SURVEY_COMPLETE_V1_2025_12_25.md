@@ -3,51 +3,92 @@
 ## Document Metadata
 
 **Survey Type:** Employer Reputation Survey  
-**Total Pages:** 26  
+**Total Pages:** 27  
 **Survey Purpose:** Contributes to QS World University Rankings® (15% weight)  
 **Conditional Logic:** Yes - Multiple branching paths based on selections  
 **Platform:** Qualtrics  
-**Survey Flow:** Linear (Pages 1-6, 8-19, 25-26) with conditional branches (Pages 7, 20-24)
+**Survey Flow:** Linear (Pages 1-7, 9-20, 26-27) with conditional branches (Pages 8, 21-25)
+
+### Verification Status
+
+**Last Verified:** December 25, 2025  
+**Verified By:** Cross-checking against live survey
+
+**Page Verification Status:**
+- ✅ Page 1: Verified (Dec 25, 2025)
+- ⏳ Page 2: Pending verification
+- ⏳ Page 3: Pending verification
+- ⏳ Page 4: Pending verification
+- ⏳ Page 5: Pending verification
+- ⏳ Page 6: Pending verification
+- ⏳ Page 7: Pending verification
+- ⏳ Page 8: Pending verification
+- ⏳ Page 9: Pending verification
+- ⏳ Page 10: Pending verification
+- ⏳ Page 11: Pending verification
+- ⏳ Page 12: Pending verification
+- ⏳ Page 13: Pending verification
+- ⏳ Page 14: Pending verification
+- ⏳ Page 15: Pending verification
+- ⏳ Page 16: Pending verification
+- ⏳ Page 17: Pending verification
+- ⏳ Page 18: Pending verification
+- ⏳ Page 19: Pending verification
+- ⏳ Page 20: Pending verification
+- ⏳ Page 21: Pending verification
+- ⏳ Page 22: Pending verification
+- ⏳ Page 23: Pending verification
+- ⏳ Page 24: Pending verification
+- ⏳ Page 25: Pending verification
+- ⏳ Page 26: Pending verification
+- ⏳ Page 27: Pending verification
 
 ### Conditional Logic Points
-- **Page 6 → Page 7:** 5 different paths based on hiring decision level selection
-- **Page 19 → Page 20:** Conditional (only if "Yes" selected for international study experience)
-- **Page 20 → Pages 21-24:** Conditional (only if occupational categories selected)
+- **Page 7 → Page 8:** 5 different paths based on hiring decision level selection
+  - Paths 1, 2, 4: Regional Experience selection → then Top Universities nomination
+  - Path 3: Graduate Business Programs selection → then Top Universities nomination
+  - Path 5: No extra questions → directly to Top Universities nomination
+  - **ALL paths converge at Top Universities nomination (10 domestic + 30 international)**
+- **Page 20 → Page 21:** Conditional (only if "Yes" selected for international study experience)
+- **Page 21 → Pages 22-25:** Conditional (only if occupational categories selected)
 
 ---
 
 ## Table of Contents
 
-1. [Page 1: Welcome & Demographics](#page-1-of-26-welcome--demographics)
-2. [Page 2: Role, Location, Gender & Education](#page-2-of-26-role-location-gender--education)
-3. [Page 3: Masters Degree Graduation Timing](#page-3-of-26-masters-degree-graduation-timing)
-4. [Page 4: Main Industry Selection](#page-4-of-26-main-industry-selection)
-5. [Page 5: Organisation Size](#page-5-of-26-organisation-size)
-6. [Page 6: Hiring Decision Levels](#page-6-of-26-hiring-decision-levels)
-7. [Page 7: Conditional Hiring Paths](#page-7-of-26-conditional-hiring-paths) ⚠️ *Conditional - 5 different paths*
-8. [Page 8: Graduate Business Program Selection](#page-8-of-26-graduate-business-program-selection)
-9. [Page 9: Graduate Business Program Selection Details](#page-9-of-26-graduate-business-program-selection-details)
-10. [Page 10: Regional Experience (MBA Track)](#page-10-of-26-regional-experience-mba-track)
-11. [Page 11: Discipline Selection](#page-11-of-26-discipline-selection)
-12. [Page 12: Hiring Functions](#page-12-of-26-hiring-functions)
-13. [Page 13: Top Business Schools - Part 1](#page-13-of-26-top-business-schools---part-1)
-14. [Page 14: Top Business Schools - Part 2](#page-14-of-26-top-business-schools---part-2)
-15. [Page 15: Skills Importance Rating](#page-15-of-26-skills-importance-rating)
-16. [Page 16: Singapore University Satisfaction Rating](#page-16-of-26-singapore-university-satisfaction-rating)
-17. [Page 17: Primary Recruitment University Selection](#page-17-of-26-primary-recruitment-university-selection)
-18. [Page 18: Primary University Satisfaction Rating](#page-18-of-26-primary-university-satisfaction-rating)
-19. [Page 19: International Study Experience Value](#page-19-of-26-international-study-experience-value)
-20. [Page 20: Occupational Categories (Conditional)](#page-20-of-26-occupational-categories-conditional) ⚠️ *Conditional - Only if Page 19 = Yes*
-21. [Page 21: Occupation-Specific Skills Selection](#page-21-of-26-occupation-specific-skills-selection) ⚠️ *Conditional - Only if Page 20 completed*
-22. [Page 22: Singapore University Satisfaction (Occupation Skills)](#page-22-of-26-singapore-university-satisfaction-occupation-skills) ⚠️ *Conditional - Only if Page 20 completed*
-23. [Page 23: Singapore University Satisfaction (Additional)](#page-23-of-26-singapore-university-satisfaction-additional) ⚠️ *Conditional - Only if Page 20 completed*
-24. [Page 24: Primary University Satisfaction (Occupation Skills)](#page-24-of-26-primary-university-satisfaction-occupation-skills) ⚠️ *Conditional - Only if Page 20 completed*
-25. [Page 25: Further Information & Contact Preferences](#page-25-of-26-further-information--contact-preferences)
-26. [Page 26: Survey Completion](#page-26-of-26-survey-completion)
+1. [Page 1: Welcome & Demographics](#page-1-of-27-welcome--demographics)
+2. [Page 2: Role Category](#page-2-of-27-role-category)
+3. [Page 3: Role, Location, Gender & Education](#page-3-of-27-role-location-gender--education)
+4. [Page 4: Masters Degree Graduation Timing](#page-4-of-27-masters-degree-graduation-timing)
+5. [Page 5: Main Industry Selection](#page-5-of-27-main-industry-selection)
+6. [Page 6: Organisation Size](#page-6-of-27-organisation-size)
+7. [Page 7: Hiring Decision Levels](#page-7-of-27-hiring-decision-levels)
+8. [Page 8: Conditional Hiring Paths + Top Universities](#page-8-of-27-conditional-hiring-paths) ⚠️ *Conditional - 5 paths, ALL lead to university nominations*
+9. [Page 9: Graduate Business Program Selection](#page-9-of-27-graduate-business-program-selection)
+10. [Page 10: Graduate Business Program Selection Details](#page-10-of-27-graduate-business-program-selection-details)
+11. [Page 11: Regional Experience (MBA Track)](#page-11-of-27-regional-experience-mba-track)
+12. [Page 12: Discipline Selection](#page-12-of-27-discipline-selection)
+13. [Page 13: Hiring Functions](#page-13-of-27-hiring-functions)
+14. [Page 14: Top Business Schools - Part 1](#page-14-of-27-top-business-schools---part-1)
+15. [Page 15: Top Business Schools - Part 2](#page-15-of-27-top-business-schools---part-2)
+16. [Page 16: Skills Importance Rating](#page-16-of-27-skills-importance-rating)
+17. [Page 17: Singapore University Satisfaction Rating](#page-17-of-27-singapore-university-satisfaction-rating)
+18. [Page 18: Primary Recruitment University Selection](#page-18-of-27-primary-recruitment-university-selection)
+19. [Page 19: Primary University Satisfaction Rating](#page-19-of-27-primary-university-satisfaction-rating)
+20. [Page 20: International Study Experience Value](#page-20-of-27-international-study-experience-value)
+21. [Page 21: Occupational Categories (Conditional)](#page-21-of-27-occupational-categories-conditional) ⚠️ *Conditional - Only if Page 20 = Yes*
+22. [Page 22: Occupation-Specific Skills Selection](#page-22-of-27-occupation-specific-skills-selection) ⚠️ *Conditional - Only if Page 21 completed*
+23. [Page 23: Singapore University Satisfaction (Occupation Skills)](#page-23-of-27-singapore-university-satisfaction-occupation-skills) ⚠️ *Conditional - Only if Page 21 completed*
+24. [Page 24: Singapore University Satisfaction (Additional)](#page-24-of-27-singapore-university-satisfaction-additional) ⚠️ *Conditional - Only if Page 21 completed*
+25. [Page 25: Primary University Satisfaction (Occupation Skills)](#page-25-of-27-primary-university-satisfaction-occupation-skills) ⚠️ *Conditional - Only if Page 21 completed*
+26. [Page 26: Further Information & Contact Preferences](#page-26-of-27-further-information--contact-preferences)
+27. [Page 27: Survey Completion](#page-27-of-27-survey-completion)
 
 ---
 
-## Page 1 of 26: Welcome & Demographics
+## Page 1 of 27: Welcome & Demographics
+
+**✅ VERIFIED:** Dec 25, 2025 - All fields accurate
 
 ### Welcome Message
 
@@ -79,7 +120,23 @@ We thank you in advance for taking the time to share your views.
 
 ---
 
-## Page 2 of 26: Role, Location, Gender & Education
+## Page 2 of 27: Role Category
+
+### Role Selection
+
+**Please select the category that best reflects your role** [Radio Button]
+
+- C-level (eg. CEO, CFO, CTO, COO, etc)
+- Director
+- Human Resources / Recruitment
+- Manager
+- Consultant / Advisor
+- Analyst / Specialist
+- Administrator / Coordinator
+
+---
+
+## Page 3 of 27: Role, Location, Gender & Education
 
 ### Management Role
 
@@ -149,7 +206,7 @@ Options: Anhui (安徽), Beijing (北京), Chongqing (重庆), Fujian (福建), 
 
 ---
 
-## Page 3 of 26: Masters Degree Graduation Timing
+## Page 4 of 27: Masters Degree Graduation Timing
 
 ### Education Timeline
 
@@ -164,7 +221,7 @@ Options: Anhui (安徽), Beijing (北京), Chongqing (重庆), Fujian (福建), 
 
 ---
 
-## Page 4 of 26: Main Industry Selection
+## Page 5 of 27: Main Industry Selection
 
 ### Industry Selection
 
@@ -202,7 +259,7 @@ Options: Anhui (安徽), Beijing (北京), Chongqing (重庆), Fujian (福建), 
 
 ---
 
-## Page 5 of 26: Organisation Size
+## Page 6 of 27: Organisation Size
 
 ### Company Size
 
@@ -217,7 +274,7 @@ Options: Anhui (安徽), Beijing (北京), Chongqing (重庆), Fujian (福建), 
 
 ---
 
-## Page 6 of 26: Hiring Decision Levels
+## Page 7 of 27: Hiring Decision Levels
 
 ### Hiring Involvement
 
@@ -231,11 +288,41 @@ Options: Anhui (安徽), Beijing (北京), Chongqing (重庆), Fujian (福建), 
 
 ---
 
-## Page 7 of 26: Conditional Hiring Paths
+## Page 8 of 27: Conditional Hiring Paths
 
 ### Note on Page Structure
 
-*Page seven is conditional: selecting different hiring decision levels leads to different questions. Below are the outcomes for each selection path.*
+*Page eight is conditional: selecting different hiring decision levels leads to different questions. Below are the outcomes for each selection path.*
+
+**IMPORTANT:** After completing the conditional path questions below, **ALL respondents** proceed to the Top Universities nomination section (domestic + international). The university nomination is NOT exclusive to any single path.
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    Page 8 Flow Diagram                          │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                 │
+│  Page 7: Hiring Decision Levels                                 │
+│           │                                                     │
+│           ▼                                                     │
+│  ┌────────┴────────┬──────────┬──────────┬──────────┐          │
+│  ▼                 ▼          ▼          ▼          ▼          │
+│ Path 1           Path 2     Path 3     Path 4     Path 5       │
+│ (Undergrad)      (Masters   (MBA)      (PhD/DBA)  (Not         │
+│ Regional         non-biz)   Graduate   Regional   Involved)    │
+│ Experience       Regional   Business   Experience No extra     │
+│                  Exp        Programs              questions    │
+│  │                │          │          │          │           │
+│  └────────────────┴──────────┴──────────┴──────────┘           │
+│                              │                                  │
+│                              ▼                                  │
+│                   ALL PATHS → Top Universities                  │
+│                   (10 domestic + 30 international)              │
+│                              │                                  │
+│                              ▼                                  │
+│                        Continue to Page 9+                      │
+│                                                                 │
+└─────────────────────────────────────────────────────────────────┘
+```
 
 ---
 
@@ -255,11 +342,17 @@ Options: Anhui (安徽), Beijing (北京), Chongqing (重庆), Fujian (福建), 
 - Central & Eastern Europe
 - Asia, Australia & New Zealand
 
+*After completing → Proceed to Top Universities section below*
+
 ---
 
 ### Path 2: Masters graduates (non-business)
 
+#### Regional Experience
+
 *Same as Path 1: First Degree / Undergraduate graduates*
+
+*After completing → Proceed to Top Universities section below*
 
 ---
 
@@ -285,6 +378,8 @@ Options: Anhui (安徽), Beijing (北京), Chongqing (重庆), Fujian (福建), 
 - Masters in Sustainability
 - Other
 
+*After completing → Proceed to Top Universities section below*
+
 ---
 
 ### Path 4: Doctoral Degree graduates (PhD, DBA)
@@ -303,9 +398,21 @@ Options: Anhui (安徽), Beijing (北京), Chongqing (重庆), Fujian (福建), 
 - Central & Eastern Europe
 - Asia, Australia & New Zealand
 
+*After completing → Proceed to Top Universities section below*
+
 ---
 
 ### Path 5: I am not involved in any hiring decision
+
+*No additional conditional questions for this path.*
+
+*Proceed directly to Top Universities section below*
+
+---
+
+### ALL PATHS → Top Universities Nomination
+
+⚠️ **This section is completed by ALL respondents regardless of which path they took above.**
 
 #### Top Universities
 
@@ -329,11 +436,11 @@ Options: Anhui (安徽), Beijing (北京), Chongqing (重庆), Fujian (福建), 
 
 ---
 
-## Page 8 of 26: Graduate Business Program Selection
+## Page 9 of 27: Graduate Business Program Selection
 
 ### Note
 
-*This page appears after selecting "Masters graduates (graduate business school, including MBA)" on Page 6. This shows the detailed flow for that selection path.*
+*This page appears after selecting "Masters graduates (graduate business school, including MBA)" on Page 7. This shows the detailed flow for that selection path.*
 
 ### Graduate Business Programs
 
@@ -357,11 +464,11 @@ Options: Anhui (安徽), Beijing (北京), Chongqing (重庆), Fujian (福建), 
 
 ---
 
-## Page 9 of 26: Graduate Business Program Selection Details
+## Page 10 of 27: Graduate Business Program Selection Details
 
 ### Note on Test Path
 
-*This page was selected to show the detailed flow after selecting "Masters graduates (graduate business school, including MBA)" on Page 6. The selection of "Executive MBA" was used for testing purposes.*
+*This page was selected to show the detailed flow after selecting "Masters graduates (graduate business school, including MBA)" on Page 7. The selection of "Executive MBA" was used for testing purposes.*
 
 ---
 
@@ -387,7 +494,7 @@ Options: Anhui (安徽), Beijing (北京), Chongqing (重庆), Fujian (福建), 
 
 ---
 
-## Page 10 of 26: Regional Experience (MBA Track)
+## Page 11 of 27: Regional Experience (MBA Track)
 
 ### Recruited MBA Program
 
@@ -409,7 +516,7 @@ Options: Anhui (安徽), Beijing (北京), Chongqing (重庆), Fujian (福建), 
 
 ---
 
-## Page 11 of 26: Discipline Selection
+## Page 12 of 27: Discipline Selection
 
 ### Primary Disciplines
 
@@ -563,7 +670,7 @@ Options: Anhui (安徽), Beijing (北京), Chongqing (重庆), Fujian (福建), 
 
 ---
 
-## Page 12 of 26: Hiring Functions
+## Page 13 of 27: Hiring Functions
 
 ### Hiring Functions
 
@@ -589,7 +696,7 @@ Options: Anhui (安徽), Beijing (北京), Chongqing (重庆), Fujian (福建), 
 
 ---
 
-## Page 13 of 26: Top Business Schools - Part 1
+## Page 14 of 27: Top Business Schools - Part 1
 
 ### Global Business Schools
 
@@ -613,7 +720,7 @@ Options: Anhui (安徽), Beijing (北京), Chongqing (重庆), Fujian (福建), 
 
 ---
 
-## Page 14 of 26: Top Business Schools - Part 2
+## Page 15 of 27: Top Business Schools - Part 2
 
 ### Regional Business Schools
 
@@ -643,7 +750,7 @@ Options: Anhui (安徽), Beijing (北京), Chongqing (重庆), Fujian (福建), 
 
 ---
 
-## Page 15 of 26: Skills Importance Rating
+## Page 16 of 27: Skills Importance Rating
 
 ### Skills Assessment
 
@@ -678,7 +785,7 @@ Options: Anhui (安徽), Beijing (北京), Chongqing (重庆), Fujian (福建), 
 
 ---
 
-## Page 16 of 26: Singapore University Satisfaction Rating
+## Page 17 of 27: Singapore University Satisfaction Rating
 
 ### Satisfaction Assessment
 
@@ -697,7 +804,7 @@ Options: Anhui (安徽), Beijing (北京), Chongqing (重庆), Fujian (福建), 
 
 ---
 
-## Page 17 of 26: Primary Recruitment University Selection
+## Page 18 of 27: Primary Recruitment University Selection
 
 ### University Selection
 
@@ -713,7 +820,7 @@ Options: Anhui (安徽), Beijing (北京), Chongqing (重庆), Fujian (福建), 
 
 ---
 
-## Page 18 of 26: Primary University Satisfaction Rating
+## Page 19 of 27: Primary University Satisfaction Rating
 
 ### Satisfaction Assessment
 
@@ -732,7 +839,7 @@ Options: Anhui (安徽), Beijing (北京), Chongqing (重庆), Fujian (福建), 
 
 ---
 
-## Page 19 of 26: International Study Experience Value
+## Page 20 of 27: International Study Experience Value
 
 ### International Experience
 
@@ -743,11 +850,11 @@ Options: Anhui (安徽), Beijing (北京), Chongqing (重庆), Fujian (福建), 
 
 ---
 
-## Page 20 of 26: Occupational Categories (Conditional)
+## Page 21 of 27: Occupational Categories (Conditional)
 
 ### Note
 
-*This page appears only if "Yes" is selected on Page 19.*
+*This page appears only if "Yes" is selected on Page 20.*
 
 ### Occupational Categories Selection
 
@@ -804,7 +911,7 @@ Options: Anhui (安徽), Beijing (北京), Chongqing (重庆), Fujian (福建), 
 
 ---
 
-## Page 21 of 26: Occupation-Specific Skills Selection
+## Page 22 of 27: Occupation-Specific Skills Selection
 
 ### Note
 
@@ -832,7 +939,7 @@ Options: Anhui (安徽), Beijing (北京), Chongqing (重庆), Fujian (福建), 
 
 ---
 
-## Page 22 of 26: Singapore University Satisfaction (Occupation Skills)
+## Page 23 of 27: Singapore University Satisfaction (Occupation Skills)
 
 ### Note
 
@@ -850,7 +957,7 @@ Options: Anhui (安徽), Beijing (北京), Chongqing (重庆), Fujian (福建), 
 
 ---
 
-## Page 23 of 26: Singapore University Satisfaction (Additional)
+## Page 24 of 27: Singapore University Satisfaction (Additional)
 
 ### Satisfaction Assessment
 
@@ -864,7 +971,7 @@ Options: Anhui (安徽), Beijing (北京), Chongqing (重庆), Fujian (福建), 
 
 ---
 
-## Page 24 of 26: Primary University Satisfaction (Occupation Skills)
+## Page 25 of 27: Primary University Satisfaction (Occupation Skills)
 
 ### Satisfaction Assessment
 
@@ -878,7 +985,7 @@ Options: Anhui (安徽), Beijing (北京), Chongqing (重庆), Fujian (福建), 
 
 ---
 
-## Page 25 of 26: Further Information & Contact Preferences
+## Page 26 of 27: Further Information & Contact Preferences
 
 ### Contact Preferences
 
@@ -892,7 +999,7 @@ Your details will not be passed to any third parties without your consent. Pleas
 
 ---
 
-## Page 26 of 26: Survey Completion
+## Page 27 of 27: Survey Completion
 
 ### Thank You Message
 

@@ -1,73 +1,81 @@
 @extends('qs-surveys.employer-wizard.layout')
 
-@section('page-title', 'Hiring Profile')
-@section('page-description', 'Your hiring decision levels, recruitment regions, and graduate business programs')
+@section('page-title', 'Graduation Timing')
+@section('page-description', 'When did you complete your last degree course?')
 
 @section('page-content')
 <div class="space-y-6">
-    @foreach($pageData['fields'] as $key => $field)
-        <div class="data-field p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600"
-             data-copy-label="{{ $field['label'] }}"
-             data-copy-value="{{ is_array($field['value'] ?? null) ? implode(', ', $field['value']) : ($field['value'] ?? '') }}">
-            <div class="flex items-start justify-between mb-2">
-                <label class="block text-sm font-medium text-gray-500 dark:text-gray-400">
-                    {{ $field['label'] }}
-                    @if($field['required'] ?? false)
-                        <span class="text-red-500">*</span>
-                    @endif
-                </label>
-                @if(!empty($field['value']))
-                    @if(is_array($field['value']))
-                        <button onclick="copyField('{{ addslashes(implode(', ', $field['value'])) }}', this)" 
-                                class="copy-btn px-3 py-1 text-xs bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 rounded hover:bg-emerald-200 dark:hover:bg-emerald-900/50 transition-colors">
-                            Copy All
-                        </button>
-                    @endif
-                @endif
+
+    {{-- Conditional Page Notice --}}
+    @if($pageData['is_conditional'] ?? false)
+        <div class="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-700 rounded-lg">
+            <div class="flex items-center">
+                <svg class="w-5 h-5 text-amber-500 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                </svg>
+                <span class="text-sm font-medium text-amber-700 dark:text-amber-300">Conditional Page</span>
+            </div>
+            <p class="text-sm text-amber-600 dark:text-amber-400 mt-1">{{ $pageData['skip_condition'] }}</p>
+        </div>
+    @endif
+
+    {{-- Question --}}
+    <div class="mb-4">
+        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">{{ $pageData['question'] }}</h3>
             </div>
             
-            @if(isset($field['is_array']) && $field['is_array'] && is_array($field['value'] ?? null))
-                {{-- Multi-select display --}}
-                <div class="flex flex-wrap gap-2">
-                    @forelse($field['value'] as $item)
-                        <span class="copyable-item inline-flex items-center px-3 py-1 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-200 rounded-full text-sm cursor-pointer hover:bg-emerald-200 dark:hover:bg-emerald-900/50 transition-colors"
-                              onclick="copyField('{{ addslashes($item) }}', this)">
-                            {{ $item }}
-                            <svg class="copy-icon w-3 h-3 ml-1 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
-                            </svg>
-                            <svg class="check-icon w-3 h-3 ml-1 text-green-500 hidden" fill="currentColor" viewBox="0 0 20 20">
+    {{-- Selected Value Display --}}
+    @if($pageData['current_label'])
+        <div class="p-4 bg-emerald-50 dark:bg-emerald-900/20 border-2 border-emerald-500 rounded-lg">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                    <div class="w-8 h-8 bg-emerald-500 rounded-full flex items-center justify-center mr-3">
+                        <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
                             </svg>
-                        </span>
-                    @empty
-                        <span class="text-gray-400 dark:text-gray-500 italic">No selections</span>
-                    @endforelse
+                    </div>
+                    <div>
+                        <p class="text-sm text-emerald-600 dark:text-emerald-400 font-medium">Select this option in QS Survey:</p>
+                        <p class="text-xl font-bold text-emerald-800 dark:text-emerald-200">{{ $pageData['current_label'] }}</p>
+                    </div>
+                </div>
+                <button onclick="copyField('{{ addslashes($pageData['current_label']) }}', this)" 
+                        class="px-4 py-2 bg-emerald-500 text-white rounded-lg hover:bg-emerald-600 transition-colors flex items-center">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                    </svg>
+                    Copy
+                </button>
+            </div>
                 </div>
             @else
-                <p class="text-lg font-medium text-gray-900 dark:text-white">
-                    {{ $field['value'] ?? '—' }}
-                </p>
+        <div class="p-4 bg-gray-100 dark:bg-gray-700 rounded-lg">
+            <p class="text-gray-500 dark:text-gray-400 italic">Graduation timing not set in profile</p>
+        </div>
             @endif
 
-            {{-- Show available options --}}
-            @if(isset($field['options']) && !empty($field['options']))
-                <details class="mt-3">
-                    <summary class="text-xs text-gray-500 dark:text-gray-400 cursor-pointer hover:text-gray-700 dark:hover:text-gray-300">
-                        View all {{ count($field['options']) }} options
-                    </summary>
-                    <div class="mt-2 flex flex-wrap gap-1">
-                        @foreach($field['options'] as $optKey => $optLabel)
-                            <span class="copyable-item px-2 py-0.5 text-xs bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded cursor-pointer hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors"
-                                  onclick="copyField('{{ addslashes($optLabel) }}', this)">
-                                {{ $optLabel }}
-                            </span>
-                        @endforeach
+    {{-- All Options Reference --}}
+    <div class="mt-6">
+        <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">All Available Options:</h4>
+        <div class="space-y-2">
+            @foreach($pageData['options'] as $key => $label)
+                @php
+                    $isSelected = $pageData['current_value'] === $key;
+                @endphp
+                <div class="flex items-center p-3 rounded-lg {{ $isSelected ? 'bg-emerald-100 dark:bg-emerald-900/30 border-2 border-emerald-500' : 'bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600' }}">
+                    <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center mr-3 {{ $isSelected ? 'border-emerald-500 bg-emerald-500' : 'border-gray-400 dark:border-gray-500' }}">
+                        @if($isSelected)
+                            <div class="w-2 h-2 bg-white rounded-full"></div>
+                        @endif
                     </div>
-                </details>
+                    <span class="{{ $isSelected ? 'text-emerald-800 dark:text-emerald-200 font-medium' : 'text-gray-700 dark:text-gray-300' }}">{{ $label }}</span>
+                    @if($isSelected)
+                        <span class="ml-auto text-xs bg-emerald-500 text-white px-2 py-1 rounded">SELECTED</span>
             @endif
         </div>
     @endforeach
+        </div>
+    </div>
 </div>
 
 <div class="mt-6 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
@@ -76,9 +84,9 @@
             <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
         </svg>
         <div>
-            <h4 class="text-sm font-medium text-blue-800 dark:text-blue-200">Conditional Sections</h4>
+            <h4 class="text-sm font-medium text-blue-800 dark:text-blue-200">Next Step</h4>
             <p class="text-sm text-blue-700 dark:text-blue-300 mt-1">
-                In the QS survey, Recruitment Regions and Graduate Business Programs are conditional - they only appear based on your hiring decision level selections.
+                After graduation timing, you'll proceed to Main Industry Selection.
             </p>
         </div>
     </div>

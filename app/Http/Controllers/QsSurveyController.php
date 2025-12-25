@@ -1251,6 +1251,8 @@ class QsSurveyController extends Controller
                 return $this->getPage12Data($academic);
             case 13:
                 return $this->getPage13Data($academic);
+            case 14:
+                return $this->getPage14Data($academic);
             default:
                 return [];
         }
@@ -1622,21 +1624,27 @@ class QsSurveyController extends Controller
      */
     protected function getPage6Data(Academic $academic): array
     {
+        $countryCode = $academic->country;
+        $countryName = $countryCode 
+            ? (academic_options('countries')[$countryCode] ?? $countryCode)
+            : 'your country';
+
         return [
+            'country' => $countryName,
             'factors' => [
-                'quality_graduates' => 'Quality of graduates',
-                'volume_research' => 'Volume of research',
-                'faculty_international' => "Faculty's international profile",
-                'environmental_impact' => 'Environmental impact',
-                'social_impact' => 'Social impact',
                 'infrastructure' => 'Infrastructure',
-                'international_alumni' => 'International alumni',
-                'research_quality' => 'Research quality',
                 'industry_partnerships' => 'Partnerships with industry',
-                'highly_cited' => 'Highly cited papers',
+                'social_impact' => 'Social impact',
+                'environmental_impact' => 'Environmental impact',
+                'international_alumni' => 'International alumni',
                 'admission_criteria' => 'Admission criteria',
+                'volume_research' => 'Volume of research',
+                'research_quality' => 'Research quality',
+                'faculty_international' => "Faculty's international profile",
+                'highly_cited' => 'Highly cited papers',
+                'quality_graduates' => 'Quality of graduates',
                 'teaching_quality' => 'Teaching quality',
-                'other' => 'Other (with text field)',
+                'other' => 'Other',
             ],
             'scale' => ['1 - No Influence', '2', '3', '4', '5 - Strong Influence'],
             'note' => 'This question will not be considered in rankings analysis - for QS research only.',
@@ -1838,6 +1846,7 @@ class QsSurveyController extends Controller
     protected function getPage9Data(Academic $academic): array
     {
         return [
+            'job_classification' => $this->getJobClassificationLabel($academic),
             'question' => "In your role as {$this->getJobClassificationLabel($academic)}, what level of education are you primarily focused on?",
             'options' => [
                 'undergraduate' => 'Undergraduate',
@@ -1854,21 +1863,12 @@ class QsSurveyController extends Controller
     }
 
     /**
-     * Page 10: Business Schools (Conditional - Copy-Paste)
-     * Shows business schools to nominate. Only appears if education_level_focus is 'masters' or 'all'.
+     * Page 10B: Business Schools (Conditional - Copy-Paste)
+     * Shows business schools to nominate. This page is SKIPPED if education_level_focus is not 'masters' or 'all'.
+     * The skip logic is handled by getSkippablePages() method.
      */
     protected function getPage10Data(Academic $academic): array
     {
-        // Business Schools page only appears if education level is 'masters' or 'all'
-        $showBusinessSchools = in_array($academic->education_level_focus, ['masters', 'all']);
-        
-        if (!$showBusinessSchools) {
-            return [
-                'show_business_schools' => false,
-                'message' => 'This page only appears if education level is "Masters" or "All".',
-            ];
-        }
-        
         $countryCode = $this->getAcademicCountryCode($academic);
         $countryName = $this->getAcademicCountryLabel($academic);
         
@@ -1884,44 +1884,82 @@ class QsSurveyController extends Controller
             ->take(120) // Fetch 3x to ensure enough unique results after deduplication
             ->get(['id', 'name', 'country', 'city'])
             ->unique('name') // Deduplicate by university name
-            ->take(40)
+            ->take(10) // Limit to 10 as per prototype
             ->shuffle()
             ->values(); // Reset keys
 
         return [
-            'show_business_schools' => true,
-            'instructions' => 'Up to 10 business schools',
             'universities' => $universities,
-            'note' => 'Your nominations contribute to QS Global MBA Rankings, QS Business Masters Rankings, and QS Executive MBA Rankings.',
         ];
     }
 
     /**
-     * Page 11: Social Engagement (Guidance)
-     * Shows the 6 social engagement statements to rate.
+     * Page 10A: Social Engagement (Guidance)
+     * Shows the 6 social engagement statements with saved selections from database.
+     * ALL respondents see this page (convergence point).
      */
     protected function getPage11Data(Academic $academic): array
     {
+        // Map database enum values to numeric scale (1-5)
+        $scaleMap = [
+            'strongly_disagree' => 1,
+            'disagree' => 2,
+            'neutral' => 3,
+            'agree' => 4,
+            'strongly_agree' => 5,
+        ];
+
         return [
             'statements' => [
-                'climate' => 'My university prioritizes minimizing its climate change impact in its day-to-day operations',
-                'disability' => 'My university has specific measures in place to support employees with disability',
-                'lgbt' => 'My university is committed to supporting LGBT+ equality',
-                'gender' => 'My university is committed to supporting gender equality',
-                'ethics' => 'My university acts ethically in its teaching, its research, and its contribution to society',
-                'society' => 'My university is committed to making a positive impact on society',
+                'climate' => [
+                    'text' => 'My university prioritizes minimizing its climate change impact in its day-to-day operations',
+                    'value' => $scaleMap[$academic->social_climate_impact] ?? null,
+                ],
+                'disability' => [
+                    'text' => 'My university has specific measures in place to support employees with disability',
+                    'value' => $scaleMap[$academic->social_disability_support] ?? null,
+                ],
+                'lgbt' => [
+                    'text' => 'My university is committed to supporting LGBT+ equality',
+                    'value' => $scaleMap[$academic->social_lgbt_equality] ?? null,
+                ],
+                'gender' => [
+                    'text' => 'My university is committed to supporting gender equality',
+                    'value' => $scaleMap[$academic->social_gender_equality] ?? null,
+                ],
+                'ethics' => [
+                    'text' => 'My university acts ethically in its teaching, its research, and its contribution to society',
+                    'value' => $scaleMap[$academic->social_ethical_conduct] ?? null,
+                ],
+                'society' => [
+                    'text' => 'My university is committed to making a positive impact on society',
+                    'value' => $scaleMap[$academic->social_positive_impact] ?? null,
+                ],
             ],
             'scale' => ['Strongly disagree', 'Disagree', 'Neither agree nor disagree', 'Agree', 'Strongly agree'],
-            'university_name' => $academic->university?->name,
-            'note' => 'These responses contribute to QS Sustainability Rankings.',
         ];
     }
 
     /**
-     * Page 12: Contact Preferences (Guidance)
-     * Shows the contact preference options.
+     * Page 12: Survey Completion Options
+     * Shows "Thank You" message and optional sections.
      */
     protected function getPage12Data(Academic $academic): array
+    {
+        return [
+            'optional_sections' => [
+                'student_experience' => 'Your experience as a student',
+                'global_flow' => "Your view on global students' flow",
+                'online_learning' => 'Online learning',
+            ],
+        ];
+    }
+
+    /**
+     * Page 13: Contact Preferences (Guidance)
+     * Shows the contact preference options.
+     */
+    protected function getPage13Data(Academic $academic): array
     {
         return [
             'preferences' => [
@@ -1946,17 +1984,12 @@ class QsSurveyController extends Controller
     }
 
     /**
-     * Page 13: Survey Complete (Summary)
-     * Shows completion message and optional sections.
+     * Page 14: Final Thank You (Survey Complete)
+     * Shows final thank you message and completion summary.
      */
-    protected function getPage13Data(Academic $academic): array
+    protected function getPage14Data(Academic $academic): array
     {
         return [
-            'optional_sections' => [
-                'online_learning' => 'Online learning',
-                'global_flow' => "Your view on global students' flow",
-                'student_experience' => 'Your experience as a student',
-            ],
             'summary' => [
                 'academic_name' => $academic->full_name,
                 'institution' => $academic->university?->name ?? 'Not specified',
@@ -2193,7 +2226,7 @@ class QsSurveyController extends Controller
         $page = max(1, min($page, QsSurveyParticipation::EMPLOYER_TOTAL_PAGES));
 
         // Load employer contact with relationships
-        $employerContact->load(['employer', 'emails', 'graduatedFromUniversity']);
+        $employerContact->load(['employer', 'emails', 'graduatedFromUniversity', 'primaryRecruitmentUniversity']);
 
         // Get active survey and participation
         $activeSurvey = QsSurvey::employer()->active()->first();
@@ -2213,8 +2246,21 @@ class QsSurveyController extends Controller
             return redirect()->route('qs-surveys.employer.start', $employerContact);
         }
 
+        // Check if this page should be shown, if not redirect to next valid page
+        if (!$this->shouldShowEmployerPage($employerContact, $page)) {
+            $nextValidPage = $this->getNextEmployerPage($employerContact, $page - 1);
+            return redirect()->route('qs-surveys.employer.page', [
+                'employerContact' => $employerContact,
+                'page' => $nextValidPage,
+            ]);
+        }
+
         // Update current page
         $participation->goToPage($page);
+
+        // Calculate next and previous pages with conditional logic
+        $nextPage = $this->getNextEmployerPage($employerContact, $page);
+        $previousPage = $this->getPreviousEmployerPage($employerContact, $page);
 
         // Prepare page-specific data
         $pageData = $this->getEmployerPageData($employerContact, $page);
@@ -2226,6 +2272,8 @@ class QsSurveyController extends Controller
             'survey' => $activeSurvey,
             'currentPage' => $page,
             'totalPages' => QsSurveyParticipation::EMPLOYER_TOTAL_PAGES,
+            'nextPage' => $nextPage,
+            'previousPage' => $previousPage,
             'pageData' => $pageData,
         ]);
     }
@@ -2335,6 +2383,32 @@ class QsSurveyController extends Controller
                 return $this->getEmployerPage9Data($contact);
             case 10:
                 return $this->getEmployerPage10Data($contact);
+            case 11:
+                return $this->getEmployerPage11Data($contact);
+            case 12:
+                return $this->getEmployerPage12Data($contact);
+            case 13:
+                return $this->getEmployerPage13Data($contact);
+            case 14:
+                return $this->getEmployerPage14Data($contact);
+            case 15:
+                return $this->getEmployerPage15Data($contact);
+            case 16:
+                return $this->getEmployerPage16Data($contact);
+            case 17:
+                return $this->getEmployerPage17Data($contact);
+            case 18:
+                return $this->getEmployerPage18Data($contact);
+            case 19:
+                return $this->getEmployerPage19Data($contact);
+            case 20:
+                return $this->getEmployerPage20Data($contact);
+            case 21:
+                return $this->getEmployerPage21Data($contact);
+            case 22:
+                return $this->getEmployerPage22Data($contact);
+            case 23:
+                return $this->getEmployerPage23Data($contact);
             default:
                 return [];
         }
@@ -2345,344 +2419,1003 @@ class QsSurveyController extends Controller
      */
     protected function getEmployerPage1Data(EmployerContact $contact): array
     {
-        $countries = \App\Models\Country::getOptions();
-        
+        // Page 1: Welcome & Demographics - 6 fields only (per QS Survey prototype)
         return [
             'fields' => [
                 'given_name' => [
                     'label' => 'First Name',
                     'value' => $contact->given_name,
-                    'required' => true,
+                    'required' => false,
                 ],
                 'family_name' => [
                     'label' => 'Last Name',
                     'value' => $contact->family_name,
-                    'required' => true,
-                ],
-                'email' => [
-                    'label' => 'Email Address',
-                    'value' => $contact->primary_email,
-                    'required' => true,
-                ],
-                'linkedin_url' => [
-                    'label' => 'LinkedIn Profile',
-                    'value' => $contact->linkedin_url,
                     'required' => false,
                 ],
                 'company_name' => [
                     'label' => 'Company/Organisation',
                     'value' => $contact->employer?->name,
-                    'required' => true,
+                    'required' => false,
+                ],
+                'email' => [
+                    'label' => 'Email Address',
+                    'value' => $contact->primary_email,
+                    'required' => false,
+                    'help_text' => 'Please provide a valid professional email address for verification purposes.',
+                ],
+                'linkedin_url' => [
+                    'label' => 'LinkedIn profile',
+                    'value' => $contact->linkedin_url,
+                    'required' => false,
                 ],
                 'website_url' => [
                     'label' => 'Organisation Website',
                     'value' => $contact->employer?->website_url,
                     'required' => false,
                 ],
-                'manages_staff' => [
-                    'label' => 'Manages or Supervises Staff?',
-                    'value' => $contact->manages_staff ? 'Yes' : ($contact->manages_staff === false ? 'No' : null),
-                    'required' => true,
-                ],
-                'country' => [
-                    'label' => 'Country/Territory',
-                    'value' => $contact->country ? ($countries[$contact->country] ?? $contact->country) : null,
-                    'required' => true,
-                ],
-                'state_province' => [
-                    'label' => 'State/Province',
-                    'value' => $this->getEmployerStateProvinceLabel($contact),
-                    'required' => false,
-                ],
             ],
             'contact' => $contact,
         ];
     }
 
     /**
-     * Page 2: Education
+     * Page 2: Role Category Selection
      */
     protected function getEmployerPage2Data(EmployerContact $contact): array
     {
-        $educationLevels = \App\Models\EducationLevel::getOptions();
-        $mastersGraduationTimings = \App\Models\MastersGraduationTiming::getOptions();
+        $roleCategories = \App\Models\RoleCategory::getOptions();
+        
+        // Role category options as per QS Survey prototype (using correct database slugs)
+        $roleCategoryOptions = [
+            'c_level' => 'C-level (eg. CEO, CFO, CTO, COO, etc)',
+            'director' => 'Director',
+            'hr_recruitment' => 'Human Resources / Recruitment',
+            'manager' => 'Manager',
+            'consultant_advisor' => 'Consultant / Advisor',
+            'analyst_specialist' => 'Analyst / Specialist',
+            'administrator_coordinator' => 'Administrator / Coordinator',
+        ];
+        
+        // Get the current role category value and label
+        $currentValue = $contact->role_category;
+        $currentLabel = $roleCategories[$currentValue] ?? $roleCategoryOptions[$currentValue] ?? $currentValue;
         
         return [
-            'fields' => [
-                'highest_education' => [
-                    'label' => 'Highest Educational Attainment',
-                    'value' => $educationLevels[$contact->highest_education] ?? $contact->highest_education,
-                    'required' => true,
-                    'options' => $educationLevels,
-                ],
-                'graduated_from_university' => [
-                    'label' => 'University Graduated From',
-                    'value' => $contact->graduatedFromUniversity?->name,
-                    'required' => false,
-                ],
-                'masters_graduation_timing' => [
-                    'label' => 'Masters Degree Graduation Timing',
-                    'value' => $mastersGraduationTimings[$contact->masters_graduation_timing] ?? $contact->masters_graduation_timing,
-                    'required' => false,
-                    'options' => $mastersGraduationTimings,
-                ],
-            ],
+            'question' => 'Please select the category that best reflects your role',
+            'current_value' => $currentValue,
+            'current_label' => $currentLabel,
+            'options' => $roleCategoryOptions,
             'contact' => $contact,
         ];
     }
 
     /**
-     * Page 3: Industry & Organization
+     * Page 3: Management, Location & Education (Demographics)
+     * - Management question is conditional (only for Path B roles)
+     * - Location has conditional State/Province for USA/China
      */
     protected function getEmployerPage3Data(EmployerContact $contact): array
     {
+        $countries = \App\Models\Country::getOptions();
+        $educationLevels = \App\Models\EducationLevel::getOptions();
+        $genders = config('employer_options.genders', []);
+        
+        // Determine if management question should show (Path B roles)
+        // Path B = Junior roles: Consultant/Advisor, Analyst/Specialist, Administrator/Coordinator
+        // These roles need to answer "Does your role involve managing staff?"
+        $pathBRoles = ['consultant_advisor', 'analyst_specialist', 'administrator_coordinator'];
+        $showManagementQuestion = in_array($contact->role_category, $pathBRoles);
+        
+        // Gender options per prototype
+        $genderOptions = [
+            'female' => 'Female',
+            'male' => 'Male',
+            'other' => 'Other',
+            'prefer_not_to_say' => 'Prefer not to say',
+        ];
+        
+        // Education options per prototype
+        $educationOptions = [
+            'secondary' => 'Secondary',
+            'undergraduate' => 'Undergraduate degree',
+            'masters' => 'Masters degree',
+            'doctoral' => 'Doctoral degree',
+            'other' => 'Other',
+            'none' => 'None',
+        ];
+        
+        // Get state/province if applicable
+        $stateProvinceValue = null;
+        $stateProvinceLabel = null;
+        if ($contact->country === 'US' || $contact->country === 'United States') {
+            $usStates = config('employer_options.us_states', []);
+            $stateProvinceValue = $contact->state_province;
+            $stateProvinceLabel = $usStates[$contact->state_province] ?? $contact->state_province;
+        } elseif ($contact->country === 'CN' || $contact->country === 'China Mainland') {
+            $chinaProvinces = config('employer_options.china_provinces', []);
+            $stateProvinceValue = $contact->state_province;
+            $stateProvinceLabel = $chinaProvinces[$contact->state_province] ?? $contact->state_province;
+        }
+        
+        return [
+            // Management question (conditional)
+            'show_management_question' => $showManagementQuestion,
+            'management_question' => 'Does your current role involve managing or supervising staff?',
+            'manages_staff' => $contact->manages_staff,
+            'manages_staff_label' => $contact->manages_staff === true ? 'Yes' : ($contact->manages_staff === false ? 'No' : null),
+            
+            // Location
+            'location_question' => 'Please select the country/territory you are most familiar with in terms of Higher Education:',
+            'country' => $contact->country,
+            'country_label' => $countries[$contact->country] ?? $contact->country,
+            'state_province' => $stateProvinceValue,
+            'state_province_label' => $stateProvinceLabel,
+            'show_state_province' => in_array($contact->country, ['US', 'United States', 'CN', 'China Mainland']),
+            
+            // Gender
+            'gender_question' => 'Gender',
+            'gender_help' => 'Answers to this question are for additional demographic information purpose and will be published in aggregate form only.',
+            'gender' => $contact->gender,
+            'gender_label' => $genderOptions[$contact->gender] ?? $genders[$contact->gender] ?? $contact->gender,
+            'gender_options' => $genderOptions,
+            
+            // Education
+            'education_question' => 'Please indicate your highest educational attainment:',
+            'highest_education' => $contact->highest_education,
+            'highest_education_label' => $educationOptions[$contact->highest_education] ?? $educationLevels[$contact->highest_education] ?? $contact->highest_education,
+            'education_options' => $educationOptions,
+            
+            // Institution
+            'institution_question' => 'Please type in the institution from which you most recently graduated',
+            'institution_help' => 'Select your institution. Please skip this question in case you have not completed a degree course.',
+            'graduated_from_university' => $contact->graduatedFromUniversity?->name,
+            
+            'contact' => $contact,
+        ];
+    }
+
+    /**
+     * Page 4: Graduation Timing (Conditional - skipped if education is "Secondary")
+     */
+    protected function getEmployerPage4Data(EmployerContact $contact): array
+    {
+        // Graduation timing options per prototype (using correct database slugs)
+        $graduationTimingOptions = [
+            'less_than_1_year' => 'Less than 1 year',
+            '1_to_5_years' => 'Between 1 and 5 years',
+            '6_to_10_years' => 'Between 6 and 10 years',
+            '11_to_15_years' => 'Between 11 and 15 years',
+            '16_to_20_years' => 'Between 16 and 20 years',
+            'more_than_20_years' => 'More than 20 years',
+        ];
+        
+        // Get the stored value from masters_graduation_timing field
+        $currentValue = $contact->masters_graduation_timing;
+        $currentLabel = $graduationTimingOptions[$currentValue] ?? $currentValue;
+        
+        return [
+            'question' => 'How long ago did you finish your last degree course?',
+            'is_conditional' => true,
+            'skip_condition' => 'This page is skipped if "Secondary" was selected for education level.',
+            'current_value' => $currentValue,
+            'current_label' => $currentLabel,
+            'options' => $graduationTimingOptions,
+            'contact' => $contact,
+        ];
+    }
+
+    /**
+     * Page 5: Hiring Decision Levels
+     */
+    protected function getEmployerPage5Data(EmployerContact $contact): array
+    {
+        // Page 5: Main Industry Selection (per prototype)
         $industries = \App\Models\Industry::getOptions();
-        $organizationSizes = \App\Models\OrganizationSize::getOptions();
         
         $mainIndustry = $contact->employer?->main_industry;
         $mainIndustryLabel = $mainIndustry ? ($industries[$mainIndustry] ?? $mainIndustry) : null;
 
         return [
-            'fields' => [
-                'main_industry' => [
-                    'label' => 'Main Industry',
-                    'value' => $mainIndustryLabel,
-                    'required' => true,
-                    'options' => $industries,
-                    'is_array' => false,
-                ],
-                'organization_size' => [
-                    'label' => 'Organisation Size',
-                    'value' => $organizationSizes[$contact->employer?->organization_size] ?? $contact->employer?->organization_size,
-                    'required' => true,
-                    'options' => $organizationSizes,
-                ],
-            ],
+            'question' => 'Main Industry',
+            'current_value' => $mainIndustry,
+            'current_label' => $mainIndustryLabel,
+            'options' => $industries,
             'contact' => $contact,
         ];
     }
 
     /**
-     * Page 4: Hiring Profile
-     */
-    protected function getEmployerPage4Data(EmployerContact $contact): array
-    {
-        $hiringDecisionLevels = \App\Models\HiringDecisionLevel::getOptions();
-        $recruitmentRegions = \App\Models\RecruitmentRegion::getOptions();
-        $graduateBusinessPrograms = \App\Models\GraduateBusinessProgram::getOptions();
-        
-        $hiringLevelsLabels = [];
-        if ($contact->hiring_decision_levels) {
-            foreach ($contact->hiring_decision_levels as $level) {
-                $hiringLevelsLabels[] = $hiringDecisionLevels[$level] ?? $level;
-            }
-        }
-
-        $regionsLabels = [];
-        if ($contact->recruitment_regions) {
-            foreach ($contact->recruitment_regions as $region) {
-                $regionsLabels[] = $recruitmentRegions[$region] ?? $region;
-            }
-        }
-
-        $programsLabels = [];
-        if ($contact->graduate_business_programs) {
-            foreach ($contact->graduate_business_programs as $program) {
-                $programsLabels[] = $graduateBusinessPrograms[$program] ?? $program;
-            }
-        }
-
-        return [
-            'fields' => [
-                'hiring_decision_levels' => [
-                    'label' => 'Hiring Decision Levels',
-                    'value' => $hiringLevelsLabels,
-                    'required' => true,
-                    'options' => $hiringDecisionLevels,
-                    'is_array' => true,
-                ],
-                'recruitment_regions' => [
-                    'label' => 'Recruitment Regions',
-                    'value' => $regionsLabels,
-                    'required' => false,
-                    'options' => $recruitmentRegions,
-                    'is_array' => true,
-                ],
-                'graduate_business_programs' => [
-                    'label' => 'Graduate Business Programs',
-                    'value' => $programsLabels,
-                    'required' => false,
-                    'options' => $graduateBusinessPrograms,
-                    'is_array' => true,
-                ],
-            ],
-            'contact' => $contact,
-        ];
-    }
-
-    /**
-     * Page 5: Disciplines
-     */
-    protected function getEmployerPage5Data(EmployerContact $contact): array
-    {
-        $subjects = \App\Models\Subject::getOptions();
-        
-        $disciplinesLabels = [];
-        if ($contact->preferred_disciplines) {
-            foreach ($contact->preferred_disciplines as $discipline) {
-                $disciplinesLabels[] = $subjects[$discipline] ?? $discipline;
-            }
-        }
-
-        return [
-            'fields' => [
-                'preferred_disciplines' => [
-                    'label' => 'Preferred Disciplines for Hiring',
-                    'value' => $disciplinesLabels,
-                    'required' => false,
-                    'options' => $subjects,
-                    'is_array' => true,
-                ],
-            ],
-            'contact' => $contact,
-        ];
-    }
-
-    /**
-     * Page 6: Hiring Functions
+     * Page 6: Organisation Size
      */
     protected function getEmployerPage6Data(EmployerContact $contact): array
     {
-        $hiringFunctions = \App\Models\HiringFunction::getOptions();
+        $organizationSizes = \App\Models\OrganizationSize::getOptions();
         
-        $functionsLabels = [];
-        if ($contact->hiring_functions) {
-            foreach ($contact->hiring_functions as $function) {
-                $functionsLabels[] = $hiringFunctions[$function] ?? $function;
-            }
-        }
+        $currentSize = $contact->employer?->organization_size;
+        $currentSizeLabel = $currentSize ? ($organizationSizes[$currentSize] ?? $currentSize) : null;
 
         return [
-            'fields' => [
-                'hiring_functions' => [
-                    'label' => 'Hiring Functions',
-                    'value' => $functionsLabels,
-                    'required' => true,
-                    'options' => $hiringFunctions,
-                    'is_array' => true,
-                ],
-            ],
+            'question' => 'How large is your organisation?',
+            'current_value' => $currentSize,
+            'current_label' => $currentSizeLabel,
+            'options' => $organizationSizes,
             'contact' => $contact,
         ];
     }
 
     /**
-     * Page 7: University Nominations (CORE VOTING)
+     * Page 7: Graduate Business Programs (Conditional: only if MBA track)
      */
     protected function getEmployerPage7Data(EmployerContact $contact): array
     {
+        // Page 7: Hiring Decision Levels (per QS Survey prototype)
+        // This is a CRITICAL branching point that determines Pages 8-9
+        $hiringDecisionLevels = \App\Models\HiringDecisionLevel::getOptions();
+        
+        $selectedLevels = $contact->hiring_decision_levels ?? [];
+        $selectedLabels = [];
+        foreach ($selectedLevels as $level) {
+            $selectedLabels[] = $hiringDecisionLevels[$level] ?? $level;
+        }
+
+        // Check if MBA is selected (affects Pages 8-9 conditional flow)
+        $hasMbaSelected = in_array('masters_mba', $selectedLevels) || in_array('masters_business', $selectedLevels);
+        $hasNotInvolved = in_array('not_involved', $selectedLevels);
+
         return [
-            'instruction' => 'Please identify up to 10 universities/institutions from anywhere in the world which you consider to produce the best graduates.',
-            'max_nominations' => 10,
+            'question' => 'Please identify the levels of hiring decisions you have been involved with in the last five years',
+            'current_values' => $selectedLevels,
+            'current_labels' => $selectedLabels,
+            'options' => $hiringDecisionLevels,
+            'has_mba_selected' => $hasMbaSelected,
+            'has_not_involved' => $hasNotInvolved,
+            'is_branching_point' => true,
             'contact' => $contact,
         ];
     }
 
     /**
-     * Page 8: Skills Assessment
+     * Page 8: Disciplines
      */
     protected function getEmployerPage8Data(EmployerContact $contact): array
     {
-        return [
-            'skills' => [
-                'analytical_thinking' => 'Analytical thinking and innovation',
-                'complex_problem_solving' => 'Complex problem-solving',
-                'critical_thinking' => 'Critical thinking and analysis',
-                'creativity' => 'Creativity, originality and initiative',
-                'leadership' => 'Leadership and social influence',
-                'technology_use' => 'Technology use, monitoring and control',
-                'technology_design' => 'Technology design and programming',
-                'resilience' => 'Resilience, stress tolerance and flexibility',
-                'reasoning' => 'Reasoning, problem-solving and ideation',
-                'emotional_intelligence' => 'Emotional intelligence',
-                'service_orientation' => 'Service orientation',
-                'persuasion' => 'Persuasion and negotiation',
-                'collaboration' => 'Collaboration and teamwork',
-                'communication' => 'Communication (written and verbal)',
-                'attention_to_detail' => 'Attention to detail',
-                'self_management' => 'Self-management and time management',
-                'digital_literacy' => 'Digital literacy',
-                'cultural_awareness' => 'Cultural awareness and diversity',
-                'sustainability' => 'Sustainability and environmental awareness',
-            ],
-            'rating_scale' => [
-                1 => 'Not Important',
-                2 => 'Slightly Important',
-                3 => 'Moderately Important',
-                4 => 'Very Important',
-                5 => 'Extremely Important',
-            ],
-            'contact' => $contact,
-        ];
+        // Page 8: Conditional content based on Page 7 selection
+        // - If MBA selected → Graduate Business Programs
+        // - If Non-MBA only → Regional Experience
+        
+        $hiringLevels = $contact->hiring_decision_levels ?? [];
+        $hasMba = in_array('masters_business', $hiringLevels) || in_array('masters_mba', $hiringLevels);
+        
+        if ($hasMba) {
+            // MBA Path: Show Graduate Business Programs
+            $graduateBusinessPrograms = \App\Models\GraduateBusinessProgram::getOptions();
+            
+            $selectedPrograms = $contact->graduate_business_programs ?? [];
+            $selectedLabels = [];
+            foreach ($selectedPrograms as $program) {
+                $selectedLabels[] = $graduateBusinessPrograms[$program] ?? $program;
+            }
+
+            return [
+                'page_type' => 'graduate_business_programs',
+                'question' => 'Please identify the types of graduate business programs you have or would consider recruiting talent from:',
+                'help_text' => 'Please tick all that apply',
+                'current_values' => $selectedPrograms,
+                'current_labels' => $selectedLabels,
+                'options' => $graduateBusinessPrograms,
+                'next_page_note' => 'Next: Regional Experience (Page 9)',
+                'contact' => $contact,
+            ];
+        } else {
+            // Non-MBA Path: Show Regional Experience directly
+            $recruitmentRegions = \App\Models\RecruitmentRegion::getOptions();
+            
+            $selectedRegions = $contact->recruitment_regions ?? [];
+            $selectedLabels = [];
+            foreach ($selectedRegions as $region) {
+                $selectedLabels[] = $recruitmentRegions[$region] ?? $region;
+            }
+
+            return [
+                'page_type' => 'regional_experience',
+                'section_header' => 'Regional Experience',
+                'question' => 'Please specify the regions from which you will recruit this year or have experience of recruiting from in the last five years',
+                'help_text' => 'Regions you specify now will define your array of choices when nominating International Universities.',
+                'current_values' => $selectedRegions,
+                'current_labels' => $selectedLabels,
+                'options' => $recruitmentRegions,
+                'required' => true,
+                'next_page_note' => 'Next: Page 10 (University Nominations) - Page 9 is skipped for Non-MBA path',
+                'contact' => $contact,
+            ];
+        }
     }
 
     /**
-     * Page 9: Additional Preferences
+     * Page 9: Regional Experience (MBA Path Only)
+     * This page only shows if MBA was selected on Page 7
      */
     protected function getEmployerPage9Data(EmployerContact $contact): array
     {
-        $occupationalCategories = \App\Models\OccupationalCategory::getOptions();
+        // Page 9: Regional Experience for MBA path
+        // (Non-MBA path gets Regional Experience on Page 8 instead)
+        $recruitmentRegions = \App\Models\RecruitmentRegion::getOptions();
         
-        $categoriesLabels = [];
-        if ($contact->occupational_categories) {
-            foreach ($contact->occupational_categories as $category) {
-                $categoriesLabels[] = $occupationalCategories[$category] ?? $category;
-            }
+        $selectedRegions = $contact->recruitment_regions ?? [];
+        $selectedLabels = [];
+        foreach ($selectedRegions as $region) {
+            $selectedLabels[] = $recruitmentRegions[$region] ?? $region;
         }
 
         return [
-            'fields' => [
-                'values_international_experience' => [
-                    'label' => 'Do you value international study experience?',
-                    'value' => $contact->values_international_experience === true ? 'Yes' : ($contact->values_international_experience === false ? 'No' : null),
-                    'description' => 'When hiring, is it valuable for candidates to have studied abroad or gained international experience?',
-                    'required' => true,
-                ],
-                'occupational_categories' => [
-                    'label' => 'Occupational Categories',
-                    'value' => $categoriesLabels,
-                    'required' => false,
-                    'options' => $occupationalCategories,
-                    'is_array' => true,
-                ],
-            ],
+            'page_type' => 'regional_experience',
+            'section_header' => 'Regional Experience',
+            'question' => 'Please specify the regions from which you will recruit this year or have experience of recruiting from in the last five years',
+            'help_text' => 'Regions you specify now will define your array of choices when nominating International Universities.',
+            'current_values' => $selectedRegions,
+            'current_labels' => $selectedLabels,
+            'options' => $recruitmentRegions,
+            'required' => true,
+            'mba_path_note' => 'This page appears because you selected MBA/Graduate Business School on Page 7.',
             'contact' => $contact,
         ];
     }
 
     /**
-     * Page 10: Completion
+     * Page 10: Domestic University Votes (CORE VOTING)
      */
     protected function getEmployerPage10Data(EmployerContact $contact): array
     {
-        $preferencesLabels = [];
-        if ($contact->contact_preferences) {
-            foreach ($contact->contact_preferences as $pref) {
-                $preferencesLabels[] = $pref;
+        // Page 10: Top Universities - CONVERGENCE POINT
+        // Both domestic (10) and international (30) universities on the same page
+        // Similar to Academic Survey Page 4 - shows random universities with spotlights
+        
+        $countries = \App\Models\Country::getOptions();
+        $countryCode = $contact->country;
+        $countryName = $countryCode ? ($countries[$countryCode] ?? $countryCode) : 'your country';
+        
+        // Get selected regions from Page 8/9 for international university filtering
+        $recruitmentRegions = \App\Models\RecruitmentRegion::getOptions();
+        $selectedRegions = $contact->recruitment_regions ?? [];
+        $selectedRegionLabels = [];
+        foreach ($selectedRegions as $region) {
+            $selectedRegionLabels[] = $recruitmentRegions[$region] ?? $region;
+        }
+        
+        // Check if "not involved" path (no regions selected)
+        $hiringLevels = $contact->hiring_decision_levels ?? [];
+        $notInvolved = in_array('not_involved', $hiringLevels);
+        
+        // Get spotlight universities for this employer contact
+        $activeSurvey = \App\Models\QsSurvey::employer()->active()->first();
+        $spotlightData = ['domestic' => collect(), 'international' => collect(), 'spotlight_ids' => [], 'spotlights' => collect()];
+        
+        if ($activeSurvey) {
+            $spotlightData = $this->spotlightService->getSpotlightUniversitiesForEmployer($activeSurvey, $contact);
+        }
+        
+        $spotlightIds = $spotlightData['spotlight_ids'] ?? [];
+        $spotlightNames = $spotlightData['domestic']->pluck('name')
+            ->merge($spotlightData['international']->pluck('name'))
+            ->unique()
+            ->toArray();
+        
+        // Get domestic universities (same country as employer contact)
+        $domesticSpotlightCount = $spotlightData['domestic']->count();
+        $domesticLimit = max(0, 10 - $domesticSpotlightCount);
+        $domesticFetchLimit = $domesticLimit * 3; // Fetch extra to account for duplicates
+        
+        $domesticQuery = \App\Models\University::where(function ($query) use ($countryCode, $countryName) {
+                $query->where('country', $countryCode)
+                      ->orWhere('country', $countryName);
+            });
+        
+        if (!empty($spotlightIds)) {
+            $domesticQuery->whereNotIn('id', $spotlightIds);
+        }
+        
+        if (!empty($spotlightNames)) {
+            $domesticQuery->whereNotIn('name', $spotlightNames);
+        }
+        
+        $regularDomestic = $domesticQuery->inRandomOrder()
+            ->take($domesticFetchLimit)
+            ->get(['id', 'name', 'country', 'city'])
+            ->unique('name')
+            ->take($domesticLimit)
+            ->values();
+        
+        // Get international universities (different country)
+        $internationalSpotlightCount = $spotlightData['international']->count();
+        $internationalLimit = max(0, 30 - $internationalSpotlightCount);
+        $internationalFetchLimit = $internationalLimit * 3;
+        
+        $internationalQuery = \App\Models\University::where(function ($query) use ($countryCode, $countryName) {
+                $query->where('country', '!=', $countryCode)
+                      ->where('country', '!=', $countryName);
+            });
+        
+        if (!empty($spotlightIds)) {
+            $internationalQuery->whereNotIn('id', $spotlightIds);
+        }
+        
+        if (!empty($spotlightNames)) {
+            $internationalQuery->whereNotIn('name', $spotlightNames);
+        }
+        
+        $regularInternational = $internationalQuery->inRandomOrder()
+            ->take($internationalFetchLimit)
+            ->get(['id', 'name', 'country', 'city'])
+            ->unique('name')
+            ->take($internationalLimit)
+            ->values();
+        
+        // Merge spotlights with regular universities, deduplicate, and shuffle
+        $domesticUniversities = $spotlightData['domestic']
+            ->merge($regularDomestic)
+            ->unique('name')
+            ->take(10)
+            ->shuffle()
+            ->values();
+            
+        $internationalUniversities = $spotlightData['international']
+            ->merge($regularInternational)
+            ->unique('name')
+            ->take(30)
+            ->shuffle()
+            ->values();
+        
+        return [
+            'page_title' => 'Top Universities',
+            'intro_text' => "From your experience please select up to 10 domestic ({$countryName}) universities and up to 30 international universities that produce the best graduates.",
+            'detail_text' => 'These questions form the heart of your contribution to the QS World University Rankings®. Click on each university to copy its name, then paste into the QS survey. You must copy all displayed institutions before proceeding.',
+            'country' => $countryName,
+            'country_code' => $countryCode,
+            
+            // Domestic section
+            'domestic_universities' => $domesticUniversities,
+            'domestic_label' => "Leading Domestic Universities - {$countryName}",
+            
+            // International section
+            'international_universities' => $internationalUniversities,
+            'international_label' => 'Leading International Universities',
+            'region_note' => $notInvolved ? null : 'NOTE: Universities beyond the regions you specified earlier may not be listed here.',
+            'selected_regions' => $selectedRegionLabels,
+            'not_involved_path' => $notInvolved,
+            
+            'instructions' => [
+                'domestic' => 'Copy and paste up to 10 domestic universities into the QS survey',
+                'international' => 'Copy and paste up to 30 international universities into the QS survey',
+            ],
+            
+            'contact' => $contact,
+        ];
+    }
+
+    /**
+     * Page 11: International University Votes (CORE VOTING)
+     */
+    protected function getEmployerPage11Data(EmployerContact $contact): array
+    {
+        // Page 11: Disciplines & Specializations
+        // Complex conditional logic - selecting certain disciplines reveals specialized sub-fields
+        
+        $disciplines = config('employer_options.preferred_disciplines', []);
+        $engineeringSpecs = config('employer_options.engineering_specializations', []);
+        $performingArtsFields = config('employer_options.performing_arts_fields', []);
+        $artDesignFields = config('employer_options.art_design_fields', []);
+        $computerScienceSpecs = config('employer_options.computer_science_specializations', []);
+        $businessAdminFields = config('employer_options.business_admin_fields', []);
+        
+        // Get current selections
+        $selectedDisciplines = $contact->preferred_disciplines ?? [];
+        
+        // Determine which conditional sections should be visible
+        $showEngineering = in_array('engineering', $selectedDisciplines);
+        $showPerformingArts = in_array('performing_arts', $selectedDisciplines);
+        $showArtDesign = in_array('art_design', $selectedDisciplines);
+        $showComputerScience = in_array('computer_science', $selectedDisciplines);
+        $showBusiness = in_array('business_management', $selectedDisciplines);
+        
+        return [
+            // Additional Universities text field
+            'additional_universities' => [
+                'question' => 'Please list any universities your company prefers to recruit from that did not appear in our list',
+                'current_value' => $contact->additional_universities_text ?? '',
+                'placeholder' => 'Enter university names...',
+            ],
+            
+            // Primary Disciplines Selection
+            'disciplines' => [
+                'question' => 'From which of the following disciplines does your company prefer to recruit?',
+                'current_value' => $selectedDisciplines,
+                'options' => $disciplines,
+            ],
+            
+            // Conditional: Engineering Specializations
+            'engineering_specializations' => [
+                'question' => 'From which of the following Engineering specializations does your company prefer to recruit?',
+                'current_value' => $contact->engineering_specializations ?? [],
+                'options' => $engineeringSpecs,
+                'trigger_discipline' => 'engineering',
+                'show' => $showEngineering,
+            ],
+            
+            // Conditional: Performing Arts Fields
+            'performing_arts_fields' => [
+                'question' => 'Please select which of the Drama; Dance & Performing Arts fields does your company prefer to recruit?',
+                'current_value' => $contact->performing_arts_fields ?? [],
+                'options' => $performingArtsFields,
+                'trigger_discipline' => 'performing_arts',
+                'show' => $showPerformingArts,
+            ],
+            
+            // Conditional: Art & Design Fields
+            'art_design_fields' => [
+                'question' => 'Please select which of the Art & Design fields does your company prefer to recruit?',
+                'current_value' => $contact->art_design_fields ?? [],
+                'options' => $artDesignFields,
+                'trigger_discipline' => 'art_design',
+                'show' => $showArtDesign,
+            ],
+            
+            // Conditional: Computer Science Specializations
+            'computer_science_specializations' => [
+                'question' => 'From which of the following Computer Science specializations does your company prefer to recruit?',
+                'current_value' => $contact->computer_science_specializations ?? [],
+                'options' => $computerScienceSpecs,
+                'trigger_discipline' => 'computer_science',
+                'show' => $showComputerScience,
+            ],
+            
+            // Conditional: Business & Administration Fields
+            'business_admin_fields' => [
+                'question' => 'Please select which of the Business and Administration fields you are specialized in:',
+                'current_value' => $contact->business_admin_fields ?? [],
+                'options' => $businessAdminFields,
+                'trigger_discipline' => 'business_management',
+                'show' => $showBusiness,
+            ],
+        ];
+    }
+
+    /**
+     * Page 12: Business Schools - Global
+     */
+    protected function getEmployerPage12Data(EmployerContact $contact): array
+    {
+        // Page 12: Hiring Functions
+        $hiringFunctions = config('employer_options.hiring_functions', []);
+        $selectedFunctions = $contact->hiring_functions ?? [];
+        
+        return [
+            'hiring_functions' => [
+                'question' => 'Please specify the functions which you are engaged in hiring decisions:',
+                'help_text' => 'Select all that apply',
+                'current_value' => $selectedFunctions,
+                'options' => $hiringFunctions,
+            ],
+        ];
+    }
+
+    /**
+     * Page 13: Business Schools - Regional
+     */
+    protected function getEmployerPage13Data(EmployerContact $contact): array
+    {
+        // Page 13: Skills Importance Rating
+        // Radio button matrix - 19 skills with 3-point scale
+        $skills = config('employer_options.skills_importance', []);
+        $scale = config('employer_options.skills_importance_scale', []);
+        $ratings = $contact->skills_importance_ratings ?? [];
+        
+        // If no ratings exist, generate random ratings for display (Important or Very Important)
+        if (empty($ratings)) {
+            $possibleRatings = ['important', 'very_important'];
+            foreach ($skills as $skillKey => $skillLabel) {
+                $ratings[$skillKey] = $possibleRatings[array_rand($possibleRatings)];
             }
         }
-
+        
         return [
-            'fields' => [
-                'contact_preferences' => [
-                    'label' => 'Contact Preferences',
-                    'value' => $preferencesLabels,
-                    'required' => false,
-                    'is_array' => true,
-                ],
+            'section_header' => 'Skills & Forecast',
+            'question' => 'Please rate the importance of each of the skills when hiring new graduates:',
+            'skills' => $skills,
+            'scale' => $scale,
+            'ratings' => $ratings,
+        ];
+    }
+
+    /**
+     * Page 14: Skills Importance Rating
+     */
+    protected function getEmployerPage14Data(EmployerContact $contact): array
+    {
+        // Page 14: Skills Satisfaction by Country
+        // Satisfaction matrix for graduates from the employer's country
+        
+        // Skills list for satisfaction (different order from Page 13)
+        $skills = [
+            'organizational' => 'Organizational skills',
+            'emotional_intelligence' => 'Emotional Intelligence',
+            'teamwork' => 'Ability to work in a team',
+            'ethics_social' => 'Ethics & Social Responsibility',
+            'subject_depth' => 'Depth of knowledge in subject',
+            'communication' => 'Communication',
+            'critical_thinking' => 'Critical thinking',
+            'problem_solving' => 'Problem-solving',
+            'leadership' => 'Leadership',
+            'analytical_quantitative' => 'Analytical / quantitative skills',
+            'creativity' => 'Creativity',
+            'sustainability' => 'Sustainability mindset',
+            'negotiating_sales' => 'Negotiating skills & Sales',
+            'active_learning' => 'Active learning',
+            'entrepreneurship' => 'Entrepreneurial mindset',
+            'interpersonal' => 'Interpersonal skills',
+            'business_management' => 'Business Management',
+            'language' => 'Language skills',
+            'resilience_flexibility' => 'Resilience & Flexibility',
+        ];
+        
+        $scale = [
+            'not_satisfied' => 'Not satisfied',
+            'satisfied' => 'Satisfied',
+            'very_satisfied' => 'Very satisfied',
+        ];
+        
+        // Get country name for display
+        $countries = \App\Models\Country::getOptions();
+        $countryCode = $contact->country;
+        $countryName = $countryCode ? ($countries[$countryCode] ?? $countryCode) : 'your country';
+        
+        // Get existing ratings or generate random for display
+        $ratings = $contact->skills_satisfaction_domestic ?? [];
+        if (empty($ratings)) {
+            $possibleRatings = ['satisfied', 'very_satisfied'];
+            foreach ($skills as $skillKey => $skillLabel) {
+                $ratings[$skillKey] = $possibleRatings[array_rand($possibleRatings)];
+            }
+        }
+        
+        return [
+            'country_name' => $countryName,
+            'question' => "For graduates of universities in {$countryName} that you nominated in the previous section, please rate your satisfaction level with each of the skills below:",
+            'skills' => $skills,
+            'scale' => $scale,
+            'ratings' => $ratings,
+        ];
+    }
+
+    /**
+     * Page 15: Skills Satisfaction - Domestic Universities
+     */
+    protected function getEmployerPage15Data(EmployerContact $contact): array
+    {
+        // Page 15: Most Active Recruitment University
+        // Single university selection - autocomplete search
+        
+        // Get the currently selected university
+        $selectedUniversityId = $contact->primary_recruitment_university_id;
+        $selectedUniversity = null;
+        
+        if ($selectedUniversityId) {
+            $selectedUniversity = \App\Models\University::find($selectedUniversityId);
+        }
+        
+        return [
+            'question' => 'Please select the university which you recruit most actively from:',
+            'help_text' => 'Typing in the box should return a number of matching institutions - click on the one you are looking for to define your choice. Try and choose a unique part of the name for best results. If no match is found, hit [Enter] to add your institution.',
+            'selected_university' => $selectedUniversity,
+            'selected_university_id' => $selectedUniversityId,
+        ];
+    }
+
+    /**
+     * Page 16: Primary Recruitment University
+     */
+    protected function getEmployerPage16Data(EmployerContact $contact): array
+    {
+        // Page 16: Skills Satisfaction by University
+        // Satisfaction matrix for the specific university selected on Page 15
+        
+        // Skills list for this page (different order from Pages 13 and 14)
+        $skills = [
+            'ethics_social' => 'Ethics & Social Responsibility',
+            'entrepreneurship' => 'Entrepreneurial mindset',
+            'organizational' => 'Organizational skills',
+            'business_management' => 'Business Management',
+            'negotiating_sales' => 'Negotiating skills & Sales',
+            'emotional_intelligence' => 'Emotional Intelligence',
+            'subject_depth' => 'Depth of knowledge in subject',
+            'active_learning' => 'Active learning',
+            'analytical_quantitative' => 'Analytical / quantitative skills',
+            'sustainability' => 'Sustainability mindset',
+            'resilience_flexibility' => 'Resilience & Flexibility',
+            'creativity' => 'Creativity',
+            'communication' => 'Communication',
+            'teamwork' => 'Ability to work in a team',
+            'critical_thinking' => 'Critical thinking',
+            'problem_solving' => 'Problem-solving',
+            'interpersonal' => 'Interpersonal skills',
+            'leadership' => 'Leadership',
+            'language' => 'Language skills',
+        ];
+        
+        $scale = [
+            'not_satisfied' => 'Not satisfied',
+            'satisfied' => 'Satisfied',
+            'very_satisfied' => 'Very satisfied',
+        ];
+        
+        // Get the university selected on Page 15
+        $selectedUniversity = $contact->primaryRecruitmentUniversity;
+        $universityName = $selectedUniversity ? $selectedUniversity->name : 'the university you most actively recruit from';
+        
+        // Get existing ratings or generate random for display
+        $ratings = $contact->skills_satisfaction_primary ?? [];
+        if (empty($ratings)) {
+            $possibleRatings = ['satisfied', 'very_satisfied'];
+            foreach ($skills as $skillKey => $skillLabel) {
+                $ratings[$skillKey] = $possibleRatings[array_rand($possibleRatings)];
+            }
+        }
+        
+        return [
+            'question' => 'Rate your satisfaction level with each of the skills below based on the university you most actively recruit from:',
+            'university_name' => $universityName,
+            'selected_university' => $selectedUniversity,
+            'skills' => $skills,
+            'scale' => $scale,
+            'ratings' => $ratings,
+        ];
+    }
+
+    /**
+     * Page 17: Skills Satisfaction - Primary University
+     */
+    protected function getEmployerPage17Data(EmployerContact $contact): array
+    {
+        // Page 17: International Study Experience
+        // Simple Yes/No question
+        
+        return [
+            'question' => 'Do you actively seek or attribute value to an international study experience when recruiting graduates?',
+            'current_value' => $contact->values_international_experience,
+            'options' => [
+                true => 'Yes',
+                false => 'No',
             ],
+        ];
+    }
+
+    /**
+     * Page 18: International Experience
+     */
+    protected function getEmployerPage18Data(EmployerContact $contact): array
+    {
+        // Page 18: Occupational Categories Selection
+        // 41 checkbox options for job categories
+        
+        $occupationalCategories = config('employer_options.qs_occupational_categories', []);
+        $selectedCategories = $contact->occupational_categories ?? [];
+        
+        return [
+            'intro_text' => "In this final section, you are invited to share which roles matter most to your company and how they connect to skills demands. By completing this part, you'll receive exclusive access to a benchmark report, allowing you to compare your results with those of peers across your industry.",
+            'question' => 'From the list below, please select all the occupational categories relevant to your recruitment:',
+            'categories' => $occupationalCategories,
+            'selected_categories' => $selectedCategories,
+        ];
+    }
+
+    /**
+     * Page 19: Occupational Categories (Conditional: only if values international experience)
+     */
+    /**
+     * Page 19: Occupation-Specific Skills Selection
+     * Skills shown are filtered based on occupational categories selected on Page 18
+     */
+    protected function getEmployerPage19Data(EmployerContact $contact): array
+    {
+        $occupationSkillsConfig = config('employer_options.occupation_skills', []);
+        $occupationalCategories = config('employer_options.qs_occupational_categories', []);
+        
+        // Get selected occupational categories from Page 18
+        $selectedCategories = $contact->occupational_categories ?? [];
+        
+        // Build list of available skills based on selected occupational categories
+        $availableSkills = [];
+        $categorySkillsMap = [];
+        
+        foreach ($selectedCategories as $category) {
+            if (isset($occupationSkillsConfig[$category])) {
+                $categorySkillsMap[$category] = $occupationSkillsConfig[$category];
+                foreach ($occupationSkillsConfig[$category] as $skill) {
+                    $availableSkills[$skill] = $skill;
+                }
+            }
+        }
+        
+        // Sort skills alphabetically
+        ksort($availableSkills);
+        
+        // Get existing selected skills
+        $selectedSkills = $contact->occupation_skills_selected ?? [];
+        
+        // Get category labels for display
+        $selectedCategoryLabels = [];
+        foreach ($selectedCategories as $category) {
+            $selectedCategoryLabels[$category] = $occupationalCategories[$category] ?? $category;
+        }
+        
+        return [
+            'question' => 'Based on the occupations you selected, please identify the skills which you consider the most important when hiring graduates',
+            'note' => 'The skills shown below are filtered based on your occupational category selections from the previous page. You may select multiple skills.',
+            'available_skills' => $availableSkills,
+            'selected_skills' => $selectedSkills,
+            'selected_categories' => $selectedCategories,
+            'selected_category_labels' => $selectedCategoryLabels,
+            'category_skills_map' => $categorySkillsMap,
             'contact' => $contact,
-            'summary' => true,
+        ];
+    }
+
+    /**
+     * Page 20: Contact Preferences & Completion
+     */
+    /**
+     * Page 20: Skills Satisfaction by Country (Filtered by Page 19 skills)
+     * Shows only skills selected on Page 19 for satisfaction rating
+     */
+    protected function getEmployerPage20Data(EmployerContact $contact): array
+    {
+        // Get skills selected on Page 19
+        $selectedSkills = $contact->occupation_skills_selected ?? [];
+        
+        // Get country name for display
+        $countryName = 'your country';
+        if ($contact->country) {
+            $country = \App\Models\Country::find($contact->country);
+            $countryName = $country?->name ?? $contact->country;
+        }
+        
+        // Satisfaction scale (same as other satisfaction pages)
+        $satisfactionScale = [
+            'not_satisfied' => 'Not satisfied',
+            'satisfied' => 'Satisfied',
+            'very_satisfied' => 'Very satisfied',
+        ];
+        
+        // Get existing ratings or generate random ones for display
+        $existingRatings = $contact->occupation_skills_satisfaction ?? [];
+        
+        $skillsRatings = [];
+        foreach ($selectedSkills as $skill) {
+            $skillKey = is_string($skill) ? strtolower(str_replace([' ', '/', '(', ')', '+', '#'], ['_', '_', '', '', 'plus', 'sharp'], $skill)) : $skill;
+            
+            if (isset($existingRatings[$skillKey])) {
+                $skillsRatings[$skill] = $existingRatings[$skillKey];
+            } else {
+                // Randomly assign satisfied or very_satisfied for demo
+                $skillsRatings[$skill] = rand(0, 1) === 0 ? 'satisfied' : 'very_satisfied';
+            }
+        }
+        
+        return [
+            'context_text' => "For graduates of universities in <strong>{$countryName}</strong> that you nominated in the previous section, please rate your satisfaction level with each of the skills below:",
+            'country_name' => $countryName,
+            'skills' => $selectedSkills,
+            'skills_ratings' => $skillsRatings,
+            'satisfaction_scale' => $satisfactionScale,
+            'contact' => $contact,
+        ];
+    }
+
+    /**
+     * Page 21: Skills Satisfaction by University (Filtered by Page 19 skills)
+     * Rates satisfaction for graduates from the single most active recruitment university
+     */
+    protected function getEmployerPage21Data(EmployerContact $contact): array
+    {
+        // Get skills selected on Page 19
+        $selectedSkills = $contact->occupation_skills_selected ?? [];
+        
+        // Get primary recruitment university from Page 15
+        $universityName = 'your primary recruitment university';
+        if ($contact->primary_recruitment_university_id) {
+            $university = \App\Models\University::find($contact->primary_recruitment_university_id);
+            $universityName = $university?->name ?? $universityName;
+        }
+        
+        // Satisfaction scale (same as Page 20)
+        $satisfactionScale = [
+            'not_satisfied' => 'Not satisfied',
+            'satisfied' => 'Satisfied',
+            'very_satisfied' => 'Very satisfied',
+        ];
+        
+        // Get existing ratings for university-specific satisfaction
+        // Using a separate field from Page 20's country-based ratings
+        $existingRatings = $contact->occupation_skills_satisfaction_university ?? [];
+        
+        $skillsRatings = [];
+        foreach ($selectedSkills as $skill) {
+            $skillKey = is_string($skill) ? strtolower(str_replace([' ', '/', '(', ')', '+', '#'], ['_', '_', '', '', 'plus', 'sharp'], $skill)) : $skill;
+            
+            if (isset($existingRatings[$skillKey])) {
+                $skillsRatings[$skill] = $existingRatings[$skillKey];
+            } else {
+                // Randomly assign satisfied or very_satisfied for demo
+                $skillsRatings[$skill] = rand(0, 1) === 0 ? 'satisfied' : 'very_satisfied';
+            }
+        }
+        
+        return [
+            'context_text' => 'Rate your satisfaction level with each of the skills below based on the university you most actively recruit from:',
+            'university_name' => $universityName,
+            'skills' => $selectedSkills,
+            'skills_ratings' => $skillsRatings,
+            'satisfaction_scale' => $satisfactionScale,
+            'contact' => $contact,
+        ];
+    }
+
+    /**
+     * Page 22: Contact Preferences & Consent
+     */
+    protected function getEmployerPage22Data(EmployerContact $contact): array
+    {
+        $contactPreferences = config('employer_options.contact_preferences', [
+            'benchmark_reports' => 'I would like to receive the QS Benchmark Reports',
+            'recruitment_events' => 'I would like to receive information about QS recruitment events',
+            'employer_branding' => 'I would like to receive information about employer branding opportunities',
+            'graduate_recruitment' => 'I would like to receive information about graduate recruitment services',
+            'newsletter' => 'I would like to receive the QS Employer Newsletter',
+        ]);
+        
+        return [
+            'question' => 'Would you like QS to contact you about any of the following?',
+            'description' => 'Select all that apply. You can unsubscribe at any time.',
+            'options' => $contactPreferences,
+            'selected' => $contact->contact_preferences ?? [],
+            'contact' => $contact,
+        ];
+    }
+
+    /**
+     * Page 23: Survey Completion
+     */
+    protected function getEmployerPage23Data(EmployerContact $contact): array
+    {
+        // Build a summary of the survey responses
+        $summary = [];
+        
+        // Basic info
+        $summary['contact_name'] = $contact->full_name;
+        $summary['company'] = $contact->employer?->name ?? 'N/A';
+        $summary['country'] = $contact->country ? (\App\Models\Country::find($contact->country)?->name ?? $contact->country) : 'N/A';
+        
+        // Counts
+        $summary['domestic_universities_count'] = count($contact->domestic_university_votes ?? []);
+        $summary['international_universities_count'] = count($contact->international_university_votes ?? []);
+        $summary['disciplines_count'] = count($contact->preferred_disciplines ?? []);
+        $summary['hiring_functions_count'] = count($contact->hiring_functions ?? []);
+        $summary['occupational_categories_count'] = count($contact->occupational_categories ?? []);
+        $summary['occupation_skills_count'] = count($contact->occupation_skills_selected ?? []);
+        
+        // Key selections
+        $summary['values_international_experience'] = $contact->values_international_experience;
+        
+        // Primary university
+        if ($contact->primary_recruitment_university_id) {
+            $university = \App\Models\University::find($contact->primary_recruitment_university_id);
+            $summary['primary_recruitment_university'] = $university?->name ?? 'Selected';
+        }
+        
+        return [
+            'summary' => $summary,
+            'contact' => $contact,
+            'completion_message' => 'Thank you for completing the QS Global Employer Survey!',
+            'benchmark_note' => 'Based on your selections, you will receive a personalized benchmark report comparing your organization\'s hiring practices with industry peers.',
         ];
     }
 
@@ -2704,6 +3437,85 @@ class QsSurveyController extends Controller
         }
 
         return $contact->state_province;
+    }
+
+    /**
+     * Determine if a specific employer wizard page should be shown based on conditional logic.
+     * 
+     * Conditional Pages:
+     * - Page 3 (Masters Graduation Timing): Only if highest_education is masters, doctoral, or mba
+     * - Page 7 (Graduate Business Programs): Only if hiring for masters_business (MBA track)
+     * - Page 19 (Occupational Categories): Only if values_international_experience = true
+     */
+    protected function shouldShowEmployerPage(EmployerContact $contact, int $page): bool
+    {
+        $hiringLevels = $contact->hiring_decision_levels ?? [];
+        
+        // Check if "not involved" is selected - skips Pages 8 and 9
+        $notInvolved = in_array('not_involved', $hiringLevels);
+        
+        // Check if MBA is selected (masters_business or masters_mba)
+        $hasMba = in_array('masters_business', $hiringLevels) || in_array('masters_mba', $hiringLevels);
+        
+        // Check if non-MBA is selected (undergraduate, masters_non_business, doctoral)
+        $hasNonMba = in_array('undergraduate', $hiringLevels) || 
+                     in_array('masters_non_business', $hiringLevels) || 
+                     in_array('doctoral', $hiringLevels);
+
+        switch ($page) {
+            case 4:
+                // Page 4: Graduation Timing - SKIP if education is "Secondary"
+                return $contact->highest_education !== 'secondary';
+
+            case 8:
+                // Page 8: Skip if "not involved" selected
+                // Otherwise show for both MBA (Graduate Business Programs) and Non-MBA (Regional Experience)
+                if ($notInvolved) {
+                    return false;
+                }
+                return $hasMba || $hasNonMba;
+
+            case 9:
+                // Page 9: Regional Experience - Show ONLY if MBA was selected
+                // (Non-MBA path shows Regional Experience on Page 8 instead)
+                if ($notInvolved) {
+                    return false;
+                }
+                return $hasMba;
+
+            default:
+                // All other pages show by default
+                return true;
+        }
+    }
+
+    /**
+     * Get the next employer wizard page, skipping conditional pages that shouldn't be shown.
+     */
+    protected function getNextEmployerPage(EmployerContact $contact, int $currentPage): int
+    {
+        $maxPages = QsSurveyParticipation::EMPLOYER_TOTAL_PAGES;
+        $nextPage = $currentPage + 1;
+
+        while ($nextPage <= $maxPages && !$this->shouldShowEmployerPage($contact, $nextPage)) {
+            $nextPage++;
+        }
+
+        return min($nextPage, $maxPages);
+    }
+
+    /**
+     * Get the previous employer wizard page, skipping conditional pages that shouldn't be shown.
+     */
+    protected function getPreviousEmployerPage(EmployerContact $contact, int $currentPage): int
+    {
+        $prevPage = $currentPage - 1;
+
+        while ($prevPage >= 1 && !$this->shouldShowEmployerPage($contact, $prevPage)) {
+            $prevPage--;
+        }
+
+        return max($prevPage, 1);
     }
 
     /**

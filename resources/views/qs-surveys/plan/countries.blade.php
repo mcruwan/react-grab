@@ -68,27 +68,94 @@
             @if($plan->regions->count() > 0)
                 <div class="space-y-6">
                     @foreach($plan->regions->sortBy(fn($r) => $regionsConfig[$r->region_slug]['sort_order'] ?? 999) as $region)
-                        <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+                        @php
+                            $regionData = $region->getQuotaDistributionData();
+                        @endphp
+                        <div 
+                            class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden"
+                            x-data="quotaManager(@js($regionData), {
+                                quota: '{{ route('qs-surveys.plan.countries.quota', [$qsSurvey, '__COUNTRY_ID__']) }}',
+                                distribute: '{{ route('qs-surveys.plan.regions.accept-suggestions', [$qsSurvey, $region]) }}'
+                            }, '{{ csrf_token() }}')"
+                        >
                             {{-- Region Header --}}
                             <div class="p-4 bg-gray-50 dark:bg-gray-900/30 border-b border-gray-200 dark:border-gray-700">
-                                <div class="flex items-center justify-between">
+                                <div class="flex items-center justify-between flex-wrap gap-3">
                                     <div class="flex items-center gap-3">
                                         <h3 class="text-lg font-semibold text-gray-900 dark:text-white">{{ $region->region_name }}</h3>
-                                        <span class="text-sm text-gray-500 dark:text-gray-400">{{ $region->countries->count() }} countries</span>
+                                        <span class="text-sm text-gray-500 dark:text-gray-400" x-text="countries.length + ' countries'"></span>
                                     </div>
-                                    <div class="flex items-center gap-4">
-                                        @if($region->hasQuotaMismatch())
-                                            <span class="flex items-center text-xs text-amber-600 dark:text-amber-400">
-                                                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                                    <div class="flex items-center gap-3 flex-wrap">
+                                        {{-- Status Badge --}}
+                                        <div class="flex items-center gap-2">
+                                            <template x-if="isBalanced">
+                                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300">
+                                                    <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                                    </svg>
+                                                    Balanced
+                                                </span>
+                                            </template>
+                                            <template x-if="!isBalanced && gap > 0">
+                                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300">
+                                                    <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                                                    </svg>
+                                                    Need <span x-text="gap" class="mx-0.5"></span> more
+                                                </span>
+                                            </template>
+                                            <template x-if="!isBalanced && gap < 0">
+                                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300">
+                                                    <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                                                    </svg>
+                                                    Reduce by <span x-text="Math.abs(gap)" class="mx-0.5"></span>
+                                                </span>
+                                            </template>
+                                        </div>
+
+                                        {{-- Distribute Evenly Button --}}
+                                        <template x-if="!isBalanced">
+                                            <button 
+                                                @click="distributeEvenly()"
+                                                :disabled="saving"
+                                                class="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 hover:bg-purple-200 dark:hover:bg-purple-900/50 transition-colors disabled:opacity-50"
+                                            >
+                                                <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                                                 </svg>
-                                                Country quotas ({{ $region->total_country_quota }}) exceed region target
-                                            </span>
-                                        @endif
+                                                <span x-text="saving ? 'Saving...' : 'Distribute Evenly'"></span>
+                                            </button>
+                                        </template>
+
+                                        {{-- Accept Changes Button - only show if there are changes --}}
+                                        <template x-if="hasChanges">
+                                            <button 
+                                                @click="acceptChanges()"
+                                                class="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 hover:bg-green-200 dark:hover:bg-green-900/50 transition-colors"
+                                            >
+                                                <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                                </svg>
+                                                Accept Changes
+                                            </button>
+                                        </template>
+
+                                        {{-- Totals Display --}}
+                                        <div class="flex items-center gap-2 text-sm">
+                                            <span class="text-gray-500 dark:text-gray-400">Total:</span>
+                                            <span 
+                                                class="font-medium"
+                                                :class="isBalanced ? 'text-green-600 dark:text-green-400' : 'text-amber-600 dark:text-amber-400'"
+                                                x-text="totalQuota + ' / ' + regionTarget"
+                                            ></span>
+                                        </div>
+
+                                        {{-- Region Target Input --}}
                                         <form action="{{ route('qs-surveys.plan.regions.update', [$qsSurvey, $region]) }}" method="POST" class="flex items-center gap-2" x-data="{ editing: false }">
                                             @csrf
                                             @method('PATCH')
-                                            <span class="text-sm text-gray-500 dark:text-gray-400">Region Target:</span>
+                                            <span class="text-sm text-gray-500 dark:text-gray-400">Target:</span>
                                             <input type="number" name="target_quota" value="{{ $region->target_quota }}" min="0" @focus="editing = true" @blur="if(editing) $el.form.submit()" class="w-20 px-2 py-1 text-sm text-right rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent">
                                         </form>
                                     </div>
@@ -97,52 +164,64 @@
 
                             {{-- Countries Table --}}
                             <div class="overflow-x-auto">
-                                <table class="w-full">
+                                <table class="w-full table-fixed">
                                     <thead class="bg-gray-50 dark:bg-gray-900/20">
                                         <tr>
-                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Country</th>
-                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Target Quota</th>
-                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Universities</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-48">Country</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-48">Target Quota</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-32">Universities</th>
                                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Notes</th>
-                                            <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
+                                            <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-52">Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                                        @foreach($region->countries as $country)
+                                        @foreach($region->countries as $index => $country)
                                             <tr class="hover:bg-gray-50 dark:hover:bg-gray-900/20">
-                                                <td class="px-4 py-3 whitespace-nowrap">
-                                                    <div class="flex items-center gap-2">
-                                                        <span class="font-medium text-gray-900 dark:text-white">{{ $country->country_name }}</span>
-                                                        <span class="text-xs text-gray-500 dark:text-gray-400">({{ $country->country_code }})</span>
+                                                <td class="px-4 py-3 w-48">
+                                                    <div class="flex items-center gap-2 truncate">
+                                                        <span class="font-medium text-gray-900 dark:text-white truncate">{{ $country->country_name }}</span>
+                                                        <span class="text-xs text-gray-500 dark:text-gray-400 flex-shrink-0">({{ $country->country_code }})</span>
                                                     </div>
                                                 </td>
-                                                <td class="px-4 py-3 whitespace-nowrap">
-                                                    <form action="{{ route('qs-surveys.plan.countries.update', [$qsSurvey, $country]) }}" method="POST" x-data="{ editing: false }">
-                                                        @csrf
-                                                        @method('PATCH')
-                                                        <input type="number" name="target_quota" value="{{ $country->target_quota }}" min="0" @focus="editing = true" @blur="if(editing) $el.form.submit()" class="w-20 px-2 py-1 text-sm rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent">
-                                                    </form>
+                                                <td class="px-4 py-3 w-48">
+                                                    <div class="flex items-center gap-2">
+                                                        <input 
+                                                            type="number" 
+                                                            x-model.number="countries[{{ $index }}].quota"
+                                                            @change="updateQuota({{ $index }})"
+                                                            min="0" 
+                                                            class="w-20 px-2 py-1 text-sm rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                                        >
+                                                        {{-- Simple difference from original --}}
+                                                        <template x-if="getChange({{ $index }}) !== 0">
+                                                            <span 
+                                                                :class="getChange({{ $index }}) > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'"
+                                                                class="text-xs font-medium"
+                                                                x-text="'(' + (getChange({{ $index }}) > 0 ? '+' : '') + getChange({{ $index }}) + ')'"
+                                                            ></span>
+                                                        </template>
+                                                    </div>
                                                 </td>
-                                                <td class="px-4 py-3 whitespace-nowrap">
+                                                <td class="px-4 py-3 w-32">
                                                     <span class="text-sm text-gray-600 dark:text-gray-400">{{ $country->university_count }}</span>
                                                 </td>
                                                 <td class="px-4 py-3">
                                                     <form action="{{ route('qs-surveys.plan.countries.update', [$qsSurvey, $country]) }}" method="POST" x-data="{ editing: false }">
                                                         @csrf
                                                         @method('PATCH')
-                                                        <input type="hidden" name="target_quota" value="{{ $country->target_quota }}">
+                                                        <input type="hidden" name="target_quota" :value="countries[{{ $index }}].quota">
                                                         <input type="text" name="notes" value="{{ $country->notes }}" placeholder="Add notes..." @focus="editing = true" @blur="if(editing) $el.form.submit()" class="w-full px-2 py-1 text-sm rounded border border-transparent hover:border-gray-300 dark:hover:border-gray-600 bg-transparent focus:bg-white dark:focus:bg-gray-700 text-gray-600 dark:text-gray-400 focus:text-gray-900 dark:focus:text-white placeholder-gray-400 focus:ring-2 focus:ring-purple-500 focus:border-transparent">
                                                     </form>
                                                 </td>
-                                                <td class="px-4 py-3 whitespace-nowrap text-right">
+                                                <td class="px-4 py-3 text-right w-52">
                                                     <div class="flex items-center justify-end gap-2">
-                                                        <a href="{{ route('qs-surveys.plan.universities', [$qsSurvey, 'country_id' => $country->id]) }}" class="text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 text-sm">
+                                                        <a href="{{ route('qs-surveys.plan.universities', [$qsSurvey, 'country_id' => $country->id]) }}" class="text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 text-sm whitespace-nowrap">
                                                             View Universities
                                                         </a>
                                                         <form action="{{ route('qs-surveys.plan.countries.remove', [$qsSurvey, $country]) }}" method="POST" onsubmit="return confirm('Remove this country from the plan?');">
                                                             @csrf
                                                             @method('DELETE')
-                                                            <button type="submit" class="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 text-sm">
+                                                            <button type="submit" class="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 text-sm whitespace-nowrap">
                                                                 Remove
                                                             </button>
                                                         </form>
@@ -152,6 +231,27 @@
                                         @endforeach
                                     </tbody>
                                 </table>
+                            </div>
+
+                            {{-- Saving Indicator --}}
+                            <div x-show="saving" x-transition class="px-4 py-2 bg-purple-50 dark:bg-purple-900/20 border-t border-gray-200 dark:border-gray-700">
+                                <div class="flex items-center gap-2 text-sm text-purple-600 dark:text-purple-400">
+                                    <svg class="w-4 h-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                    </svg>
+                                    <span>Saving...</span>
+                                </div>
+                            </div>
+
+                            {{-- Success Message --}}
+                            <div x-show="message" x-transition x-cloak class="px-4 py-2 bg-green-50 dark:bg-green-900/20 border-t border-gray-200 dark:border-gray-700">
+                                <div class="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                    </svg>
+                                    <span x-text="message"></span>
+                                </div>
                             </div>
                         </div>
                     @endforeach
@@ -171,4 +271,131 @@
         </div>
     </div>
 </div>
+
+@push('scripts')
+<script>
+function quotaManager(initialData, urls, csrfToken) {
+    return {
+        regionId: initialData.regionId,
+        regionTarget: initialData.regionTarget,
+        countries: initialData.countries,
+        // Store original values - this becomes the baseline for comparison
+        originalQuotas: initialData.countries.map(c => c.quota),
+        saving: false,
+        message: '',
+        saveTimeout: null,
+
+        get totalQuota() {
+            return this.countries.reduce((sum, c) => sum + (parseInt(c.quota) || 0), 0);
+        },
+
+        get gap() {
+            return this.regionTarget - this.totalQuota;
+        },
+
+        get isBalanced() {
+            return this.gap === 0;
+        },
+
+        // Check if any country has changes from original
+        get hasChanges() {
+            return this.countries.some((c, i) => c.quota !== this.originalQuotas[i]);
+        },
+
+        // Get difference from original value for a country
+        getChange(index) {
+            return (parseInt(this.countries[index].quota) || 0) - (this.originalQuotas[index] || 0);
+        },
+
+        // Accept all changes - make current values the new baseline
+        acceptChanges() {
+            this.originalQuotas = this.countries.map(c => c.quota);
+            this.showMessage('Changes accepted');
+        },
+
+        async updateQuota(index) {
+            const country = this.countries[index];
+            
+            // Debounce saves
+            if (this.saveTimeout) {
+                clearTimeout(this.saveTimeout);
+            }
+
+            this.saveTimeout = setTimeout(async () => {
+                this.saving = true;
+                this.message = '';
+
+                const url = urls.quota.replace('__COUNTRY_ID__', country.id);
+                
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken,
+                            'Accept': 'application/json',
+                        },
+                        body: JSON.stringify({ target_quota: country.quota })
+                    });
+
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        this.showMessage('Quota saved');
+                    }
+                } catch (error) {
+                    console.error('Error saving quota:', error);
+                    this.showMessage('Error saving');
+                } finally {
+                    this.saving = false;
+                }
+            }, 300);
+        },
+
+        async distributeEvenly() {
+            this.saving = true;
+            this.message = '';
+
+            try {
+                const response = await fetch(urls.distribute, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Accept': 'application/json',
+                    }
+                });
+
+                const data = await response.json();
+                
+                if (data.success && data.data) {
+                    // Update local state with server data
+                    for (let i = 0; i < this.countries.length; i++) {
+                        const serverCountry = data.data.countries.find(c => c.id === this.countries[i].id);
+                        if (serverCountry) {
+                            this.countries[i].quota = serverCountry.quota;
+                        }
+                    }
+                    this.showMessage(data.message || 'Quotas distributed evenly');
+                } else {
+                    this.showMessage(data.message || 'Error distributing quotas');
+                }
+            } catch (error) {
+                console.error('Error distributing quotas:', error);
+                this.showMessage('Error distributing quotas');
+            } finally {
+                this.saving = false;
+            }
+        },
+
+        showMessage(msg) {
+            this.message = msg;
+            setTimeout(() => {
+                this.message = '';
+            }, 3000);
+        }
+    };
+}
+</script>
+@endpush
 @endsection

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QS Global Employer Survey - Page 12 of 23</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+        
+        .help-text {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 10px;
+            font-style: italic;
+        }
+        
+        .checkbox-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        
+        .checkbox-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .checkbox-option input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        
+        .checkbox-option label {
+            margin: 0;
+            font-weight: normal;
+            cursor: pointer;
+        }
+        
+        .navigation {
+            margin-top: 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .page-info {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .btn {
+            padding: 12px 30px;
+            background-color: #0066cc;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        .btn:hover {
+            background-color: #0052a3;
+        }
+        
+        .btn-secondary {
+            background-color: #6c757d;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #5a6268;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>QS Global Employer Survey</h1>
+        
+        <form id="page12Form">
+            <!-- Hiring Functions -->
+            <div class="form-group">
+                <label>Please specify the functions which you are engaged in hiring decisions:</label>
+                <div class="help-text">Select all that apply</div>
+                <div class="checkbox-grid">
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="func1" name="functions" value="consultancy">
+                        <label for="func1">Consultancy</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="func2" name="functions" value="customer-service">
+                        <label for="func2">Customer Service</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="func3" name="functions" value="finance">
+                        <label for="func3">Finance</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="func4" name="functions" value="hr">
+                        <label for="func4">Human Resources</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="func5" name="functions" value="it">
+                        <label for="func5">Information Technology</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="func6" name="functions" value="legal">
+                        <label for="func6">Legal</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="func7" name="functions" value="management">
+                        <label for="func7">Management</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="func8" name="functions" value="marketing">
+                        <label for="func8">Marketing</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="func9" name="functions" value="operations">
+                        <label for="func9">Operations</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="func10" name="functions" value="procurement">
+                        <label for="func10">Procurement</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="func11" name="functions" value="pr">
+                        <label for="func11">Public Relations</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="func12" name="functions" value="qa">
+                        <label for="func12">Quality Assurance</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="func13" name="functions" value="rd">
+                        <label for="func13">Research and Development</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="func14" name="functions" value="sales">
+                        <label for="func14">Sales</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="func15" name="functions" value="supply-chain">
+                        <label for="func15">Supply Chain</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="func16" name="functions" value="none">
+                        <label for="func16">None</label>
+                    </div>
+                </div>
+            </div>
+        </form>
+        
+        <div class="navigation">
+            <div>
+                <button class="btn btn-secondary" onclick="previousPage()">← Previous</button>
+            </div>
+            <div class="page-info">Page 12 of 23</div>
+            <div>
+                <button class="btn" onclick="nextPage()">Next →</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function previousPage() {
+            window.location.href = 'employer-survey-page11.html';
+        }
+        
+        function nextPage() {
+            // In real implementation, would validate form first
+            window.location.href = 'employer-survey-page13.html';
+        }
+    </script>
+</body>
+</html>
+

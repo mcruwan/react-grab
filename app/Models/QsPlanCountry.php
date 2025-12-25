@@ -22,6 +22,7 @@ class QsPlanCountry extends Model
         'country_code',
         'target_quota',
         'notes',
+        'is_accepted',
     ];
 
     /**
@@ -31,6 +32,7 @@ class QsPlanCountry extends Model
      */
     protected $casts = [
         'target_quota' => 'integer',
+        'is_accepted' => 'boolean',
     ];
 
     /**

@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QS Global Academic Survey - Page 9</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            color: #8b0000;
+            font-size: 28px;
+        }
+
+        .content {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .question-text {
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 30px;
+            line-height: 1.8;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .option-box {
+            background: #f8f9fa;
+            padding: 15px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+            display: flex;
+            align-items: center;
+        }
+
+        .option-box:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .option-box.selected {
+            background: #ffe5e5;
+            border-color: #8b0000;
+        }
+
+        .option-box input[type="radio"] {
+            display: none;
+        }
+
+        .option-box label {
+            cursor: pointer;
+            font-size: 15px;
+            color: #333;
+            flex: 1;
+        }
+
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #eee;
+        }
+
+        .page-info {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            font-weight: 500;
+        }
+
+        .btn-back {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-back:hover {
+            background: #5a6268;
+        }
+
+        .btn-next {
+            background: #8b0000;
+            color: white;
+        }
+
+        .btn-next:hover {
+            background: #660000;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .header, .content {
+                padding: 20px;
+            }
+
+            .navigation {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .nav-buttons {
+                width: 100%;
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>QS Global Academic Survey</h1>
+        </div>
+
+        <div class="content">
+            <div class="question-text">
+                In your role as <strong id="jobClassification">Vice-President / Deputy Vice-Chancellor</strong>, what level of education are you primarily focused on?
+            </div>
+
+            <form id="educationLevelForm">
+                <div class="options-container">
+                    <div class="option-box" onclick="selectOption(this, 'Undergraduate')">
+                        <input type="radio" id="opt-undergraduate" name="educationLevel" value="Undergraduate">
+                        <label for="opt-undergraduate">Undergraduate</label>
+                    </div>
+
+                    <div class="option-box" onclick="selectOption(this, 'Masters')">
+                        <input type="radio" id="opt-masters" name="educationLevel" value="Masters">
+                        <label for="opt-masters">Masters</label>
+                    </div>
+
+                    <div class="option-box" onclick="selectOption(this, 'Doctoral Degree (PhD, DBA)')">
+                        <input type="radio" id="opt-doctoral" name="educationLevel" value="Doctoral Degree (PhD, DBA)">
+                        <label for="opt-doctoral">Doctoral Degree (PhD, DBA)</label>
+                    </div>
+
+                    <div class="option-box" onclick="selectOption(this, 'Executive or Continuing Education')">
+                        <input type="radio" id="opt-executive" name="educationLevel" value="Executive or Continuing Education">
+                        <label for="opt-executive">Executive or Continuing Education</label>
+                    </div>
+
+                    <div class="option-box" onclick="selectOption(this, 'All')">
+                        <input type="radio" id="opt-all" name="educationLevel" value="All">
+                        <label for="opt-all">All</label>
+                    </div>
+
+                    <div class="option-box" onclick="selectOption(this, 'Other')">
+                        <input type="radio" id="opt-other" name="educationLevel" value="Other">
+                        <label for="opt-other">Other</label>
+                    </div>
+                </div>
+
+                <div class="navigation">
+                    <div class="page-info">Page 9 of 13</div>
+                    <div class="nav-buttons">
+                        <button type="button" class="btn-back" onclick="previousPage()">Back</button>
+                        <button type="button" class="btn-next" onclick="nextPage()">Next</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Load job classification from URL parameters
+        window.onload = function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const jobClassification = urlParams.get('jobClassification') || 'Vice-President / Deputy Vice-Chancellor';
+            document.getElementById('jobClassification').textContent = jobClassification;
+        };
+
+        function selectOption(element, value) {
+            // Remove selected class from all options
+            document.querySelectorAll('.option-box').forEach(box => {
+                box.classList.remove('selected');
+            });
+            
+            // Add selected class to clicked option
+            element.classList.add('selected');
+            
+            // Check the radio button
+            element.querySelector('input[type="radio"]').checked = true;
+        }
+
+        function previousPage() {
+            const urlParams = new URLSearchParams(window.location.search);
+            window.location.href = 'academic-survey-page8.html?' + urlParams.toString();
+        }
+
+        function nextPage() {
+            // Validate selection
+            const selectedOption = document.querySelector('input[name="educationLevel"]:checked');
+            if (!selectedOption) {
+                alert('Please select an education level.');
+                return;
+            }
+
+            // Get previous page data
+            const urlParams = new URLSearchParams(window.location.search);
+            
+            // Add current selection
+            urlParams.set('educationLevel', selectedOption.value);
+
+            // Determine next page based on selection
+            let nextPageUrl;
+            if (selectedOption.value === 'Masters' || selectedOption.value === 'All') {
+                // Navigate to Business Schools page (Page 10B)
+                nextPageUrl = 'academic-survey-page10.html';
+            } else {
+                // Navigate to Social Engagement page (Page 10A)
+                nextPageUrl = 'academic-survey-page11.html';
+            }
+
+            window.location.href = nextPageUrl + '?' + urlParams.toString();
+        }
+    </script>
+</body>
+</html>
+

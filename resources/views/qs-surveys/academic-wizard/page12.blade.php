@@ -1,65 +1,66 @@
 @extends('qs-surveys.academic-wizard.layout')
 
-@section('page-title', 'Contact Preferences')
-@section('page-description', 'Your preferences for future contact from QS')
+@section('page-title', 'Page 12: Survey Completion')
+@section('page-description', 'Complete the main survey or explore optional sections')
 
 @section('page-content')
 <div class="space-y-6">
-    <!-- Introduction -->
-    <div class="p-4 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600">
-        <h3 class="font-medium text-gray-900 dark:text-white mb-2">Contact Preferences</h3>
-        <p class="text-sm text-gray-600 dark:text-gray-400">
-            The QS Survey asks about your preferences for future contact. Review these options and be ready to select your preferences.
+    <!-- Thank You Message -->
+    <div class="text-center p-6 bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 rounded-xl border border-green-200 dark:border-green-800">
+        <div class="w-14 h-14 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mx-auto mb-3">
+            <svg class="w-7 h-7 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+            </svg>
+        </div>
+        <h3 class="text-xl font-bold text-green-800 dark:text-green-200 mb-2">Thank You!</h3>
+        <p class="text-green-700 dark:text-green-300">
+            You have completed the main part of the survey.
         </p>
     </div>
 
-    <!-- Preference Options -->
-    <div class="p-4 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-600">
-        <h4 class="font-medium text-gray-900 dark:text-white mb-4">Available Options:</h4>
-        <div class="space-y-3">
-            @foreach($pageData['preferences'] as $key => $pref)
-                <div class="flex items-start p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg">
-                    <div class="w-5 h-5 border-2 {{ ($pref['current_value'] ?? false) ? 'bg-green-500 border-green-500' : 'border-gray-300 dark:border-gray-600' }} rounded mr-3 flex items-center justify-center flex-shrink-0 mt-0.5">
-                        @if($pref['current_value'] ?? false)
-                        <svg class="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
-                        </svg>
-                        @endif
-                    </div>
-                    <span class="text-gray-700 dark:text-gray-300">{{ $pref['label'] }}</span>
-                </div>
-            @endforeach
+    <!-- Optional Sections Intro -->
+    <div class="text-gray-700 dark:text-gray-300 text-base leading-relaxed">
+        If you can spare a few more minutes of your time, your expertise will be greatly appreciated in the following topics:
+    </div>
+
+    <!-- Options -->
+    <div class="space-y-3">
+        <!-- Primary Action - Submit (SELECTED - highlighted in green) -->
+        <div class="p-4 bg-emerald-500 dark:bg-emerald-600 text-white rounded-lg text-center font-semibold ring-4 ring-emerald-200 dark:ring-emerald-900 shadow-lg">
+            Submit answers and finalize survey
+        </div>
+        
+        <!-- Optional Sections -->
+        <div class="p-4 bg-gray-100 dark:bg-gray-700 rounded-lg text-center text-gray-500 dark:text-gray-400">
+            Your experience as a student
+            <span class="ml-2 text-xs bg-gray-200 dark:bg-gray-600 px-2 py-0.5 rounded">Optional</span>
+        </div>
+        
+        <div class="p-4 bg-gray-100 dark:bg-gray-700 rounded-lg text-center text-gray-500 dark:text-gray-400">
+            Your view on global students' flow
+            <span class="ml-2 text-xs bg-gray-200 dark:bg-gray-600 px-2 py-0.5 rounded">Optional</span>
+        </div>
+        
+        <div class="p-4 bg-gray-100 dark:bg-gray-700 rounded-lg text-center text-gray-500 dark:text-gray-400">
+            Online learning
+            <span class="ml-2 text-xs bg-gray-200 dark:bg-gray-600 px-2 py-0.5 rounded">Optional</span>
         </div>
     </div>
 
-    <!-- Privacy Note -->
-    <div class="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+    <!-- Info Note -->
+    <div class="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg">
         <div class="flex">
-            <svg class="w-5 h-5 text-blue-500 mr-3 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-                <path fill-rule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
-            </svg>
-            <div>
-                <h4 class="text-sm font-medium text-blue-800 dark:text-blue-200">Privacy Notice</h4>
-                <p class="text-sm text-blue-700 dark:text-blue-300 mt-1">
-                    {{ $pageData['note'] ?? 'Your details will not be passed to any third parties without your consent.' }}
-                </p>
-            </div>
-        </div>
-    </div>
-
-    <!-- Guidance -->
-    <div class="p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
-        <div class="flex">
-            <svg class="w-5 h-5 text-green-500 mr-3 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+            <svg class="w-5 h-5 text-amber-500 mr-3 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                 <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
             </svg>
             <div>
-                <h4 class="text-sm font-medium text-green-800 dark:text-green-200">Recommended Action</h4>
-                <p class="text-sm text-green-700 dark:text-green-300 mt-1">
-                    In the QS Survey, select the preferences that match the academic's wishes. If unsure, you may leave these options unchecked.
+                <h4 class="text-sm font-medium text-amber-800 dark:text-amber-200">Guidance</h4>
+                <p class="text-sm text-amber-700 dark:text-amber-300 mt-1">
+                    In the QS Survey, click <strong>"Submit answers and finalize survey"</strong> to proceed to the contact preferences page. The optional sections are not required for the main rankings contribution.
                 </p>
             </div>
         </div>
     </div>
 </div>
 @endsection
+

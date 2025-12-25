@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QS Global Academic Survey - Page 1</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            color: #8b0000;
+            margin-bottom: 20px;
+            font-size: 28px;
+        }
+
+        .welcome-text {
+            color: #555;
+            margin-bottom: 15px;
+        }
+
+        .content {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .section-title {
+            font-size: 20px;
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .privacy-notice {
+            background: #f8f9fa;
+            padding: 15px;
+            border-left: 4px solid #8b0000;
+            margin-bottom: 30px;
+            color: #555;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .required {
+            color: #d32f2f;
+            margin-left: 3px;
+        }
+
+        .help-text {
+            font-size: 13px;
+            color: #666;
+            font-style: italic;
+            margin-top: 5px;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="number"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus,
+        input[type="email"]:focus,
+        input[type="number"]:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #8b0000;
+        }
+
+        .radio-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .radio-option {
+            display: flex;
+            align-items: center;
+        }
+
+        .radio-option input[type="radio"] {
+            margin-right: 10px;
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .radio-option label {
+            margin: 0;
+            cursor: pointer;
+            font-weight: normal;
+        }
+
+        .conditional-field {
+            display: none;
+            margin-top: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 4px;
+        }
+
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #eee;
+        }
+
+        .page-info {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            font-weight: 500;
+        }
+
+        .btn-next {
+            background: #8b0000;
+            color: white;
+        }
+
+        .btn-next:hover {
+            background: #660000;
+        }
+
+        .autocomplete-hint {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+            font-style: italic;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .header, .content {
+                padding: 20px;
+            }
+
+            .navigation {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .nav-buttons {
+                width: 100%;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>QS Global Academic Survey</h1>
+            <p class="welcome-text">Thank you for taking part in our annual QS Global Academic Survey.</p>
+            <p class="welcome-text">The results will be viewed by millions of people around the world.</p>
+            <p class="welcome-text">We appreciate you taking the time to share your opinions on the world's leading universities in your field.</p>
+        </div>
+
+        <div class="content">
+            <h2 class="section-title">Personal Details</h2>
+            <div class="privacy-notice">
+                Personal information will not be shared with third parties and your responses will only ever be used in de-identifiable form.
+            </div>
+
+            <form id="academicSurveyForm">
+                <!-- Basic Information -->
+                <div class="form-group">
+                    <label for="givenName">Given Name</label>
+                    <input type="text" id="givenName" name="givenName">
+                </div>
+
+                <div class="form-group">
+                    <label for="familyName">Family Name</label>
+                    <input type="text" id="familyName" name="familyName">
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" name="email">
+                    <div class="help-text">Please provide a valid professional email address for verification purposes.</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="department">Department</label>
+                    <input type="text" id="department" name="department">
+                </div>
+
+                <div class="form-group">
+                    <label for="jobTitle">Job Title</label>
+                    <input type="text" id="jobTitle" name="jobTitle">
+                </div>
+
+                <div class="form-group">
+                    <label for="orcid">ORCID iD</label>
+                    <input type="text" id="orcid" name="orcid">
+                </div>
+
+                <!-- Gender -->
+                <div class="form-group">
+                    <label>Gender</label>
+                    <div class="help-text" style="margin-bottom: 10px;">Answers to this question are for additional demographic information purpose and will be published in aggregate form only.</div>
+                    <div class="radio-group">
+                        <div class="radio-option">
+                            <input type="radio" id="genderFemale" name="gender" value="Female">
+                            <label for="genderFemale">Female</label>
+                        </div>
+                        <div class="radio-option">
+                            <input type="radio" id="genderMale" name="gender" value="Male">
+                            <label for="genderMale">Male</label>
+                        </div>
+                        <div class="radio-option">
+                            <input type="radio" id="genderOther" name="gender" value="Other">
+                            <label for="genderOther">Other</label>
+                        </div>
+                        <div class="radio-option">
+                            <input type="radio" id="genderPreferNot" name="gender" value="Prefer not to say">
+                            <label for="genderPreferNot">Prefer not to say</label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Job Classification -->
+                <div class="form-group">
+                    <label for="jobClassification">Job Classification <span class="required">*</span></label>
+                    <div class="help-text" style="margin-bottom: 10px;">Please select the classification that best describes your current position</div>
+                    <select id="jobClassification" name="jobClassification" required>
+                        <option value="">-- Select --</option>
+                        <option value="President / Vice-Chancellor">President / Vice-Chancellor</option>
+                        <option value="Vice-President / Deputy Vice-Chancellor">Vice-President / Deputy Vice-Chancellor</option>
+                        <option value="Senior Administrator">Senior Administrator</option>
+                        <option value="Head of Department">Head of Department</option>
+                        <option value="Professor / Associate Professor">Professor / Associate Professor</option>
+                        <option value="Assistant Professor">Assistant Professor</option>
+                        <option value="Senior Lecturer">Senior Lecturer</option>
+                        <option value="Lecturer">Lecturer</option>
+                        <option value="Research Specialist">Research Specialist</option>
+                        <option value="Administrator / Functional Manager">Administrator / Functional Manager</option>
+                        <option value="Research Assistant">Research Assistant</option>
+                        <option value="Teaching Assistant">Teaching Assistant</option>
+                        <option value="Admissions Officer">Admissions Officer</option>
+                        <option value="Librarian / Library Assistant">Librarian / Library Assistant</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <!-- Country -->
+                <div class="form-group">
+                    <label for="country">Country/Territory <span class="required">*</span></label>
+                    <div class="help-text" style="margin-bottom: 10px;">Please select the location with which you have greatest familiarity in terms of higher education and academic research.</div>
+                    <select id="country" name="country" required onchange="handleCountryChange()">
+                        <option value="">-- Select --</option>
+                        <option value="Afghanistan">Afghanistan</option>
+                        <option value="Albania">Albania</option>
+                        <option value="Algeria">Algeria</option>
+                        <option value="Singapore">Singapore</option>
+                        <option value="United States">United States</option>
+                        <option value="China Mainland">China Mainland</option>
+                        <option value="United Kingdom">United Kingdom</option>
+                        <option value="Australia">Australia</option>
+                        <option value="Canada">Canada</option>
+                        <option value="India">India</option>
+                        <option value="Other">Other</option>
+                        <!-- Shortened for brevity - full list would include all 200+ countries -->
+                    </select>
+                </div>
+
+                <!-- Conditional: State/Territory (USA) -->
+                <div class="conditional-field" id="stateField">
+                    <label for="state">State/Territory <span class="required">*</span></label>
+                    <div class="help-text" style="margin-bottom: 10px;">Please specify the state/territory.</div>
+                    <select id="state" name="state">
+                        <option value="">-- Select --</option>
+                        <option value="AL - Alabama">AL - Alabama</option>
+                        <option value="AK - Alaska">AK - Alaska</option>
+                        <option value="AZ - Arizona">AZ - Arizona</option>
+                        <option value="CA - California">CA - California</option>
+                        <option value="FL - Florida">FL - Florida</option>
+                        <option value="NY - New York">NY - New York</option>
+                        <option value="TX - Texas">TX - Texas</option>
+                        <!-- Shortened for brevity -->
+                    </select>
+                </div>
+
+                <!-- Conditional: Province (China) -->
+                <div class="conditional-field" id="provinceField">
+                    <label for="province">Province <span class="required">*</span></label>
+                    <div class="help-text" style="margin-bottom: 10px;">Please specify the province.</div>
+                    <select id="province" name="province">
+                        <option value="">-- Select --</option>
+                        <option value="Anhui">Anhui (安徽)</option>
+                        <option value="Beijing">Beijing (北京)</option>
+                        <option value="Shanghai">Shanghai (上海)</option>
+                        <option value="Guangdong">Guangdong (广东)</option>
+                        <option value="Sichuan">Sichuan (四川)</option>
+                        <!-- Shortened for brevity -->
+                    </select>
+                </div>
+
+                <!-- Institution -->
+                <div class="form-group">
+                    <label for="institution">Your Institution <span class="required">*</span></label>
+                    <input type="text" id="institution" name="institution" required placeholder="Start typing to search...">
+                    <div class="autocomplete-hint">Typing in the box should return a number of matching institutions - click on the one you are looking for to define your choice. Try and choose a unique part of the name for best results. If no match is found, hit [Enter] to add your institution.</div>
+                </div>
+
+                <!-- Years in Academia -->
+                <div class="form-group">
+                    <label for="yearsInAcademia">Number of years in academia</label>
+                    <input type="number" id="yearsInAcademia" name="yearsInAcademia" min="0" max="70">
+                    <div class="help-text">Please enter the nearest whole number of years you have been working as an academic (enter numerical value only)</div>
+                </div>
+
+                <div class="navigation">
+                    <div class="page-info">Page 1 of 13</div>
+                    <div class="nav-buttons">
+                        <button type="button" class="btn-next" onclick="nextPage()">Next</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function handleCountryChange() {
+            const country = document.getElementById('country').value;
+            const stateField = document.getElementById('stateField');
+            const provinceField = document.getElementById('provinceField');
+
+            // Hide all conditional fields
+            stateField.style.display = 'none';
+            provinceField.style.display = 'none';
+
+            // Show appropriate conditional field
+            if (country === 'United States') {
+                stateField.style.display = 'block';
+            } else if (country === 'China Mainland') {
+                provinceField.style.display = 'block';
+            }
+        }
+
+        function nextPage() {
+            const form = document.getElementById('academicSurveyForm');
+            
+            // Basic validation for required fields
+            const jobClassification = document.getElementById('jobClassification').value;
+            const country = document.getElementById('country').value;
+            const institution = document.getElementById('institution').value;
+
+            if (!jobClassification || !country || !institution) {
+                alert('Please fill in all required fields (marked with *)');
+                return;
+            }
+
+            // Validate conditional fields
+            if (country === 'United States') {
+                const state = document.getElementById('state').value;
+                if (!state) {
+                    alert('Please select your state/territory');
+                    return;
+                }
+            }
+
+            if (country === 'China Mainland') {
+                const province = document.getElementById('province').value;
+                if (!province) {
+                    alert('Please select your province');
+                    return;
+                }
+            }
+
+            // Store form data in URL parameters
+            const formData = new FormData(form);
+            const params = new URLSearchParams();
+            
+            for (let [key, value] of formData.entries()) {
+                if (value) {
+                    params.append(key, value);
+                }
+            }
+
+            // Navigate to next page
+            window.location.href = 'academic-survey-page2.html?' + params.toString();
+        }
+    </script>
+</body>
+</html>
+
