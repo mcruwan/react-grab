@@ -3,6 +3,19 @@
     $organizationSizes = \App\Models\OrganizationSize::getOptions();
     $industries = \App\Models\Industry::getOptions();
     $countries = \App\Models\Country::getOptions();
+    
+    // Field to QS Survey Page mapping for Employer fields
+    $qsPageMapping = [
+        'name' => 1, // Company/Organisation
+        'website_url' => 1, // Organisation Website
+        'main_industry' => 5, // Main Industry
+        'organization_size' => 6, // Organisation Size
+    ];
+    
+    // Helper function to get QS page label
+    $getQSPageLabel = fn($fieldName) => isset($qsPageMapping[$fieldName]) 
+        ? '<span class="text-xs text-gray-400 dark:text-gray-500 italic ml-2">(Captured from Page ' . $qsPageMapping[$fieldName] . ')</span>' 
+        : '';
 @endphp
 
 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -10,6 +23,7 @@
     <div class="md:col-span-2">
         <label for="name" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
             Company Name <span class="text-red-500">*</span>
+            {!! $getQSPageLabel('name') !!}
         </label>
         <input type="text" 
                name="name" 
@@ -26,6 +40,7 @@
     <div class="md:col-span-2">
         <label for="website_url" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
             Website URL
+            {!! $getQSPageLabel('website_url') !!}
         </label>
         <input type="url" 
                name="website_url" 
@@ -42,6 +57,7 @@
     <div>
         <label for="organization_size" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
             Organization Size
+            {!! $getQSPageLabel('organization_size') !!}
         </label>
         <select name="organization_size" 
                 id="organization_size"
@@ -62,6 +78,7 @@
     <div>
         <label for="main_industry" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
             Main Industry
+            {!! $getQSPageLabel('main_industry') !!}
         </label>
         <select name="main_industry" 
                 id="main_industry"

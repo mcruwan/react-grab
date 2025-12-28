@@ -203,12 +203,28 @@
     </div>
 </div>
 
+@php
+    // Field to QS Survey Page mapping for University fields
+    $qsPageMapping = [
+        'name' => 1, // Academic Survey Page 1 - "Your Institution"
+        'country' => 1, // Academic Survey Page 1 - Institution location
+    ];
+    
+    // Helper function to get QS page label
+    $getQSPageLabel = fn($fieldName) => isset($qsPageMapping[$fieldName]) 
+        ? '<span class="text-xs italic text-gray-500 dark:text-gray-400 ml-2">(Captured from Page ' . $qsPageMapping[$fieldName] . ')</span>' 
+        : '';
+@endphp
+
 <!-- Section 1: Basic Information -->
 <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-6 mb-6">
     <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Basic Information</h2>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="md:col-span-2">
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">University Name *</label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                University Name *
+                {!! $getQSPageLabel('name') !!}
+            </label>
             <input type="text" name="name" id="field_name" value="{{ old('name', $university->name ?? '') }}" required 
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
             @error('name')
@@ -217,7 +233,10 @@
         </div>
 
         <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Country *</label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Country *
+                {!! $getQSPageLabel('country') !!}
+            </label>
             <select name="country" id="field_country" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
                 <option value="">Select Country</option>
                 @foreach(academic_options('countries') as $code => $name)

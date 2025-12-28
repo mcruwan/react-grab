@@ -31,6 +31,41 @@
     
     // Helper to check if array contains value
     $inArray = fn($value, $array) => is_array($array) && in_array($value, $array);
+    
+    // Field to QS Survey Page mapping
+    $qsPageMapping = [
+        'given_name' => 1,
+        'family_name' => 1,
+        'email' => 1,
+        'linkedin_url' => 1,
+        'role_category' => 2,
+        'manages_staff' => 3,
+        'country' => 3,
+        'state_province' => 3,
+        'gender' => 3,
+        'highest_education' => 3,
+        'graduated_from_university_id' => 3,
+        'masters_graduation_timing' => 4,
+        'hiring_decision_levels' => 7,
+        'recruitment_regions' => 8,
+        'graduate_business_programs' => 8,
+        'additional_universities_text' => 11,
+        'preferred_disciplines' => 11,
+        'engineering_specializations' => 11,
+        'performing_arts_fields' => 11,
+        'art_design_fields' => 11,
+        'computer_science_specializations' => 11,
+        'business_admin_fields' => 11,
+        'hiring_functions' => 13,
+        'values_international_experience' => 20,
+        'occupational_categories' => 21,
+        'contact_preferences' => 26,
+    ];
+    
+    // Helper function to get QS page label
+    $getQSPageLabel = fn($fieldName) => isset($qsPageMapping[$fieldName]) 
+        ? '<span class="text-xs text-gray-400 dark:text-gray-500 italic ml-2">(Captured from Page ' . $qsPageMapping[$fieldName] . ')</span>' 
+        : '';
 @endphp
 
 <div class="space-y-8">
@@ -68,6 +103,7 @@
             <div>
                 <label for="given_name" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Given Name <span class="text-red-500">*</span>
+                    {!! $getQSPageLabel('given_name') !!}
                 </label>
                 <input type="text" 
                        name="given_name" 
@@ -84,6 +120,7 @@
             <div>
                 <label for="family_name" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Family Name <span class="text-red-500">*</span>
+                    {!! $getQSPageLabel('family_name') !!}
                 </label>
                 <input type="text" 
                        name="family_name" 
@@ -100,6 +137,7 @@
             <div>
                 <label for="email" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Email Address
+                    {!! $getQSPageLabel('email') !!}
                 </label>
                 <input type="email" 
                        name="email" 
@@ -115,6 +153,7 @@
             <div>
                 <label for="linkedin_url" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     LinkedIn Profile
+                    {!! $getQSPageLabel('linkedin_url') !!}
                 </label>
                 <input type="url" 
                        name="linkedin_url" 
@@ -131,6 +170,7 @@
             <div>
                 <label for="gender" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Gender
+                    {!! $getQSPageLabel('gender') !!}
                 </label>
                 <select name="gender" 
                         id="gender"
@@ -148,6 +188,7 @@
             <div>
                 <label for="role_category" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Role Category
+                    {!! $getQSPageLabel('role_category') !!}
                 </label>
                 <select name="role_category" 
                         id="role_category"
@@ -166,6 +207,7 @@
             <div class="md:col-span-2">
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Does your current role involve managing or supervising staff?
+                    {!! $getQSPageLabel('manages_staff') !!}
                 </label>
                 <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">This question is shown in the QS Survey for Consultant, Analyst, and Administrator roles.</p>
                 <div class="flex gap-6">
@@ -198,6 +240,7 @@
             <div>
                 <label for="country" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Country/Territory
+                    {!! $getQSPageLabel('country') !!}
                 </label>
                 <select name="country" 
                         id="country"
@@ -216,6 +259,7 @@
             <div>
                 <label for="state_province" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     State/Province
+                    {!! $getQSPageLabel('state_province') !!}
                 </label>
                 <input type="text" 
                        name="state_province" 
@@ -235,6 +279,7 @@
             <div>
                 <label for="highest_education" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Highest Educational Attainment
+                    {!! $getQSPageLabel('highest_education') !!}
                 </label>
                 <select name="highest_education" 
                         id="highest_education"
@@ -252,6 +297,7 @@
             <div>
                 <label for="graduated_from_university_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Institution Graduated From
+                    {!! $getQSPageLabel('graduated_from_university_id') !!}
                 </label>
                 <select name="graduated_from_university_id" 
                         id="graduated_from_university_id"
@@ -269,6 +315,7 @@
             <div>
                 <label for="masters_graduation_timing" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Masters Graduation Timing
+                    {!! $getQSPageLabel('masters_graduation_timing') !!}
                 </label>
                 <select name="masters_graduation_timing" 
                         id="masters_graduation_timing"
@@ -293,6 +340,7 @@
         <div class="mb-6">
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Hiring Decision Levels
+                {!! $getQSPageLabel('hiring_decision_levels') !!}
             </label>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Levels of hiring decisions involved with in the last five years</p>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -313,6 +361,7 @@
         <div class="mb-6">
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Recruitment Regions
+                {!! $getQSPageLabel('recruitment_regions') !!}
             </label>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Regions from which you will recruit or have experience recruiting from</p>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -333,6 +382,7 @@
         <div>
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Graduate Business Programs
+                {!! $getQSPageLabel('graduate_business_programs') !!}
             </label>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Types of graduate business programs you recruit or consider recruiting from</p>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -358,6 +408,7 @@
         <div class="mb-6">
             <label for="additional_universities_text" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Additional Universities (Not in List)
+                {!! $getQSPageLabel('additional_universities_text') !!}
             </label>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Universities your company prefers to recruit from that did not appear in our list</p>
             <textarea id="additional_universities_text"
@@ -371,6 +422,7 @@
         <div class="mb-6">
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Preferred Disciplines
+                {!! $getQSPageLabel('preferred_disciplines') !!}
             </label>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Disciplines from which your company prefers to recruit. Selecting certain disciplines reveals specialization options below.</p>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-2 max-h-64 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-lg p-3">
@@ -404,6 +456,7 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Engineering Specializations
                 <span class="text-xs text-blue-600 dark:text-blue-400 ml-2">(Conditional)</span>
+                {!! $getQSPageLabel('engineering_specializations') !!}
             </label>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Select which Engineering specializations your company prefers to recruit</p>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-2 border border-blue-200 dark:border-blue-800 rounded-lg p-3 bg-blue-50/30 dark:bg-blue-900/10">
@@ -425,6 +478,7 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Performing Arts Fields
                 <span class="text-xs text-purple-600 dark:text-purple-400 ml-2">(Conditional)</span>
+                {!! $getQSPageLabel('performing_arts_fields') !!}
             </label>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Select which Drama, Dance & Performing Arts fields your company prefers to recruit</p>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-2 border border-purple-200 dark:border-purple-800 rounded-lg p-3 bg-purple-50/30 dark:bg-purple-900/10">
@@ -446,6 +500,7 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Art & Design Fields
                 <span class="text-xs text-pink-600 dark:text-pink-400 ml-2">(Conditional)</span>
+                {!! $getQSPageLabel('art_design_fields') !!}
             </label>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Select which Art & Design fields your company prefers to recruit</p>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-2 border border-pink-200 dark:border-pink-800 rounded-lg p-3 bg-pink-50/30 dark:bg-pink-900/10">
@@ -467,6 +522,7 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Computer Science Specializations
                 <span class="text-xs text-cyan-600 dark:text-cyan-400 ml-2">(Conditional)</span>
+                {!! $getQSPageLabel('computer_science_specializations') !!}
             </label>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Select which Computer Science specializations your company prefers to recruit</p>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-2 border border-cyan-200 dark:border-cyan-800 rounded-lg p-3 bg-cyan-50/30 dark:bg-cyan-900/10">
@@ -488,6 +544,7 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Business & Administration Fields
                 <span class="text-xs text-amber-600 dark:text-amber-400 ml-2">(Conditional)</span>
+                {!! $getQSPageLabel('business_admin_fields') !!}
             </label>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Select which Business & Administration fields your company prefers to recruit</p>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-2 border border-amber-200 dark:border-amber-800 rounded-lg p-3 bg-amber-50/30 dark:bg-amber-900/10">
@@ -508,6 +565,7 @@
         <div class="mb-6">
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Hiring Functions
+                {!! $getQSPageLabel('hiring_functions') !!}
             </label>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Functions which you are engaged in hiring decisions</p>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
@@ -528,6 +586,7 @@
         <div>
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Occupational Categories
+                {!! $getQSPageLabel('occupational_categories') !!}
             </label>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Occupational categories relevant to your recruitment</p>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-2 max-h-64 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-lg p-3">
@@ -551,6 +610,7 @@
         <div>
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Values International Study Experience
+                {!! $getQSPageLabel('values_international_experience') !!}
             </label>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Do you actively seek or attribute value to an international study experience when recruiting graduates?</p>
             <div class="flex gap-6">
@@ -576,7 +636,7 @@
 
     <!-- Contact Preferences Section -->
     <div class="bg-gray-50 dark:bg-gray-900/50 rounded-lg p-6">
-        <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-4">Contact Preferences</h3>
+        <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-4">Contact Preferences {!! $getQSPageLabel('contact_preferences') !!}</h3>
         <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">How would you like to be contacted?</p>
         <div class="space-y-2">
             @foreach($contactPreferences as $key => $label)
