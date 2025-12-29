@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Process;
 use App\Models\AppSetting;
 use App\Models\PersonName;
 use App\Models\Country;
@@ -2374,6 +2375,101 @@ class SettingsController extends Controller
         return redirect()
             ->route('settings.system')
             ->with('success', 'System settings saved successfully. Timezone is now active.');
+    }
+
+    /**
+     * Show system updates (Git commit log) page.
+     */
+    public function systemUpdates()
+    {
+        $branch = null;
+        $commits = [];
+        $error = null;
+
+        try {
+            // Check if .git directory exists
+            if (!is_dir(base_path('.git'))) {
+                $error = 'This application is not in a Git repository.';
+                return view('settings.system-updates', compact('branch', 'commits', 'error'));
+            }
+
+            // Determine Git executable path
+            $gitPath = 'git'; // Default for Linux/Mac or if git is in PATH
+            
+            // On Windows, try common Git installation paths
+            if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
+                $commonPaths = [
+                    'C:\Program Files\Git\bin\git.exe',
+                    'C:\Program Files (x86)\Git\bin\git.exe',
+                    'git', // Fallback to PATH
+                ];
+                
+                foreach ($commonPaths as $path) {
+                    if ($path === 'git' || file_exists($path)) {
+                        $gitPath = $path;
+                        break;
+                    }
+                }
+            }
+
+            // Fetch current branch name
+            $branchCommand = '"' . $gitPath . '" rev-parse --abbrev-ref HEAD';
+            $branchResult = Process::path(base_path())->run($branchCommand);
+            
+            if ($branchResult->successful()) {
+                $branch = trim($branchResult->output());
+            }
+
+            // Fetch last 50 commits with subject and body
+            // Using a custom separator to handle multi-line commit messages
+            $separator = '|||COMMIT_END|||';
+            $commitsCommand = '"' . $gitPath . '" log --pretty=format:"%h|%an|%ad|%s|%b' . $separator . '" --date=iso -50';
+            $commitsResult = Process::path(base_path())->run($commitsCommand);
+            
+            if ($commitsResult->successful()) {
+                $output = trim($commitsResult->output());
+                if (!empty($output)) {
+                    $commitBlocks = explode($separator, $output);
+                    foreach ($commitBlocks as $block) {
+                        $block = trim($block);
+                        if (empty($block)) {
+                            continue;
+                        }
+                        
+                        $parts = explode('|', $block, 5);
+                        if (count($parts) >= 4) {
+                            $commitDate = $parts[2]; // ISO format: 2025-12-29 14:30:45 +0100
+                            // Extract just the date and time part
+                            $dateParts = explode(' ', $commitDate);
+                            $dateOnly = $dateParts[0] ?? $commitDate;
+                            $timeOnly = $dateParts[1] ?? '';
+                            
+                            // Get commit body if it exists
+                            $body = isset($parts[4]) ? trim($parts[4]) : '';
+                            
+                            $commits[] = [
+                                'hash' => $parts[0],
+                                'author' => $parts[1],
+                                'date' => $dateOnly . ' ' . $timeOnly,
+                                'timestamp' => strtotime($commitDate),
+                                'message' => $parts[3],
+                                'body' => $body,
+                            ];
+                        }
+                    }
+                }
+            } else {
+                // Log the actual error for debugging
+                $errorOutput = $commitsResult->errorOutput();
+                Log::error('System Updates - Git command failed: ' . $errorOutput);
+                $error = 'Unable to fetch Git commits. Please ensure Git is installed and accessible. Error: ' . $errorOutput;
+            }
+        } catch (\Exception $e) {
+            Log::error('System Updates - Git error: ' . $e->getMessage());
+            $error = 'An error occurred while fetching system updates: ' . $e->getMessage();
+        }
+
+        return view('settings.system-updates', compact('branch', 'commits', 'error'));
     }
 
     /**

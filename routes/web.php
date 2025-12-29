@@ -291,6 +291,9 @@ Route::middleware('auth')->group(function () {
             }
         })->name('system.preview-time');
 
+        // System Updates
+        Route::get('/system-updates', [SettingsController::class, 'systemUpdates'])->name('system-updates');
+
         // Names Database routes
         Route::prefix('names')->name('names.')->group(function () {
             Route::get('/', [SettingsController::class, 'listNames'])->name('index');
