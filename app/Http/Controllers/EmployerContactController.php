@@ -277,13 +277,19 @@ class EmployerContactController extends Controller
     public function addEmail(Request $request, EmployerContact $employerContact): RedirectResponse
     {
         $validated = $request->validate([
-            'email' => 'required|email|max:255',
+            'email' => 'required|email|max:255|unique:employer_contact_emails,email',
         ]);
 
-        // Check for duplicate
+        // Also check if email exists in main employer_contacts table
+        $existsInContacts = EmployerContact::where('email', $validated['email'])->exists();
+        if ($existsInContacts) {
+            return back()->withErrors(['email' => 'This email is already in use by another contact.']);
+        }
+
+        // Check for duplicate within this contact
         $exists = $employerContact->emails()->where('email', $validated['email'])->exists();
         if ($exists) {
-            return back()->with('error', 'This email already exists for this contact.');
+            return back()->withErrors(['email' => 'This email already exists for this contact.']);
         }
 
         $employerContact->emails()->create([
@@ -432,11 +438,23 @@ class EmployerContactController extends Controller
      */
     protected function validateContact(Request $request, ?EmployerContact $contact = null): array
     {
+        // Build email validation rule with unique constraint
+        $emailRules = ['nullable', 'email', 'max:255'];
+        
+        if ($request->filled('email')) {
+            // Check uniqueness, but ignore the current contact if updating
+            $uniqueRule = 'unique:employer_contacts,email';
+            if ($contact) {
+                $uniqueRule .= ',' . $contact->id;
+            }
+            $emailRules[] = $uniqueRule;
+        }
+
         return $request->validate([
             'employer_id' => 'required|exists:employers,id',
             'given_name' => 'required|string|max:255',
             'family_name' => 'required|string|max:255',
-            'email' => 'nullable|email|max:255',
+            'email' => $emailRules,
             'linkedin_url' => 'nullable|url|max:255',
             'country' => 'nullable|string|max:2',
             'state_province' => 'nullable|string|max:255',
