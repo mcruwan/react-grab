@@ -214,6 +214,8 @@ class QsPlanRegion extends Model
                 'code' => $country->country_code,
                 'quota' => $country->target_quota,
                 'isAccepted' => $country->is_accepted,
+                'university_count' => $country->university_count,
+                'notes' => $country->notes,
             ];
         })->values()->toArray();
 
