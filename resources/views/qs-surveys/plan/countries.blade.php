@@ -259,6 +259,7 @@
                                         <tr>
                                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-48">Country</th>
                                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-48">Target Quota</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-32">Total in DB</th>
                                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-32">Universities</th>
                                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Notes</th>
                                             <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-52">Actions</th>
@@ -291,6 +292,9 @@
                                                             ></span>
                                                         </template>
                                                     </div>
+                                                </td>
+                                                <td class="px-4 py-3 w-32">
+                                                    <span class="text-sm text-gray-600 dark:text-gray-400" x-text="country.total_universities_in_db"></span>
                                                 </td>
                                                 <td class="px-4 py-3 w-32">
                                                     <span class="text-sm text-gray-600 dark:text-gray-400" x-text="country.university_count"></span>

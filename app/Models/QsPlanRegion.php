@@ -215,6 +215,7 @@ class QsPlanRegion extends Model
                 'quota' => $country->target_quota,
                 'isAccepted' => $country->is_accepted,
                 'university_count' => $country->university_count,
+                'total_universities_in_db' => University::where('country', $country->country_code)->count(),
                 'notes' => $country->notes,
             ];
         })->values()->toArray();
