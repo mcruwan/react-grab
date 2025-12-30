@@ -1,34 +1,3 @@
-@php
-    // Field to QS Survey Page mapping for Academic fields
-    $qsPageMapping = [
-        'given_name' => 1,
-        'family_name' => 1,
-        'gender' => 1,
-        'country' => 1,
-        'state_province' => 1,
-        'university_id' => 1,
-        'department' => 1,
-        'job_title' => 1,
-        'job_classification' => 1,
-        'years_in_academia' => 1,
-        'orcid_id' => 1,
-        'emails' => 1,
-        'regional_knowledge_main' => 2,
-        'regional_knowledge_sub' => 2,
-        'broad_subject_categories' => 2,
-        'specific_subject_1' => 3,
-        'specific_subject_2' => 3,
-        'subject_sub_specializations' => 3,
-        'education_level_focus' => 9,
-        'social_engagement' => 10, // Page 10A
-    ];
-    
-    // Helper function to get QS page label
-    $getQSPageLabel = fn($fieldName) => isset($qsPageMapping[$fieldName]) 
-        ? '<span class="text-xs italic text-gray-500 dark:text-gray-400 ml-2">(Captured from Page ' . $qsPageMapping[$fieldName] . ')</span>' 
-        : '';
-@endphp
-
 <!-- Section 1: Personal Information -->
 <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-6 mb-6">
     <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Personal Information</h2>
@@ -37,7 +6,6 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Given Name *
                 <x-field-tooltip field="given_name" />
-                {!! $getQSPageLabel('given_name') !!}
             </label>
             <input type="text" name="given_name" value="{{ old('given_name', $academic->given_name ?? '') }}" required 
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
@@ -50,7 +18,6 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Family Name *
                 <x-field-tooltip field="family_name" />
-                {!! $getQSPageLabel('family_name') !!}
             </label>
             <input type="text" name="family_name" value="{{ old('family_name', $academic->family_name ?? '') }}" required 
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
@@ -63,7 +30,6 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Gender
                 <x-field-tooltip field="gender" />
-                {!! $getQSPageLabel('gender') !!}
             </label>
             <select name="gender" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
                 <option value="">Select Gender</option>
@@ -106,7 +72,6 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Country/Territory *
                 <x-field-tooltip field="country" />
-                {!! $getQSPageLabel('country') !!}
             </label>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Select the location with which you have greatest familiarity in terms of higher education and academic research</p>
             <select name="country" x-model="country" required class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
@@ -127,7 +92,6 @@
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     State/Territory *
                     <x-field-tooltip field="state_province" />
-                    {!! $getQSPageLabel('state_province') !!}
                 </label>
                 <select name="state_province" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                     :required="country === 'US'">
@@ -143,7 +107,6 @@
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Province *
                     <x-field-tooltip field="state_province" />
-                    {!! $getQSPageLabel('state_province') !!}
                 </label>
                 <select name="state_province" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                     :required="country === 'CN'">
@@ -160,7 +123,7 @@
 
 <!-- Section 2: Email Addresses -->
 <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-6 mb-6">
-    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Email Addresses {!! $getQSPageLabel('emails') !!}</h2>
+    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Email Addresses</h2>
     <template x-for="(email, index) in emails" :key="index">
         <div class="flex gap-3 mb-3">
             <input type="hidden" x-bind:name="'emails[' + index + '][id]'" x-model="email.id">
@@ -190,7 +153,6 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 University <span class="text-gray-400 text-xs">(Optional)</span>
                 <x-field-tooltip field="university_id" />
-                {!! $getQSPageLabel('university_id') !!}
             </label>
             <div class="relative">
                 <input type="text" 
@@ -273,7 +235,6 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Department
                 <x-field-tooltip field="department" />
-                {!! $getQSPageLabel('department') !!}
             </label>
             <input type="text" name="department" value="{{ old('department', $academic->department ?? '') }}" 
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
@@ -283,7 +244,6 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Job Title
                 <x-field-tooltip field="job_title" />
-                {!! $getQSPageLabel('job_title') !!}
             </label>
             <input type="text" name="job_title" value="{{ old('job_title', $academic->job_title ?? '') }}" 
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
@@ -293,7 +253,6 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Job Classification *
                 <x-field-tooltip field="job_classification" />
-                {!! $getQSPageLabel('job_classification') !!}
             </label>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Select the classification that best describes your current position</p>
             <select name="job_classification" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
@@ -311,7 +270,6 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Years in Academia
                 <x-field-tooltip field="years_in_academia" />
-                {!! $getQSPageLabel('years_in_academia') !!}
             </label>
             <input type="number" name="years_in_academia" value="{{ old('years_in_academia', $academic->years_in_academia ?? '') }}" min="0" max="70" 
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
@@ -321,7 +279,6 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Education Level Focus
                 <x-field-tooltip field="education_level_focus" />
-                {!! $getQSPageLabel('education_level_focus') !!}
             </label>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">In your role, what level of education are you primarily focused on?</p>
             <select name="education_level_focus" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
@@ -354,7 +311,6 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Regional Knowledge *
                 <x-field-tooltip field="regional_knowledge_main" />
-                {!! $getQSPageLabel('regional_knowledge_main') !!}
             </label>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Select your regional area of knowledge</p>
             <select name="regional_knowledge_main" x-model="mainRegion" required 
@@ -373,7 +329,6 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Sub-Region
                 <x-field-tooltip field="regional_knowledge_sub" />
-                {!! $getQSPageLabel('regional_knowledge_sub') !!}
             </label>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-1">Specify if there is a sub-region with which you have particularly detailed knowledge</p>
             <select name="regional_knowledge_sub" 
@@ -469,7 +424,6 @@
         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
             Broad Subject Categories *
             <x-field-tooltip field="broad_subject_categories" />
-            {!! $getQSPageLabel('broad_subject_categories') !!}
         </label>
         <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Select up to <strong>2</strong> broad subject categories with which you are most familiar. Specific subjects will be filtered based on your selection.</p>
         
@@ -528,7 +482,6 @@
         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
             Specific Subjects *
             <x-field-tooltip field="specific_subject_1" />
-            {!! $getQSPageLabel('specific_subject_1') !!}
         </label>
         <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Please specify UP TO TWO SUBJECT areas with which you have most familiarity</p>
         
@@ -625,7 +578,6 @@
         <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-3">
             Sub-Specializations
             <x-field-tooltip field="subject_sub_specializations" />
-            {!! $getQSPageLabel('subject_sub_specializations') !!}
         </h3>
         <p class="text-xs text-gray-500 dark:text-gray-400 mb-4">Select your specific areas of expertise within each subject (optional)</p>
         
@@ -678,7 +630,6 @@
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 ORCID iD
                 <x-field-tooltip field="orcid_id" />
-                {!! $getQSPageLabel('orcid_id') !!}
             </label>
             <input type="text" name="orcid_id" value="{{ old('orcid_id', $academic->orcid_id ?? '') }}" 
                 class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
@@ -730,7 +681,7 @@
 
 <!-- Section 8: Social Engagement (QS Survey Page 10A) -->
 <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-6 mb-6">
-    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Social Engagement {!! $getQSPageLabel('social_engagement') !!}</h2>
+    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Social Engagement</h2>
     <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Please indicate to what extent you agree with the following statements about your university. These contribute to QS Sustainability Rankings.</p>
     
     <div class="space-y-6">
