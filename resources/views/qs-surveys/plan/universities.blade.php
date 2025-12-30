@@ -19,121 +19,260 @@
             <div class="flex items-center justify-between">
                 <div>
                     <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Universities</h1>
-                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Select universities to include in {{ $plan->name }}</p>
+                    @if($selectedPlanCountry)
+                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                            Select universities for <span class="font-semibold text-purple-600 dark:text-purple-400">{{ $selectedPlanCountry->country_name }}</span> in {{ $plan->name }}
+                        </p>
+                    @else
+                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Select universities to include in {{ $plan->name }}</p>
+                    @endif
                 </div>
+                @if($selectedPlanCountry)
+                    <a href="{{ route('qs-surveys.plan.universities', $qsSurvey) }}" class="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">
+                        View All Countries
+                    </a>
+                @endif
             </div>
 
-            {{-- Filters --}}
-            <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm p-4">
-                <form method="GET" class="flex flex-wrap items-center gap-4">
-                    <div class="flex-1 min-w-[200px]">
-                        <label for="search" class="sr-only">Search</label>
-                        <input type="text" name="search" id="search" value="{{ $search }}" placeholder="Search universities..." class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
-                    </div>
-                    <div>
-                        <select name="country_id" class="px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
-                            <option value="">All Countries</option>
-                            @foreach($planCountries as $country)
-                                <option value="{{ $country->id }}" {{ $selectedCountryId == $country->id ? 'selected' : '' }}>
-                                    {{ $country->country_name }} ({{ $country->universities()->count() }})
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <select name="status" class="px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
-                            <option value="all" {{ $statusFilter === 'all' ? 'selected' : '' }}>All Status</option>
-                            <option value="in_survey" {{ $statusFilter === 'in_survey' ? 'selected' : '' }}>In Survey</option>
-                            <option value="not_in_survey" {{ $statusFilter === 'not_in_survey' ? 'selected' : '' }}>Not in Survey</option>
-                        </select>
-                    </div>
-                    <button type="submit" class="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-sm font-medium rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
-                        Filter
-                    </button>
-                </form>
-            </div>
+            {{-- Filters (only show when viewing all countries) --}}
+            @if(!$selectedPlanCountry)
+                <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm p-4">
+                    <form method="GET" class="flex flex-wrap items-center gap-4">
+                        <div class="flex-1 min-w-[200px]">
+                            <label for="search" class="sr-only">Search</label>
+                            <input type="text" name="search" id="search" value="{{ $search }}" placeholder="Search universities..." class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        </div>
+                        <div>
+                            <select name="country_id" class="px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                                <option value="">All Countries</option>
+                                @foreach($planCountries as $country)
+                                    <option value="{{ $country->id }}" {{ $selectedCountryId == $country->id ? 'selected' : '' }}>
+                                        {{ $country->country_name }} ({{ $country->universities()->count() }})
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <select name="status" class="px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                                <option value="all" {{ $statusFilter === 'all' ? 'selected' : '' }}>All Status</option>
+                                <option value="in_survey" {{ $statusFilter === 'in_survey' ? 'selected' : '' }}>In Survey</option>
+                                <option value="not_in_survey" {{ $statusFilter === 'not_in_survey' ? 'selected' : '' }}>Not in Survey</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-sm font-medium rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
+                            Filter
+                        </button>
+                    </form>
+                </div>
+            @endif
 
             @if($planCountries->count() > 0)
-                {{-- Add University Section --}}
+                {{-- Country Selection --}}
                 <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
                     <div class="p-4 border-b border-gray-200 dark:border-gray-700">
-                        <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Add University</h2>
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
+                                @if($selectedPlanCountry)
+                                    Add Universities to {{ $selectedPlanCountry->country_name }}
+                                @else
+                                    Select Country
+                                @endif
+                            </h2>
+                            <button 
+                                @click="$el.closest('.space-y-6').querySelector('#plan-universities-section').scrollIntoView({ behavior: 'smooth', block: 'start' })"
+                                class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded-lg transition-colors"
+                            >
+                                <span>View Selected</span>
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                </svg>
+                            </button>
+                        </div>
                     </div>
                     <div class="p-4">
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Select Country</label>
-                                <select x-model="selectedCountry" @change="searchUniversities()" class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                                <select x-model="selectedCountry" @change="searchUniversities()" :disabled="{{ $selectedPlanCountry ? 'true' : 'false' }}" class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent disabled:opacity-75 disabled:cursor-not-allowed">
                                     <option value="">Choose a country...</option>
                                     @foreach($planCountries as $country)
-                                        <option value="{{ $country->id }}">{{ $country->country_name }}</option>
+                                        <option value="{{ $country->id }}" {{ $selectedPlanCountry && $selectedPlanCountry->id == $country->id ? 'selected' : '' }}>
+                                            {{ $country->country_name }}
+                                        </option>
                                     @endforeach
                                 </select>
                             </div>
                             <div class="md:col-span-2">
-                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Search Universities</label>
-                                <input type="text" x-model="searchQuery" @input.debounce.300ms="searchUniversities()" placeholder="Type to search..." :disabled="!selectedCountry" class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm placeholder-gray-400 focus:ring-2 focus:ring-purple-500 focus:border-transparent disabled:opacity-50">
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Search Universities (optional)</label>
+                                <input type="text" x-model="searchQuery" @input.debounce.300ms="searchUniversities()" placeholder="Filter by name..." :disabled="!selectedCountry" class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm placeholder-gray-400 focus:ring-2 focus:ring-purple-500 focus:border-transparent disabled:opacity-50">
                             </div>
-                        </div>
-
-                        {{-- Search Results --}}
-                        <div x-show="searchResults.length > 0" class="mt-4 border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
-                            <table class="w-full">
-                                <thead class="bg-gray-50 dark:bg-gray-900/30">
-                                    <tr>
-                                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">University</th>
-                                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">QS Rank</th>
-                                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Academics</th>
-                                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Data</th>
-                                        <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                                    <template x-for="uni in searchResults" :key="uni.id">
-                                        <tr class="hover:bg-gray-50 dark:hover:bg-gray-900/20">
-                                            <td class="px-4 py-2">
-                                                <div class="font-medium text-gray-900 dark:text-white text-sm" x-text="uni.name"></div>
-                                                <div class="text-xs text-gray-500 dark:text-gray-400" x-text="uni.city"></div>
-                                            </td>
-                                            <td class="px-4 py-2">
-                                                <span x-show="uni.qs_ranking" class="text-sm text-gray-900 dark:text-white" x-text="'#' + uni.qs_ranking"></span>
-                                                <span x-show="!uni.qs_ranking" class="text-xs text-gray-400">N/A</span>
-                                            </td>
-                                            <td class="px-4 py-2">
-                                                <span class="text-sm text-gray-900 dark:text-white" x-text="uni.academics_count"></span>
-                                            </td>
-                                            <td class="px-4 py-2">
-                                                <span class="px-2 py-0.5 text-xs font-medium rounded-full"
-                                                    :class="{
-                                                        'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300': uni.data_completeness === 'complete',
-                                                        'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300': uni.data_completeness === 'partial',
-                                                        'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300': uni.data_completeness === 'basic',
-                                                        'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300': uni.data_completeness === 'minimal'
-                                                    }"
-                                                    x-text="uni.data_completeness"></span>
-                                            </td>
-                                            <td class="px-4 py-2 text-right">
-                                                <button @click="addUniversity(uni.id)" class="text-sm text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 font-medium">
-                                                    + Add
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    </template>
-                                </tbody>
-                            </table>
-                        </div>
-                        
-                        <div x-show="searching" class="mt-4 text-center py-4 text-gray-500 dark:text-gray-400">
-                            <svg class="animate-spin h-5 w-5 mx-auto" fill="none" viewBox="0 0 24 24">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                            </svg>
                         </div>
                     </div>
                 </div>
 
+                {{-- Available Universities --}}
+                <div x-show="selectedCountry" x-data="{ expanded: true }" class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Available Universities</h2>
+                                <span x-show="filteredResults.length > 0" class="text-sm text-gray-500 dark:text-gray-400">
+                                    <span x-text="filteredResults.length"></span> of <span x-text="searchResults.length"></span> <span x-text="searchResults.length === 1 ? 'university' : 'universities'"></span>
+                                </span>
+                            </div>
+                            <button 
+                                @click="expanded = !expanded"
+                                class="p-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+                                :title="expanded ? 'Collapse' : 'Expand'"
+                            >
+                                <svg class="w-5 h-5 transform transition-transform" :class="{ 'rotate-180': !expanded }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    {{-- Filters --}}
+                    <div x-show="expanded && searchResults.length > 0" class="p-4 bg-gray-50 dark:bg-gray-900/30 border-b border-gray-200 dark:border-gray-700">
+                        <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Data Completeness</label>
+                                <select x-model="filters.dataCompleteness" @change="applyFilters()" class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                                    <option value="">All</option>
+                                    <option value="complete">Complete</option>
+                                    <option value="partial">Partial</option>
+                                    <option value="basic">Basic</option>
+                                    <option value="minimal">Minimal</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">QS Ranking</label>
+                                <select x-model="filters.rankingStatus" @change="applyFilters()" class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                                    <option value="">All</option>
+                                    <option value="ranked">Ranked Only</option>
+                                    <option value="unranked">Unranked Only</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Previous Academics</label>
+                                <select x-model="filters.previousAcademics" @change="applyFilters()" class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                                    <option value="">All</option>
+                                    <option value="with">With Previous</option>
+                                    <option value="without">Without Previous</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Min. Academics</label>
+                                <input type="number" x-model.number="filters.minAcademics" @input.debounce.300ms="applyFilters()" placeholder="0" min="0" class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Sort By</label>
+                                <select x-model="filters.sortBy" @change="applyFilters()" class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                                    <option value="name">Name (A-Z)</option>
+                                    <option value="rank">QS Rank</option>
+                                    <option value="academics">Academics Count</option>
+                                    <option value="previous">Previous Academics</option>
+                                    <option value="data">Data Completeness</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div x-show="hasActiveFilters()" class="mt-3 flex items-center gap-2">
+                            <button @click="clearFilters()" class="text-xs text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 font-medium">
+                                Clear Filters
+                            </button>
+                        </div>
+                    </div>
+                    
+                    {{-- Loading State --}}
+                    <div x-show="expanded && searching" class="text-center py-12 px-6">
+                        <svg class="animate-spin h-8 w-8 mx-auto mb-3 text-purple-600 dark:text-purple-400" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Loading universities...</p>
+                    </div>
+
+                    {{-- Empty State --}}
+                    <div x-show="expanded && !searching && searchResults.length === 0" class="text-center py-12 px-6">
+                        <svg class="w-12 h-12 mx-auto mb-3 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                        </svg>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">No universities available to add. All universities from this country are already in the plan.</p>
+                    </div>
+                    
+                    {{-- No Results After Filtering --}}
+                    <div x-show="expanded && !searching && searchResults.length > 0 && filteredResults.length === 0" class="text-center py-12 px-6">
+                        <svg class="w-12 h-12 mx-auto mb-3 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                        <p class="text-sm text-gray-500 dark:text-gray-400 mb-2">No universities match your filters</p>
+                        <button @click="clearFilters()" class="text-sm text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 font-medium">
+                            Clear Filters
+                        </button>
+                    </div>
+                    
+                    {{-- Universities Table --}}
+                    <div x-show="expanded && !searching && filteredResults.length > 0" class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-gray-50 dark:bg-gray-900/30">
+                                <tr>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">University</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">QS Rank</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Academics</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                                        <span class="inline-flex items-center gap-1" title="Academics who participated in previous years">
+                                            Previous
+                                            <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                            </svg>
+                                        </span>
+                                    </th>
+                                    <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                                <template x-for="uni in filteredResults" :key="uni.id">
+                                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-900/20">
+                                        <td class="px-4 py-3">
+                                            <div class="font-medium text-gray-900 dark:text-white text-sm" x-text="uni.name"></div>
+                                            <div class="text-xs text-gray-500 dark:text-gray-400" x-text="uni.city"></div>
+                                        </td>
+                                        <td class="px-4 py-3 whitespace-nowrap">
+                                            <span class="px-2 py-0.5 text-xs font-medium rounded-full"
+                                                :class="{
+                                                    'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300': uni.data_completeness === 'complete',
+                                                    'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300': uni.data_completeness === 'partial',
+                                                    'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300': uni.data_completeness === 'basic',
+                                                    'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300': uni.data_completeness === 'minimal'
+                                                }"
+                                                x-text="uni.data_completeness"></span>
+                                        </td>
+                                        <td class="px-4 py-3 whitespace-nowrap">
+                                            <span x-show="uni.qs_ranking" class="text-sm text-gray-900 dark:text-white" x-text="'#' + uni.qs_ranking"></span>
+                                            <span x-show="!uni.qs_ranking" class="text-xs text-gray-400">N/A</span>
+                                        </td>
+                                        <td class="px-4 py-3 whitespace-nowrap">
+                                            <span class="text-sm text-gray-900 dark:text-white" x-text="uni.academics_count"></span>
+                                        </td>
+                                        <td class="px-4 py-3 whitespace-nowrap">
+                                            <span x-show="uni.previous_academics_count > 0" class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300" x-text="uni.previous_academics_count"></span>
+                                            <span x-show="uni.previous_academics_count === 0" class="text-xs text-gray-400">-</span>
+                                        </td>
+                                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                                            <button @click="addUniversity(uni.id)" class="px-3 py-1 text-sm bg-purple-600 hover:bg-purple-700 text-white font-medium rounded-lg transition-colors">
+                                                Add
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
                 {{-- Current Universities --}}
-                <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+                <div id="plan-universities-section" class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
                     <div class="p-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
                         <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
                             Plan Universities
@@ -149,7 +288,7 @@
                                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">University</th>
                                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Country</th>
                                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">QS Rank</th>
-                                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">In DB</th>
+                                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Academics</th>
                                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
                                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Notes</th>
                                         <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
@@ -252,14 +391,30 @@
 <script>
 function universitySearch() {
     return {
-        selectedCountry: '',
+        selectedCountry: '{{ $selectedPlanCountry->id ?? "" }}',
         searchQuery: '',
         searchResults: [],
+        filteredResults: [],
         searching: false,
+        filters: {
+            dataCompleteness: '',
+            rankingStatus: '',
+            previousAcademics: '',
+            minAcademics: '',
+            sortBy: 'name'
+        },
+        
+        init() {
+            // Auto-load universities if country is pre-selected
+            if (this.selectedCountry) {
+                this.searchUniversities();
+            }
+        },
         
         async searchUniversities() {
             if (!this.selectedCountry) {
                 this.searchResults = [];
+                this.filteredResults = [];
                 return;
             }
             
@@ -268,11 +423,83 @@ function universitySearch() {
             try {
                 const response = await fetch(`{{ route('qs-surveys.plan.universities.search', $qsSurvey) }}?country_id=${this.selectedCountry}&search=${this.searchQuery}`);
                 this.searchResults = await response.json();
+                this.applyFilters();
             } catch (e) {
                 console.error('Search failed:', e);
             }
             
             this.searching = false;
+        },
+        
+        applyFilters() {
+            let results = [...this.searchResults];
+            
+            // Filter by data completeness
+            if (this.filters.dataCompleteness) {
+                results = results.filter(uni => uni.data_completeness === this.filters.dataCompleteness);
+            }
+            
+            // Filter by ranking status
+            if (this.filters.rankingStatus === 'ranked') {
+                results = results.filter(uni => uni.qs_ranking !== null && uni.qs_ranking !== undefined);
+            } else if (this.filters.rankingStatus === 'unranked') {
+                results = results.filter(uni => !uni.qs_ranking);
+            }
+            
+            // Filter by previous academics
+            if (this.filters.previousAcademics === 'with') {
+                results = results.filter(uni => uni.previous_academics_count > 0);
+            } else if (this.filters.previousAcademics === 'without') {
+                results = results.filter(uni => uni.previous_academics_count === 0);
+            }
+            
+            // Filter by minimum academics
+            if (this.filters.minAcademics !== '' && this.filters.minAcademics > 0) {
+                results = results.filter(uni => uni.academics_count >= this.filters.minAcademics);
+            }
+            
+            // Sort results
+            results.sort((a, b) => {
+                switch (this.filters.sortBy) {
+                    case 'rank':
+                        // Unranked universities go to the end
+                        if (!a.qs_ranking) return 1;
+                        if (!b.qs_ranking) return -1;
+                        return a.qs_ranking - b.qs_ranking;
+                    
+                    case 'academics':
+                        return b.academics_count - a.academics_count;
+                    
+                    case 'previous':
+                        return b.previous_academics_count - a.previous_academics_count;
+                    
+                    case 'data':
+                        const dataOrder = { complete: 0, partial: 1, basic: 2, minimal: 3 };
+                        return (dataOrder[a.data_completeness] || 4) - (dataOrder[b.data_completeness] || 4);
+                    
+                    case 'name':
+                    default:
+                        return a.name.localeCompare(b.name);
+                }
+            });
+            
+            this.filteredResults = results;
+        },
+        
+        hasActiveFilters() {
+            return this.filters.dataCompleteness !== '' 
+                || this.filters.rankingStatus !== '' 
+                || this.filters.previousAcademics !== ''
+                || (this.filters.minAcademics !== '' && this.filters.minAcademics > 0);
+        },
+        
+        clearFilters() {
+            this.filters.dataCompleteness = '';
+            this.filters.rankingStatus = '';
+            this.filters.previousAcademics = '';
+            this.filters.minAcademics = '';
+            this.filters.sortBy = 'name';
+            this.applyFilters();
         },
         
         async addUniversity(universityId) {
@@ -293,6 +520,7 @@ function universitySearch() {
                 if (response.ok) {
                     // Remove from search results and refresh
                     this.searchResults = this.searchResults.filter(u => u.id !== universityId);
+                    this.applyFilters();
                     location.reload();
                 }
             } catch (e) {
@@ -304,3 +532,4 @@ function universitySearch() {
 </script>
 @endpush
 @endsection
+

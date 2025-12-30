@@ -506,6 +506,7 @@ class QsSurveyPlanController extends Controller
 
         // Filter by country if specified
         $selectedCountryId = $request->get('country_id');
+        $selectedPlanCountry = null;
         $search = $request->get('search');
         $statusFilter = $request->get('status', 'all'); // all, in_survey, not_in_survey
 
@@ -514,7 +515,12 @@ class QsSurveyPlanController extends Controller
             ->with(['university.rankings.provider', 'planCountry.region']);
 
         if ($selectedCountryId) {
-            $universitiesQuery->where('qs_plan_country_id', $selectedCountryId);
+            // Find the plan country record by ID
+            $selectedPlanCountry = $planCountries->firstWhere('id', $selectedCountryId);
+            
+            if ($selectedPlanCountry) {
+                $universitiesQuery->where('qs_plan_country_id', $selectedPlanCountry->id);
+            }
         }
 
         if ($search) {
@@ -540,6 +546,7 @@ class QsSurveyPlanController extends Controller
             'planUniversityIds',
             'universitiesInSurveys',
             'selectedCountryId',
+            'selectedPlanCountry',
             'search',
             'statusFilter'
         ));
@@ -573,7 +580,16 @@ class QsSurveyPlanController extends Controller
         // Search universities in this country
         $query = University::where('country', $planCountry->country_code)
             ->whereNotIn('id', $existingIds)
-            ->withCount('academics');
+            ->withCount([
+                'academics',
+                'academics as previous_academics_count' => function ($query) use ($qsSurvey) {
+                    $query->whereHas('participations', function($q) use ($qsSurvey) {
+                        $q->whereHas('survey', function($subQ) use ($qsSurvey) {
+                            $subQ->where('year', '<', $qsSurvey->year);
+                        });
+                    });
+                }
+            ]);
 
         if ($request->filled('search')) {
             $query->where('name', 'like', "%{$validated['search']}%");
@@ -590,6 +606,7 @@ class QsSurveyPlanController extends Controller
                     'city' => $university->city,
                     'qs_ranking' => $qsRanking?->world_ranking,
                     'academics_count' => $university->academics_count,
+                    'previous_academics_count' => $university->previous_academics_count,
                     'data_completeness' => $university->data_completeness,
                 ];
             });
