@@ -14,26 +14,109 @@
 
     {{-- Main Content --}}
     <div class="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-900">
-        <div class="p-6 space-y-6">
+        <div class="p-6 space-y-6" x-data="{ showForm: false }">
             {{-- Header --}}
             <div class="flex items-center justify-between">
                 <div>
                     <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Countries & Regions</h1>
                     <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Manage target countries and set quotas for {{ $plan->name }}</p>
                 </div>
+                <button @click="showForm = !showForm" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium rounded-lg transition-colors flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    <span x-show="!showForm">Add Country</span>
+                    <span x-show="showForm">Cancel</span>
+                </button>
+            </div>
+
+            {{-- Statistics Cards --}}
+            @php
+                $totalTargets = $plan->regions->sum('target_quota');
+                $totalCountries = $plan->countries->count();
+                $totalUniversities = $plan->universities->count();
+                $totalCountryQuotas = $plan->regions->sum(fn($r) => $r->countries->sum('target_quota'));
+                $quotaGap = $totalTargets - $totalCountryQuotas;
+            @endphp
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {{-- Total Targets --}}
+                <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Total Targets</p>
+                            <p class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{{ number_format($totalTargets) }}</p>
+                        </div>
+                        <div class="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
+                            <svg class="w-5 h-5 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Total Countries --}}
+                <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Countries</p>
+                            <p class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{{ number_format($totalCountries) }}</p>
+                        </div>
+                        <div class="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
+                            <svg class="w-5 h-5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Total Universities --}}
+                <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Universities</p>
+                            <p class="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{{ number_format($totalUniversities) }}</p>
+                        </div>
+                        <div class="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
+                            <svg class="w-5 h-5 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Quota Balance --}}
+                <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm p-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Quota Balance</p>
+                            <p class="mt-1 text-2xl font-bold {{ $quotaGap === 0 ? 'text-green-600 dark:text-green-400' : 'text-amber-600 dark:text-amber-400' }}">
+                                @if($quotaGap === 0)
+                                    Balanced
+                                @elseif($quotaGap > 0)
+                                    +{{ number_format($quotaGap) }}
+                                @else
+                                    {{ number_format($quotaGap) }}
+                                @endif
+                            </p>
+                        </div>
+                        <div class="p-2 {{ $quotaGap === 0 ? 'bg-green-100 dark:bg-green-900/30' : 'bg-amber-100 dark:bg-amber-900/30' }} rounded-lg">
+                            @if($quotaGap === 0)
+                                <svg class="w-5 h-5 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                            @else
+                                <svg class="w-5 h-5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                            @endif
+                        </div>
+                    </div>
+                </div>
             </div>
 
             {{-- Add Country Form --}}
-            <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden" x-data="{ showForm: false }">
-                <div class="p-4 flex items-center justify-between">
-                    <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Add Country</h2>
-                    <button @click="showForm = !showForm" class="text-sm text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300">
-                        <span x-show="!showForm">+ Add Country</span>
-                        <span x-show="showForm">Cancel</span>
-                    </button>
-                </div>
-                
-                <form x-show="showForm" x-collapse action="{{ route('qs-surveys.plan.countries.add', $qsSurvey) }}" method="POST" class="p-4 pt-0 border-t border-gray-200 dark:border-gray-700">
+            <div x-show="showForm" x-collapse class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+                <form action="{{ route('qs-surveys.plan.countries.add', $qsSurvey) }}" method="POST" class="p-4">
                     @csrf
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
@@ -70,6 +153,13 @@
                     @foreach($plan->regions->sortBy(fn($r) => $regionsConfig[$r->region_slug]['sort_order'] ?? 999) as $region)
                         @php
                             $regionData = $region->getQuotaDistributionData();
+                            // Sort countries by quota (highest to lowest)
+                            if (isset($regionData['countries'])) {
+                                $regionData['countries'] = collect($regionData['countries'])
+                                    ->sortByDesc('quota')
+                                    ->values()
+                                    ->toArray();
+                            }
                         @endphp
                         <div 
                             class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden"
@@ -175,50 +265,50 @@
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                                        @foreach($region->countries as $index => $country)
+                                        <template x-for="(country, index) in countries" :key="country.id">
                                             <tr class="hover:bg-gray-50 dark:hover:bg-gray-900/20">
                                                 <td class="px-4 py-3 w-48">
                                                     <div class="flex items-center gap-2 truncate">
-                                                        <span class="font-medium text-gray-900 dark:text-white truncate">{{ $country->country_name }}</span>
-                                                        <span class="text-xs text-gray-500 dark:text-gray-400 flex-shrink-0">({{ $country->country_code }})</span>
+                                                        <span class="font-medium text-gray-900 dark:text-white truncate" x-text="country.name"></span>
+                                                        <span class="text-xs text-gray-500 dark:text-gray-400 flex-shrink-0" x-text="'(' + country.code + ')'"></span>
                                                     </div>
                                                 </td>
                                                 <td class="px-4 py-3 w-48">
                                                     <div class="flex items-center gap-2">
                                                         <input 
                                                             type="number" 
-                                                            x-model.number="countries[{{ $index }}].quota"
-                                                            @change="updateQuota({{ $index }})"
+                                                            x-model.number="country.quota"
+                                                            @change="updateQuota(index)"
                                                             min="0" 
                                                             class="w-20 px-2 py-1 text-sm rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                                                         >
                                                         {{-- Simple difference from original --}}
-                                                        <template x-if="getChange({{ $index }}) !== 0">
+                                                        <template x-if="getChange(index) !== 0">
                                                             <span 
-                                                                :class="getChange({{ $index }}) > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'"
+                                                                :class="getChange(index) > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'"
                                                                 class="text-xs font-medium"
-                                                                x-text="'(' + (getChange({{ $index }}) > 0 ? '+' : '') + getChange({{ $index }}) + ')'"
+                                                                x-text="'(' + (getChange(index) > 0 ? '+' : '') + getChange(index) + ')'"
                                                             ></span>
                                                         </template>
                                                     </div>
                                                 </td>
                                                 <td class="px-4 py-3 w-32">
-                                                    <span class="text-sm text-gray-600 dark:text-gray-400">{{ $country->university_count }}</span>
+                                                    <span class="text-sm text-gray-600 dark:text-gray-400" x-text="country.university_count"></span>
                                                 </td>
                                                 <td class="px-4 py-3">
-                                                    <form action="{{ route('qs-surveys.plan.countries.update', [$qsSurvey, $country]) }}" method="POST" x-data="{ editing: false }">
+                                                    <form :action="`{{ url('qs-surveys/' . $qsSurvey->id . '/plan/countries') }}/${country.id}`" method="POST" x-data="{ editing: false }">
                                                         @csrf
                                                         @method('PATCH')
-                                                        <input type="hidden" name="target_quota" :value="countries[{{ $index }}].quota">
-                                                        <input type="text" name="notes" value="{{ $country->notes }}" placeholder="Add notes..." @focus="editing = true" @blur="if(editing) $el.form.submit()" class="w-full px-2 py-1 text-sm rounded border border-transparent hover:border-gray-300 dark:hover:border-gray-600 bg-transparent focus:bg-white dark:focus:bg-gray-700 text-gray-600 dark:text-gray-400 focus:text-gray-900 dark:focus:text-white placeholder-gray-400 focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                                                        <input type="hidden" name="target_quota" :value="country.quota">
+                                                        <input type="text" name="notes" :value="country.notes" placeholder="Add notes..." @focus="editing = true" @blur="if(editing) $el.form.submit()" class="w-full px-2 py-1 text-sm rounded border border-transparent hover:border-gray-300 dark:hover:border-gray-600 bg-transparent focus:bg-white dark:focus:bg-gray-700 text-gray-600 dark:text-gray-400 focus:text-gray-900 dark:focus:text-white placeholder-gray-400 focus:ring-2 focus:ring-purple-500 focus:border-transparent">
                                                     </form>
                                                 </td>
                                                 <td class="px-4 py-3 text-right w-52">
                                                     <div class="flex items-center justify-end gap-2">
-                                                        <a href="{{ route('qs-surveys.plan.universities', [$qsSurvey, 'country_id' => $country->id]) }}" class="text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 text-sm whitespace-nowrap">
+                                                        <a :href="'{{ route('qs-surveys.plan.universities', $qsSurvey) }}?country_id=' + country.id" class="text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 text-sm whitespace-nowrap">
                                                             View Universities
                                                         </a>
-                                                        <form action="{{ route('qs-surveys.plan.countries.remove', [$qsSurvey, $country]) }}" method="POST" onsubmit="return confirm('Remove this country from the plan?');">
+                                                        <form :action="`{{ url('qs-surveys/' . $qsSurvey->id . '/plan/countries') }}/${country.id}`" method="POST" onsubmit="return confirm('Remove this country from the plan?');">
                                                             @csrf
                                                             @method('DELETE')
                                                             <button type="submit" class="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 text-sm whitespace-nowrap">
@@ -228,7 +318,7 @@
                                                     </div>
                                                 </td>
                                             </tr>
-                                        @endforeach
+                                        </template>
                                     </tbody>
                                 </table>
                             </div>
@@ -279,11 +369,38 @@ function quotaManager(initialData, urls, csrfToken) {
         regionId: initialData.regionId,
         regionTarget: initialData.regionTarget,
         countries: initialData.countries,
-        // Store original values - this becomes the baseline for comparison
-        originalQuotas: initialData.countries.map(c => c.quota),
+        // Store original values with country IDs to track changes across sorting
+        originalQuotas: {},
         saving: false,
         message: '',
         saveTimeout: null,
+        sortTimeout: null,
+
+        init() {
+            // Initialize original quotas with country IDs as keys
+            this.countries.forEach(c => {
+                this.originalQuotas[c.id] = c.quota;
+            });
+        },
+
+        // Sort countries by quota (highest to lowest)
+        sortCountries() {
+            this.countries.sort((a, b) => {
+                const quotaA = parseInt(a.quota) || 0;
+                const quotaB = parseInt(b.quota) || 0;
+                return quotaB - quotaA; // Descending order
+            });
+        },
+
+        // Debounced sorting - waits 2 seconds after last change
+        scheduleSorting() {
+            if (this.sortTimeout) {
+                clearTimeout(this.sortTimeout);
+            }
+            this.sortTimeout = setTimeout(() => {
+                this.sortCountries();
+            }, 2000); // 2 second delay
+        },
 
         get totalQuota() {
             return this.countries.reduce((sum, c) => sum + (parseInt(c.quota) || 0), 0);
@@ -299,22 +416,28 @@ function quotaManager(initialData, urls, csrfToken) {
 
         // Check if any country has changes from original
         get hasChanges() {
-            return this.countries.some((c, i) => c.quota !== this.originalQuotas[i]);
+            return this.countries.some(c => c.quota !== this.originalQuotas[c.id]);
         },
 
-        // Get difference from original value for a country
+        // Get difference from original value for a country by ID
         getChange(index) {
-            return (parseInt(this.countries[index].quota) || 0) - (this.originalQuotas[index] || 0);
+            const country = this.countries[index];
+            return (parseInt(country.quota) || 0) - (this.originalQuotas[country.id] || 0);
         },
 
         // Accept all changes - make current values the new baseline
         acceptChanges() {
-            this.originalQuotas = this.countries.map(c => c.quota);
+            this.countries.forEach(c => {
+                this.originalQuotas[c.id] = c.quota;
+            });
             this.showMessage('Changes accepted');
         },
 
         async updateQuota(index) {
             const country = this.countries[index];
+            
+            // Schedule sorting with delay (2 seconds after last change)
+            this.scheduleSorting();
             
             // Debounce saves
             if (this.saveTimeout) {
@@ -376,6 +499,8 @@ function quotaManager(initialData, urls, csrfToken) {
                             this.countries[i].quota = serverCountry.quota;
                         }
                     }
+                    // Sort after distributing
+                    this.sortCountries();
                     this.showMessage(data.message || 'Quotas distributed evenly');
                 } else {
                     this.showMessage(data.message || 'Error distributing quotas');
