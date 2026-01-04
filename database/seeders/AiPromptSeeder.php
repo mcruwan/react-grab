@@ -252,27 +252,22 @@ Generate ONLY these fields: {fields_to_generate}
 
 **job_classifications**: {job_classifications_json}
 
-**broad_subject_category**: {broad_subjects_json}
+**broad_subject_categories**: {broad_subjects_json}
 
 **specific_subjects_by_category**: {specific_subjects_by_category_json}
 
+**subject_sub_specializations** (grouped by subject): {subject_sub_specializations_json}
+
 **genders**: {genders_json}
 
-**titles**: {titles_json}
-
-**academic_ranks**: {academic_ranks_json}
-
-**regional_knowledge**: {regional_knowledge_json}
-
-**social_engagement**: {social_engagement_json}
+**regional_knowledge_main**: {regional_knowledge_json}
 
 ## OUTPUT FORMAT
 
 Return ONLY a valid JSON object containing ONLY the requested fields (no markdown, no explanation).
 
-Example if generating title, gender, and years_in_academia:
+Example if generating gender and years_in_academia:
 {
-  "title": "dr",
   "gender": "male",
   "years_in_academia": 15
 }
@@ -282,13 +277,16 @@ CRITICAL RULES:
 - Use exact lowercase keys from the valid options lists
 - For "country" field: Use UPPERCASE 2-letter ISO codes ONLY (e.g., "PK" not "Pakistan", "US" not "USA", "GB" not "United Kingdom")
 - NEVER use full country names in these fields - ONLY 2-letter codes!
-- For broad_subject_category, return a SINGLE string value like "engineering_technology" (NOT an array)
-- For specific_subject_1 and specific_subject_2, ensure they align with the selected broad_subject_category
-- For regional_knowledge, use ONLY these values: "all_regions", "americas", "asia", "australia_new_zealand", "europe", or "middle_east_africa" (NOT country names!)
-- For academic_rank, use ONLY values from the academic_ranks list (NOT job classifications!)
+- For broad_subject_categories, return an ARRAY of strings like ["engineering_technology", "natural_sciences"]
+- For specific_subject_1 and specific_subject_2, ensure they align with the selected broad_subject_categories
+- For subject_sub_specializations, return a JSON object mapping subject codes to arrays of specializations
+- For regional_knowledge_main, use ONLY these values: "all_regions", "americas", "asia", "australia_new_zealand", "europe", or "middle_east_africa" (NOT country names!)
+- For regional_knowledge_sub, use appropriate sub-region codes based on the main region
 - For state_province, ONLY generate if country is "US" or "CN" (leave empty otherwise)
-- For boolean fields (research, teaching, administration, other), use true/false
-- For numeric fields (years_in_academia, publications_count, h_index), use numbers not strings
+- For boolean fields (research, teaching, contact_pref_*, optional_section_*), use true/false
+- For numeric fields (years_in_academia), use numbers not strings
+- For social engagement fields (social_climate_impact, social_disability_support, social_lgbt_equality, social_gender_equality, social_ethical_conduct, social_positive_impact), use integers 1-5 (Likert scale: 1=Strongly Disagree, 5=Strongly Agree)
+- For education_level_focus, use valid education level codes
 
 Generate the requested fields now:',
                 'variables' => [
@@ -299,6 +297,7 @@ Generate the requested fields now:',
                     ['name' => 'job_classifications_json', 'description' => 'JSON array of valid job classifications', 'required' => true],
                     ['name' => 'broad_subjects_json', 'description' => 'JSON array of valid broad subject categories', 'required' => true],
                     ['name' => 'specific_subjects_by_category_json', 'description' => 'JSON object mapping categories to specific subjects', 'required' => true],
+                    ['name' => 'subject_sub_specializations_json', 'description' => 'JSON object of subject sub-specializations grouped by subject', 'required' => true],
                     ['name' => 'genders_json', 'description' => 'JSON array of valid genders', 'required' => true],
                     ['name' => 'titles_json', 'description' => 'JSON array of valid titles', 'required' => true],
                     ['name' => 'academic_ranks_json', 'description' => 'JSON array of valid academic ranks', 'required' => true],

@@ -151,45 +151,59 @@ class AcademicGeneratorService
         // Define all fillable fields by category
         $fieldCategories = [
             'Personal Information' => [
-                'title' => 'Title',
+                'given_name' => 'Given Name',
+                'family_name' => 'Family Name',
                 'gender' => 'Gender',
                 'country' => 'Country',
-                'phone_number' => 'Phone Number',
-                'preferred_language' => 'Preferred Language',
             ],
             'Professional Information' => [
                 'department' => 'Department',
                 'job_title' => 'Job Title',
                 'job_classification' => 'Job Classification',
-                'academic_rank' => 'Academic Rank',
                 'years_in_academia' => 'Years in Academia',
             ],
             'Regional Expertise' => [
-                'regional_knowledge' => 'Regional Knowledge',
-                'state_province' => 'State/Province',
+                'regional_knowledge_main' => 'Main Regional Knowledge',
+                'regional_knowledge_sub' => 'Sub-Regional Knowledge',
+                'state_province' => 'State/Province (US/CN only)',
             ],
             'Subject Expertise' => [
-                'broad_subject_category' => 'Broad Subject Category',
+                'education_level_focus' => 'Education Level Focus',
+                'broad_subject_categories' => 'Broad Subject Categories',
                 'specific_subject_1' => 'Specific Subject 1',
                 'specific_subject_2' => 'Specific Subject 2',
-                'specialized_in' => 'Specialized In',
+                'subject_sub_specializations' => 'Subject Sub-Specializations',
             ],
             'Research & Teaching' => [
-                'research' => 'Research',
-                'teaching' => 'Teaching',
-                'administration' => 'Administration',
-                'other' => 'Other Activities',
-                'publications_count' => 'Publications Count',
-                'h_index' => 'H-Index',
+                'research' => 'Involved in Research',
+                'teaching' => 'Involved in Teaching',
+            ],
+            'Social Engagement' => [
+                'social_climate_impact' => 'Climate Change Impact',
+                'social_disability_support' => 'Disability Support',
+                'social_lgbt_equality' => 'LGBTQ+ Equality',
+                'social_gender_equality' => 'Gender Equality',
+                'social_ethical_conduct' => 'Ethical Research Conduct',
+                'social_positive_impact' => 'Positive Social Impact',
+            ],
+            'Contact Preferences' => [
+                'contact_pref_insights' => 'Receive QS Insights',
+                'contact_pref_research' => 'Participate in Research',
+                'contact_pref_future_surveys' => 'Future Survey Invitations',
+            ],
+            'Optional Survey Sections' => [
+                'optional_section_online_learning' => 'Online Learning Section',
+                'optional_section_student_flow' => 'Student Flow Section',
+                'optional_section_student_experience' => 'Student Experience Section',
             ],
             'Academic Identity' => [
                 'orcid_id' => 'ORCID iD',
-                'website_url' => 'Website URL',
-                'linkedin_url' => 'LinkedIn URL',
             ],
-            'Additional Information' => [
-                'influenced_decision' => 'Influenced Decision',
-                'social_engagement' => 'Social Engagement',
+            'Status & Metadata' => [
+                'status' => 'Status',
+                'source_recruitment_method' => 'Recruitment Source',
+                'consent_status' => 'Consent Status',
+                'notes' => 'Notes',
             ],
         ];
 
@@ -289,14 +303,24 @@ class AcademicGeneratorService
         }
 
         // Build context-aware prompt using the database-stored prompt
-        $prompt = $this->buildCompletionPromptFromDatabase($academic, $fieldsToGenerate);
+        $promptData = $this->buildCompletionPromptFromDatabase($academic, $fieldsToGenerate);
         
-        // Store for later retrieval
-        $this->lastPrompt = $prompt;
+        // Handle both array (from database render) and string (from fallback) formats
+        if (is_array($promptData)) {
+            $systemMessage = $promptData['system_message'] ?? $promptData['system'] ?? '';
+            $userPrompt = $promptData['user_prompt'] ?? $promptData['user'] ?? '';
+            $this->lastPrompt = $systemMessage . "\n\n" . $userPrompt;
+        } else {
+            // Legacy string format - use empty system message
+            $systemMessage = '';
+            $userPrompt = $promptData;
+            $this->lastPrompt = $promptData;
+        }
+        
         $this->lastModelId = $modelId;
 
         // Call OpenRouter API
-        $response = $this->callOpenRouter($apiKey, $modelId, $prompt);
+        $response = $this->callOpenRouter($apiKey, $modelId, $systemMessage, $userPrompt);
 
         // Parse and validate the response
         $data = $this->parseCompletionResponse($response, $fieldsToGenerate);
@@ -327,8 +351,17 @@ class AcademicGeneratorService
         }
 
         // Special handling for numeric fields - 0 is still a value
-        if (in_array($fieldKey, ['years_in_academia', 'publications_count', 'h_index'])) {
+        // Social engagement fields use Likert scale (1-5), so 0 is not a valid value
+        $numericFields = ['years_in_academia'];
+        $likertFields = ['social_climate_impact', 'social_disability_support', 'social_lgbt_equality', 
+                        'social_gender_equality', 'social_ethical_conduct', 'social_positive_impact'];
+        
+        if (in_array($fieldKey, $numericFields)) {
             return is_numeric($value);
+        }
+        
+        if (in_array($fieldKey, $likertFields)) {
+            return is_numeric($value) && $value > 0;
         }
 
         // For objects, check if they're not empty
@@ -377,13 +410,14 @@ class AcademicGeneratorService
         
         // Map field keys to their option keys
         $optionMap = [
-            'title' => 'titles',
             'gender' => 'genders',
             'country' => 'countries',
             'job_classification' => 'job_classifications',
-            'academic_rank' => 'academic_ranks',
-            'regional_knowledge' => 'regional_knowledge_main', // Database field is regional_knowledge, options key is regional_knowledge_main
-            'social_engagement' => 'social_engagement',
+            'regional_knowledge_main' => 'regional_knowledge_main',
+            'regional_knowledge_sub' => 'regional_knowledge_sub',
+            'education_level_focus' => 'education_levels',
+            'status' => 'statuses',
+            'consent_status' => 'consent_statuses',
         ];
 
         // Convert value to string before using as array key
@@ -398,8 +432,9 @@ class AcademicGeneratorService
 
     /**
      * Build completion prompt using database-stored prompt template.
+     * @return array|string Array from database template or string from fallback
      */
-    protected function buildCompletionPromptFromDatabase($academic, array $fieldsToGenerate): string
+    protected function buildCompletionPromptFromDatabase($academic, array $fieldsToGenerate)
     {
         $options = academic_options();
 
@@ -410,7 +445,6 @@ class AcademicGeneratorService
             'Family Name' => $academic->family_name,
             'University' => optional($academic->university)->name ?? 'Not specified',
             'Country' => $academic->country ?? 'Not specified',
-            'Title' => $academic->title ? $this->formatFieldValue($academic->title, 'title') : 'Not specified',
             'Gender' => $academic->gender ? $this->formatFieldValue($academic->gender, 'gender') : 'Not specified',
             'Department' => $academic->department ?? 'Not specified',
             'Job Title' => $academic->job_title ?? 'Not specified',
@@ -464,6 +498,7 @@ class AcademicGeneratorService
             'job_classifications_json' => json_encode(array_keys($options['job_classifications'] ?? [])),
             'broad_subjects_json' => json_encode(array_keys($options['broad_subject_categories'] ?? [])),
             'specific_subjects_by_category_json' => json_encode($options['specific_subjects_by_category'] ?? []),
+            'subject_sub_specializations_json' => json_encode($options['subject_sub_specializations'] ?? []),
             'genders_json' => json_encode(array_keys($options['genders'] ?? [])),
             'titles_json' => json_encode(array_keys($options['titles'] ?? [])),
             'academic_ranks_json' => json_encode(array_keys($options['academic_ranks'] ?? [])),
@@ -499,7 +534,6 @@ class AcademicGeneratorService
             'Family Name' => $academic->family_name,
             'University' => optional($academic->university)->name ?? 'Not specified',
             'Country' => $academic->country ?? 'Not specified',
-            'Title' => $academic->title ? $this->formatFieldValue($academic->title, 'title') : 'Not specified',
             'Gender' => $academic->gender ? $this->formatFieldValue($academic->gender, 'gender') : 'Not specified',
             'Department' => $academic->department ?? 'Not specified',
             'Job Title' => $academic->job_title ?? 'Not specified',
@@ -591,21 +625,14 @@ Generate ONLY these fields: {$fieldsToGenerateStr}
 
 **genders**: {$gendersJson}
 
-**titles**: {$titlesJson}
-
-**academic_ranks**: {$academicRanksJson}
-
-**regional_knowledge**: {$regionalKnowledgeJson}
-
-**social_engagement**: {$socialEngagementJson}
+**regional_knowledge_main**: {$regionalKnowledgeJson}
 
 ## OUTPUT FORMAT
 
 Return ONLY a valid JSON object containing ONLY the requested fields (no markdown, no explanation).
 
-Example if generating title, gender, and years_in_academia:
+Example if generating gender and years_in_academia:
 {
-  "title": "dr",
   "gender": "male",
   "years_in_academia": 15
 }
@@ -615,13 +642,16 @@ CRITICAL RULES:
 - Use exact lowercase keys from the valid options lists
 - For "country" field: Use UPPERCASE 2-letter ISO codes ONLY (e.g., "PK" not "Pakistan", "US" not "USA", "GB" not "United Kingdom")
 - NEVER use full country names in these fields - ONLY 2-letter codes!
-- For broad_subject_category, return a SINGLE string value like "engineering_technology" (NOT an array)
-- For specific_subject_1 and specific_subject_2, ensure they align with the selected broad_subject_category
-- For regional_knowledge, use ONLY these values: "all_regions", "americas", "asia_australia_new_zealand", or "europe_middle_east_africa" (NOT country names!)
-- For academic_rank, use ONLY values from the academic_ranks list (NOT job classifications!)
+- For broad_subject_categories, return an ARRAY of strings like ["engineering_technology", "natural_sciences"]
+- For specific_subject_1 and specific_subject_2, ensure they align with the selected broad_subject_categories
+- For subject_sub_specializations, return a JSON object mapping subject codes to arrays of specializations
+- For regional_knowledge_main, use ONLY these values: "all_regions", "americas", "asia", "australia_new_zealand", "europe", or "middle_east_africa" (NOT country names!)
+- For regional_knowledge_sub, use appropriate sub-region codes based on the main region
 - For state_province, ONLY generate if country is "US" or "CN" (leave empty otherwise)
-- For boolean fields (research, teaching, administration, other), use true/false
-- For numeric fields (years_in_academia, publications_count, h_index), use numbers not strings
+- For boolean fields (research, teaching, contact_pref_*, optional_section_*), use true/false
+- For numeric fields (years_in_academia), use numbers not strings
+- For social engagement fields (social_climate_impact, social_disability_support, social_lgbt_equality, social_gender_equality, social_ethical_conduct, social_positive_impact), use integers 1-5 (Likert scale: 1=Strongly Disagree, 5=Strongly Agree)
+- For education_level_focus, use valid education level codes
 
 Generate the requested fields now:
 PROMPT;
@@ -694,8 +724,19 @@ PROMPT;
                 : $data['broad_subject_categories'];
             unset($data['broad_subject_categories']);
         }
+        // Handle subject_sub_specializations - ensure it's properly formatted JSON
         if (isset($data['subject_sub_specializations'])) {
-            unset($data['subject_sub_specializations']); // No longer exists in database
+            if (is_string($data['subject_sub_specializations'])) {
+                // If it's a JSON string, decode it
+                $decoded = json_decode($data['subject_sub_specializations'], true);
+                if (json_last_error() === JSON_ERROR_NONE) {
+                    $data['subject_sub_specializations'] = $decoded;
+                }
+            }
+            // Ensure it's an object/array, not an empty string
+            if (empty($data['subject_sub_specializations'])) {
+                $data['subject_sub_specializations'] = [];
+            }
         }
 
         // Type casting for numeric fields

@@ -71,6 +71,7 @@
         $professionalFiltersCount = !empty($hiringDecisionLevels) ? count($hiringDecisionLevels) : 0;
         
         $surveyFiltersCount = !empty($surveys) ? count($surveys) : 0;
+        if(!empty($noSurvey)) $surveyFiltersCount++;
 
         $activeFilterCount = $basicFiltersCount + $employerFiltersCount + $professionalFiltersCount + $surveyFiltersCount;
     @endphp
@@ -144,6 +145,7 @@
                 ['key' => 'employer_id', 'label' => 'Employer', 'value' => $employerFilter !== 'all' ? $employerFilter : null, 'options' => $selectedEmployerName ? [$employerFilter => $selectedEmployerName] : []],
                 ['key' => 'hiring_decision_levels', 'label' => 'Hiring Level', 'options' => $hiringDecisionLevelOptions],
                 ['key' => 'surveys', 'label' => 'Survey', 'options' => $qsSurveys->pluck('name', 'id')->toArray()],
+                ['key' => 'no_survey', 'label' => 'Not in Surveys', 'options' => ['1' => 'Yes']],
             ]" />
             
             <div x-show="showFilters" x-transition class="border-t border-gray-200 dark:border-gray-700">
@@ -238,13 +240,30 @@
                             </svg>
                         </x-slot>
                         
-                        <x-multi-select-filter
-                            name="surveys"
-                            label="QS Survey Participation"
-                            :options="$qsSurveys->map(fn($s) => ['id' => $s->id, 'name' => $s->name . ' (' . $s->year . ')'])->toArray()"
-                            :selected="$surveys ?? []"
-                            allText="All Surveys"
-                        />
+                        <div x-data="{ noSurvey: {{ !empty($noSurvey) ? 'true' : 'false' }} }">
+                            <!-- Not in any survey checkbox -->
+                            <div class="mb-4">
+                                <label class="flex items-center cursor-pointer">
+                                    <input type="checkbox" 
+                                           name="no_survey" 
+                                           value="1"
+                                           x-model="noSurvey"
+                                           class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400">
+                                    <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">Not in any survey</span>
+                                </label>
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400 ml-6">Show only contacts with no survey participation</p>
+                            </div>
+
+                            <div :class="{ 'opacity-50 pointer-events-none': noSurvey }">
+                                <x-multi-select-filter
+                                    name="surveys"
+                                    label="QS Survey Participation"
+                                    :options="$qsSurveys->map(fn($s) => ['id' => $s->id, 'name' => $s->name . ' (' . $s->year . ')'])->toArray()"
+                                    :selected="$surveys ?? []"
+                                    allText="All Surveys"
+                                />
+                            </div>
+                        </div>
                     </x-filter-group>
                     
                     <div class="flex gap-3 mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">

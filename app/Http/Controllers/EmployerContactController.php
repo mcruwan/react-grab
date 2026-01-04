@@ -16,10 +16,10 @@ class EmployerContactController extends Controller
     /**
      * Display a listing of employer contacts.
      */
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
         $sessionPrefix = 'employer_contacts_index_';
-        $filterKeys = ['search', 'status', 'employer_id', 'country', 'hiring_decision_levels', 'surveys', 'sort', 'direction', 'per_page'];
+        $filterKeys = ['search', 'status', 'employer_id', 'country', 'hiring_decision_levels', 'surveys', 'no_survey', 'sort', 'direction', 'per_page'];
 
         // Reset filters if requested
         if ($request->has('clear_filters')) {
@@ -58,6 +58,7 @@ class EmployerContactController extends Controller
         if (!is_array($surveys)) {
             $surveys = [];
         }
+        $noSurvey = $request->query('no_survey') === '1';
         $sortField = $request->query('sort', 'family_name');
         $sortDirection = $request->query('direction', 'asc');
         $perPage = (int) $request->query('per_page', 25);
@@ -101,7 +102,10 @@ class EmployerContactController extends Controller
         }
 
         // Apply survey participation filter
-        if (!empty($surveys)) {
+        if ($noSurvey) {
+            // Filter contacts NOT in any survey
+            $query->whereDoesntHave('qsSurveyParticipations');
+        } elseif (!empty($surveys)) {
             $query->whereHas('qsSurveyParticipations', function ($q) use ($surveys) {
                 $q->whereIn('qs_survey_id', $surveys);
             });
@@ -147,6 +151,7 @@ class EmployerContactController extends Controller
             'countryFilter',
             'hiringDecisionLevels',
             'surveys',
+            'noSurvey',
             'employers',
             'countries',
             'qsSurveys',

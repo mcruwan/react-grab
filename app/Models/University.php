@@ -215,6 +215,7 @@ class University extends Model
 
     /**
      * Scope a query to search universities with advanced matching.
+     * Prioritizes full matches and requires multiple keywords to match (AND logic).
      */
     public function scopeSearch($query, $search)
     {
@@ -228,21 +229,39 @@ class University extends Model
         // Split search term by spaces to handle multi-word searches
         $keywords = array_filter(explode(' ', $searchTerm));
         
-        return $query->where(function($q) use ($searchTerm, $keywords) {
-            // Primary search in main fields
-            $q->where('name', 'like', "%{$searchTerm}%")
-              ->orWhere('city', 'like', "%{$searchTerm}%")
-              ->orWhere('country', 'like', "%{$searchTerm}%")
-              ->orWhere('website_url', 'like', "%{$searchTerm}%")
+        // Filter out very common words that would match too many universities
+        $commonWords = ['university', 'of', 'the', 'college', 'institute', 'national', 'state'];
+        $meaningfulKeywords = array_filter($keywords, function($keyword) use ($commonWords) {
+            return strlen($keyword) >= 3 && !in_array(strtolower($keyword), $commonWords);
+        });
+        
+        return $query->where(function($q) use ($searchTerm, $keywords, $meaningfulKeywords) {
+            // Priority 1: Exact or near-exact match in university name
+            $q->where('name', 'like', "%{$searchTerm}%");
+            
+            // Priority 2: Match in city or country with full search term
+            $q->orWhere('city', 'like', "%{$searchTerm}%")
+              ->orWhere('country', 'like', "%{$searchTerm}%");
+            
+            // Priority 3: Match in other text fields with full search term
+            $q->orWhere('website_url', 'like', "%{$searchTerm}%")
               ->orWhere('description', 'like', "%{$searchTerm}%")
               ->orWhere('subject_strengths', 'like', "%{$searchTerm}%")
               ->orWhere('affiliations', 'like', "%{$searchTerm}%");
             
-            // Search with each keyword separately
-            foreach ($keywords as $keyword) {
-                if (strlen($keyword) >= 2) {
-                    $q->orWhere('name', 'like', "%{$keyword}%")
-                      ->orWhere('city', 'like', "%{$keyword}%")
+            // Priority 4: If multiple meaningful keywords exist, require ALL to match in name (AND logic)
+            if (count($meaningfulKeywords) >= 2) {
+                $q->orWhere(function($subQ) use ($meaningfulKeywords) {
+                    foreach ($meaningfulKeywords as $keyword) {
+                        $subQ->where('name', 'like', "%{$keyword}%");
+                    }
+                });
+            }
+            
+            // Priority 5: Match in city/country for meaningful keywords (only if we have 1-2 keywords)
+            if (count($meaningfulKeywords) >= 1 && count($meaningfulKeywords) <= 2) {
+                foreach ($meaningfulKeywords as $keyword) {
+                    $q->orWhere('city', 'like', "%{$keyword}%")
                       ->orWhere('country', 'like', "%{$keyword}%");
                 }
             }

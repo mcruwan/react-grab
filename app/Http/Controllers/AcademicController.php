@@ -841,15 +841,19 @@ class AcademicController extends Controller
             ]);
             
             try {
-                // List of known fillable fields for validation
+                // List of known fillable fields for validation (matches Academic model fillable array)
                 $fillableFields = [
                     'given_name', 'family_name', 'gender', 'country',
                     'state_province', 'department', 'job_title', 'job_classification',
-                    'university_id', 'years_in_academia', 'regional_knowledge',
-                    'broad_subject_category', 'specific_subject_1', 'specific_subject_2',
-                    'specialized_in', 'research', 'teaching', 'administration',
-                    'publications_count', 'h_index', 'academic_rank', 'preferred_language',
-                    'orcid_id', 'status', 'consent_status', 'source_recruitment_method', 'notes'
+                    'university_id', 'years_in_academia', 'education_level_focus',
+                    'regional_knowledge_main', 'regional_knowledge_sub',
+                    'broad_subject_categories', 'specific_subject_1', 'specific_subject_2',
+                    'subject_sub_specializations', 'research', 'teaching', 'orcid_id',
+                    'social_climate_impact', 'social_disability_support', 'social_lgbt_equality',
+                    'social_gender_equality', 'social_ethical_conduct', 'social_positive_impact',
+                    'contact_pref_insights', 'contact_pref_research', 'contact_pref_future_surveys',
+                    'optional_section_online_learning', 'optional_section_student_flow', 'optional_section_student_experience',
+                    'status', 'source_recruitment_method', 'consent_status', 'notes'
                 ];
                 
                 // Get valid option values for validation
@@ -867,16 +871,29 @@ class AcademicController extends Controller
                     }
                     
                     // Validate option fields against allowed values
-                    if ($field === 'regional_knowledge' && !empty($value)) {
+                    if ($field === 'regional_knowledge_main' && !empty($value)) {
                         $validRegions = array_keys($options['regional_knowledge_main'] ?? []);
                         if (!in_array($value, $validRegions)) {
-                            \Illuminate\Support\Facades\Log::warning('Invalid regional_knowledge value, defaulting to all_regions', [
+                            \Illuminate\Support\Facades\Log::warning('Invalid regional_knowledge_main value, defaulting to all_regions', [
                                 'field' => $field,
                                 'invalid_value' => $value,
                                 'valid_options' => $validRegions,
                                 'academic_id' => $academic->id,
                             ]);
                             $value = 'all_regions'; // Default to all_regions if invalid
+                        }
+                    }
+                    
+                    if ($field === 'regional_knowledge_sub' && !empty($value)) {
+                        $validSubRegions = array_keys($options['regional_knowledge_sub'] ?? []);
+                        if (!in_array($value, $validSubRegions)) {
+                            \Illuminate\Support\Facades\Log::warning('Invalid regional_knowledge_sub value, skipping', [
+                                'field' => $field,
+                                'invalid_value' => $value,
+                                'valid_options' => $validSubRegions,
+                                'academic_id' => $academic->id,
+                            ]);
+                            continue; // Skip to next field
                         }
                     }
                     

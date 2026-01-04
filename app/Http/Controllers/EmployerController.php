@@ -15,10 +15,10 @@ class EmployerController extends Controller
     /**
      * Display a listing of employers with filtering.
      */
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
         $sessionPrefix = 'employers_index_';
-        $filterKeys = ['search', 'status', 'country', 'size', 'surveys', 'sort', 'direction', 'per_page'];
+        $filterKeys = ['search', 'status', 'country', 'size', 'surveys', 'no_survey', 'sort', 'direction', 'per_page'];
 
         // Reset filters if requested
         if ($request->has('clear_filters')) {
@@ -53,6 +53,7 @@ class EmployerController extends Controller
         if (!is_array($surveys)) {
             $surveys = [];
         }
+        $noSurvey = $request->query('no_survey') === '1';
         $sortField = $request->query('sort', 'name');
         $sortDirection = $request->query('direction', 'asc');
         $perPage = (int) $request->query('per_page', 25);
@@ -86,7 +87,10 @@ class EmployerController extends Controller
         }
 
         // Apply survey participation filter
-        if (!empty($surveys)) {
+        if ($noSurvey) {
+            // Filter employers NOT in any survey (via their contacts)
+            $query->whereDoesntHave('contacts.qsSurveyParticipations');
+        } elseif (!empty($surveys)) {
             $query->whereHas('contacts.qsSurveyParticipations', function ($q) use ($surveys) {
                 $q->whereIn('qs_survey_id', $surveys);
             });
@@ -121,6 +125,7 @@ class EmployerController extends Controller
             'countryFilter',
             'sizeFilter',
             'surveys',
+            'noSurvey',
             'countries',
             'sizes',
             'qsSurveys',
