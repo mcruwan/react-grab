@@ -79,3 +79,4 @@ When a user attempts to add a duplicate email:
 - `database/migrations/2025_12_30_135529_add_unique_constraint_to_employer_contact_emails.php`
 
 
+
