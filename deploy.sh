@@ -38,20 +38,27 @@ php artisan cache:clear
 php artisan view:clear
 php artisan route:clear
 
-# Step 5: Rebuild caches
+# Step 5: Copy prototype files
+echo -e "${YELLOW}📋 Copying prototype files...${NC}"
+mkdir -p public/prototypes/surveys
+cp -f "docs/02_Domains/Academic Survey/Prototypes"/*.html public/prototypes/surveys/ 2>/dev/null || echo "No academic prototypes found"
+cp -f "docs/02_Domains/Employer Survey/Prototypes"/*.html public/prototypes/surveys/ 2>/dev/null || echo "No employer prototypes found"
+cp -f "docs/02_Domains/Surveys/Prototypes"/*.html public/prototypes/surveys/ 2>/dev/null || echo "No survey index found"
+
+# Step 6: Rebuild caches
 echo -e "${YELLOW}⚡ Rebuilding caches...${NC}"
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache
 php artisan event:cache
 
-# Step 6: Restart queue workers (if using queues)
+# Step 7: Restart queue workers (if using queues)
 if [ -f "artisan" ]; then
     echo -e "${YELLOW}🔄 Restarting queue workers...${NC}"
     php artisan queue:restart 2>/dev/null || echo "No queue workers to restart"
 fi
 
-# Step 7: First time setup only
+# Step 8: First time setup only
 if [ "$FIRST_TIME" = true ]; then
     echo -e "${YELLOW}🔐 Running first-time setup...${NC}"
     
@@ -66,7 +73,7 @@ if [ "$FIRST_TIME" = true ]; then
     # php artisan db:seed --force
 fi
 
-# Step 8: Verify deployment
+# Step 9: Verify deployment
 echo -e "${YELLOW}✅ Verifying deployment...${NC}"
 php artisan about
 
