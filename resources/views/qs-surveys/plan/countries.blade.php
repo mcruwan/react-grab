@@ -115,20 +115,75 @@
             </div>
 
             {{-- Add Country Form --}}
-            <div x-show="showForm" x-collapse class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
-                <form action="{{ route('qs-surveys.plan.countries.add', $qsSurvey) }}" method="POST" class="p-4">
+            <div x-show="showForm" x-collapse class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-visible">
+                <form action="{{ route('qs-surveys.plan.countries.add', $qsSurvey) }}" method="POST" class="p-4 relative" x-data="countrySelector()">
                     @csrf
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
                             <label for="country_code" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Country</label>
-                            <select name="country_code" id="country_code" class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent" required>
-                                <option value="">Select country...</option>
-                                @foreach($allCountries as $country)
-                                    @if(!in_array($country->code, $planCountryCodes))
-                                        <option value="{{ $country->code }}">{{ $country->name }} ({{ $country->code }})</option>
-                                    @endif
-                                @endforeach
-                            </select>
+                            <input type="hidden" name="country_code" x-model="selectedCountry" required>
+                            
+                            <!-- Custom Searchable Dropdown -->
+                            <div class="relative" @click.away="countryDropdownOpen = false">
+                                <button type="button"
+                                        @click="countryDropdownOpen = !countryDropdownOpen; if(countryDropdownOpen) $nextTick(() => $refs.countrySearchInput?.focus())"
+                                        class="w-full flex items-center justify-between px-3 py-2.5 text-left bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 dark:focus:ring-purple-400 transition-colors"
+                                        :class="{ 'ring-2 ring-purple-500 border-purple-500': countryDropdownOpen }">
+                                    <span x-text="selectedCountryName || 'Select country...'" 
+                                          :class="!selectedCountryName ? 'text-gray-500 dark:text-gray-400' : 'text-gray-900 dark:text-white'">
+                                        Select country...
+                                    </span>
+                                    <svg class="w-5 h-5 text-gray-400 transition-transform" 
+                                         :class="{ 'transform rotate-180': countryDropdownOpen }"
+                                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                    </svg>
+                                </button>
+                                
+                                <div x-show="countryDropdownOpen"
+                                     x-cloak
+                                     x-transition:enter="transition ease-out duration-100"
+                                     x-transition:enter-start="opacity-0 scale-95"
+                                     x-transition:enter-end="opacity-100 scale-100"
+                                     x-transition:leave="transition ease-in duration-75"
+                                     x-transition:leave-start="opacity-100 scale-100"
+                                     x-transition:leave-end="opacity-0 scale-95"
+                                     class="absolute z-[9999] mt-1 w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-lg shadow-xl overflow-hidden"
+                                     style="position: absolute; top: 100%; left: 0;"
+                                     @click.stop>
+                                    
+                                    <!-- Search Input -->
+                                    <div class="p-2 border-b border-gray-200 dark:border-gray-600" @click.stop>
+                                        <input type="text"
+                                               x-ref="countrySearchInput"
+                                               x-model="countrySearchQuery"
+                                               @keydown.escape="countryDropdownOpen = false"
+                                               @keydown.enter.prevent=""
+                                               @click.stop
+                                               placeholder="Search countries..."
+                                               class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm focus:ring-2 focus:ring-purple-500 dark:focus:ring-purple-400 focus:border-purple-500 dark:focus:border-purple-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
+                                    </div>
+                                    
+                                    <!-- Countries List -->
+                                    <div class="max-h-60 overflow-y-auto">
+                                        <template x-for="country in filteredCountries" :key="country.code">
+                                            <button type="button"
+                                                    @click="selectCountry(country)"
+                                                    class="w-full px-3 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center justify-between transition-colors"
+                                                    :class="{ 'bg-purple-50 dark:bg-purple-900/20': selectedCountry === country.code }">
+                                                <span class="text-sm text-gray-900 dark:text-white" x-text="country.name"></span>
+                                                <span class="text-xs text-gray-500 dark:text-gray-400 font-mono" x-text="country.code"></span>
+                                            </button>
+                                        </template>
+                                        
+                                        <!-- No Results -->
+                                        <div x-show="filteredCountries.length === 0" 
+                                             class="px-3 py-4 text-center text-sm text-gray-500 dark:text-gray-400">
+                                            No countries found
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                         <div>
                             <label for="target_quota" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Target Quota</label>
@@ -368,6 +423,54 @@
 
 @push('scripts')
 <script>
+function countrySelector() {
+    return {
+        countryDropdownOpen: false,
+        selectedCountry: '',
+        selectedCountryName: '',
+        countrySearchQuery: '',
+        countries: @json($allCountries->filter(fn($country) => !in_array($country->code, $planCountryCodes))->map(fn($country) => ['code' => $country->code, 'name' => $country->name])->values()),
+        
+        init() {
+            // Debug: Log countries count and check for Latvia
+            console.log('Total countries in dropdown:', this.countries.length);
+            const latvia = this.countries.find(c => c.code === 'LV');
+            if (latvia) {
+                console.log('Latvia found in dropdown:', latvia);
+            } else {
+                console.log('Latvia NOT found in dropdown - likely already in plan');
+            }
+            
+            // Set initial selected country name if there's an old value
+            if (this.selectedCountry) {
+                const country = this.countries.find(c => c.code === this.selectedCountry);
+                if (country) {
+                    this.selectedCountryName = country.name;
+                }
+            }
+        },
+        
+        get filteredCountries() {
+            if (!this.countrySearchQuery || !this.countrySearchQuery.trim()) {
+                return this.countries;
+            }
+            const query = this.countrySearchQuery.toLowerCase().trim();
+            const filtered = this.countries.filter(country => 
+                country.name.toLowerCase().includes(query) || 
+                country.code.toLowerCase().includes(query)
+            );
+            return filtered;
+        },
+        
+        selectCountry(country) {
+            this.selectedCountry = country.code;
+            this.selectedCountryName = country.name;
+            this.countryDropdownOpen = false;
+            this.countrySearchQuery = '';
+        }
+    };
+}
+
 function quotaManager(initialData, urls, csrfToken) {
     return {
         regionId: initialData.regionId,
