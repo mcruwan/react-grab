@@ -20,6 +20,16 @@ class QsPlanUniversity extends Model
         'qs_plan_country_id',
         'university_id',
         'notes',
+        'is_preselected',
+    ];
+
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'is_preselected' => 'boolean',
     ];
 
     /**

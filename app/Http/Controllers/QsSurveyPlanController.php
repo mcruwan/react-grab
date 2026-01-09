@@ -509,6 +509,7 @@ class QsSurveyPlanController extends Controller
         $selectedPlanCountry = null;
         $search = $request->get('search');
         $statusFilter = $request->get('status', 'all'); // all, in_survey, not_in_survey
+        $preselectedFilter = $request->get('preselected', 'all'); // all, yes, no
 
         // Build query for plan universities
         $universitiesQuery = $plan->universities()
@@ -527,6 +528,13 @@ class QsSurveyPlanController extends Controller
             $universitiesQuery->whereHas('university', function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%");
             });
+        }
+
+        // Apply preselected filter at query level
+        if ($preselectedFilter === 'yes') {
+            $universitiesQuery->where('is_preselected', true);
+        } elseif ($preselectedFilter === 'no') {
+            $universitiesQuery->where('is_preselected', false);
         }
 
         $planUniversities = $universitiesQuery->get();
@@ -548,7 +556,8 @@ class QsSurveyPlanController extends Controller
             'selectedCountryId',
             'selectedPlanCountry',
             'search',
-            'statusFilter'
+            'statusFilter',
+            'preselectedFilter'
         ));
     }
 

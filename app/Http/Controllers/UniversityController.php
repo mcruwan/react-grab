@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\University;
 use App\Models\AppSetting;
 use App\Models\QsSurvey;
+use App\Models\QsPlanCountry;
+use App\Models\QsPlanUniversity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -262,7 +264,7 @@ class UniversityController extends Controller
     /**
      * Show the form for creating a new university.
      */
-    public function create()
+    public function create(Request $request)
     {
         // Check if user is Manager (view-only access)
         if (auth()->user()->isManager()) {
@@ -270,7 +272,24 @@ class UniversityController extends Controller
                 ->with('error', 'You do not have permission to create universities. View-only access.');
         }
 
-        return view('universities.create');
+        // Check for preselect context (coming from plan universities page)
+        $preselectContext = null;
+        if ($request->filled('qs_survey_id') && $request->filled('plan_country_id')) {
+            $qsSurvey = QsSurvey::find($request->qs_survey_id);
+            $planCountry = QsPlanCountry::find($request->plan_country_id);
+            
+            if ($qsSurvey && $planCountry && $planCountry->plan && $planCountry->plan->qs_survey_id === $qsSurvey->id) {
+                $preselectContext = [
+                    'qs_survey_id' => $qsSurvey->id,
+                    'plan_country_id' => $planCountry->id,
+                    'country_code' => $planCountry->country_code,
+                    'country_name' => $planCountry->country_name,
+                    'survey_name' => $qsSurvey->name,
+                ];
+            }
+        }
+
+        return view('universities.create', compact('preselectContext'));
     }
 
     /**
@@ -306,6 +325,28 @@ class UniversityController extends Controller
 
         // Clear cache
         Cache::forget('university_countries');
+
+        // Handle preselect context - auto-add to plan if coming from plan universities page
+        if ($request->filled('qs_survey_id') && $request->filled('plan_country_id')) {
+            $qsSurvey = QsSurvey::find($request->qs_survey_id);
+            $planCountry = QsPlanCountry::find($request->plan_country_id);
+            
+            if ($qsSurvey && $planCountry && $planCountry->plan && $planCountry->plan->qs_survey_id === $qsSurvey->id) {
+                // Add university to plan with preselected flag
+                QsPlanUniversity::create([
+                    'qs_plan_id' => $planCountry->plan->id,
+                    'qs_plan_country_id' => $planCountry->id,
+                    'university_id' => $university->id,
+                    'is_preselected' => true,
+                ]);
+
+                // Redirect back to plan universities page
+                return redirect()->route('qs-surveys.plan.universities', [
+                    'qsSurvey' => $qsSurvey,
+                    'country_id' => $planCountry->id,
+                ])->with('success', 'University created and added to plan as preselected.');
+            }
+        }
 
         return redirect()->route('universities.show', $university)
             ->with('success', 'University created successfully.');

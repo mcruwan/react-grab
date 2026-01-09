@@ -59,6 +59,13 @@
                                 <option value="not_in_survey" {{ $statusFilter === 'not_in_survey' ? 'selected' : '' }}>Not in Survey</option>
                             </select>
                         </div>
+                        <div>
+                            <select name="preselected" class="px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                                <option value="all" {{ $preselectedFilter === 'all' ? 'selected' : '' }}>All Sources</option>
+                                <option value="yes" {{ $preselectedFilter === 'yes' ? 'selected' : '' }}>Preselected</option>
+                                <option value="no" {{ $preselectedFilter === 'no' ? 'selected' : '' }}>Added from Search</option>
+                            </select>
+                        </div>
                         <button type="submit" class="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-sm font-medium rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
                             Filter
                         </button>
@@ -78,15 +85,27 @@
                                     Select Country
                                 @endif
                             </h2>
-                            <button 
-                                @click="$el.closest('.space-y-6').querySelector('#plan-universities-section').scrollIntoView({ behavior: 'smooth', block: 'start' })"
-                                class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded-lg transition-colors"
-                            >
-                                <span>View Selected</span>
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                                </svg>
-                            </button>
+                            <div class="flex items-center gap-2">
+                                @if($selectedPlanCountry)
+                                    <a href="{{ route('universities.create', ['qs_survey_id' => $qsSurvey->id, 'plan_country_id' => $selectedPlanCountry->id]) }}"
+                                        class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-white bg-purple-600 hover:bg-purple-700 dark:bg-purple-500 dark:hover:bg-purple-600 rounded-lg transition-colors shadow-sm"
+                                    >
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                                        </svg>
+                                        <span>Add New University</span>
+                                    </a>
+                                @endif
+                                <button 
+                                    @click="$el.closest('.space-y-6').querySelector('#plan-universities-section').scrollIntoView({ behavior: 'smooth', block: 'start' })"
+                                    class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded-lg transition-colors"
+                                >
+                                    <span>View Selected</span>
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                    </svg>
+                                </button>
+                            </div>
                         </div>
                     </div>
                     <div class="p-4">
@@ -303,7 +322,17 @@
                                             <td class="px-4 py-3">
                                                 <div class="flex items-center gap-2">
                                                     <div>
-                                                        <div class="font-medium text-gray-900 dark:text-white">{{ $planUni->university->name }}</div>
+                                                        <div class="flex items-center gap-2">
+                                                            <span class="font-medium text-gray-900 dark:text-white">{{ $planUni->university->name }}</span>
+                                                            @if($planUni->is_preselected)
+                                                                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300" title="Added via preselection">
+                                                                    <svg class="w-3 h-3 mr-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                                                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                                                                    </svg>
+                                                                    Preselected
+                                                                </span>
+                                                            @endif
+                                                        </div>
                                                         <div class="text-xs text-gray-500 dark:text-gray-400">{{ $planUni->university->city }}</div>
                                                     </div>
                                                 </div>
