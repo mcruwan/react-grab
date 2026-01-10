@@ -1,13 +1,16 @@
-import { createSignal, onMount, onCleanup } from "solid-js";
+import { createSignal, onMount, onCleanup, Show } from "solid-js";
 import type { Component } from "solid-js";
 import { cn } from "../../utils/cn.js";
 import { loadToolbarState, saveToolbarState, type SnapEdge } from "./state.js";
 import { IconSelect } from "../icons/icon-select.jsx";
 import { IconChevron } from "../icons/icon-chevron.jsx";
+import { IconCrop } from "../icons/icon-crop.jsx";
+import { isScreenshotSupported } from "../../utils/is-screenshot-supported.js";
 
 interface ToolbarProps {
   isActive?: boolean;
   onToggle?: () => void;
+  onAreaScreenshot?: () => void;
 }
 
 const SNAP_MARGIN = 16;
@@ -487,6 +490,7 @@ export const Toolbar: Component<ToolbarProps> = (props) => {
             data-react-grab-toolbar-toggle
             class="contain-layout shrink-0 flex items-center justify-center cursor-pointer transition-all hover:scale-105"
             onClick={handleToggle}
+            title="Select element"
           >
             <IconSelect
               size={14}
@@ -496,6 +500,24 @@ export const Toolbar: Component<ToolbarProps> = (props) => {
               )}
             />
           </button>
+          <Show when={isScreenshotSupported()}>
+            <button
+              data-react-grab-ignore-events
+              data-react-grab-toolbar-area-screenshot
+              class="contain-layout shrink-0 flex items-center justify-center cursor-pointer transition-all hover:scale-105"
+              onClick={(event) => {
+                event.stopPropagation();
+                event.stopImmediatePropagation();
+                props.onAreaScreenshot?.();
+              }}
+              title="Area screenshot"
+            >
+              <IconCrop
+                size={14}
+                class="text-black/70 transition-colors hover:text-black"
+              />
+            </button>
+          </Show>
         </div>
         <button
           data-react-grab-ignore-events

@@ -1468,6 +1468,19 @@ export const init = (rawOptions?: Options): ReactGrabAPI => {
       return true;
     };
 
+    const handleAreaScreenshotShortcut = (event: KeyboardEvent): boolean => {
+      if (!isScreenshotSupported()) return false;
+      if (event.key?.toLowerCase() !== "s") return false;
+      if (!(event.metaKey || event.ctrlKey) || !event.shiftKey) return false;
+      if (store.isAreaScreenshotMode) return false;
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      actions.enterAreaScreenshotMode();
+      return true;
+    };
+
     const handleActivationKeys = (event: KeyboardEvent): void => {
       if (
         !pluginRegistry.store.options.allowActivationInsideInput &&
@@ -1588,6 +1601,7 @@ export const init = (rawOptions?: Options): ReactGrabAPI => {
         if (handleArrowNavigation(event)) return;
         if (handleEnterKeyActivation(event)) return;
         if (handleOpenFileShortcut(event)) return;
+        if (handleAreaScreenshotShortcut(event)) return;
         if (handleScreenshotShortcut(event)) return;
 
         handleActivationKeys(event);
@@ -2294,6 +2308,65 @@ export const init = (rawOptions?: Options): ReactGrabAPI => {
       }, 0);
     };
 
+    const handleAreaScreenshotComplete = async (bounds: {
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+    }) => {
+      actions.exitAreaScreenshotMode();
+
+      const instanceId = createLabelInstance(
+        { ...bounds, borderRadius: "0px", transform: "" },
+        "area",
+        undefined,
+        "copying",
+        undefined,
+        bounds.x + bounds.width / 2,
+        undefined,
+        [{ ...bounds, borderRadius: "0px", transform: "" }],
+      );
+
+      rendererRoot.style.visibility = "hidden";
+
+      await delay(50);
+
+      let didSucceed = false;
+      let errorMessage: string | undefined;
+
+      try {
+        const blob = await captureElementScreenshot(bounds);
+        didSucceed = await copyImageToClipboard(blob);
+        if (!didSucceed) {
+          errorMessage = "Failed to copy";
+        }
+      } catch (error) {
+        errorMessage =
+          error instanceof Error && error.message
+            ? error.message
+            : "Screenshot failed";
+      }
+
+      rendererRoot.style.visibility = "";
+
+      updateLabelInstance(
+        instanceId,
+        didSucceed ? "copied" : "error",
+        didSucceed ? undefined : errorMessage || "Unknown error",
+      );
+
+      setTimeout(() => {
+        updateLabelInstance(instanceId, "fading");
+        setTimeout(() => {
+          removeLabelInstance(instanceId);
+        }, 150);
+      }, FEEDBACK_DURATION_MS);
+    };
+
+    const handleAreaScreenshotCancel = () => {
+      actions.exitAreaScreenshotMode();
+    };
+
     const handleShowContextMenuSession = (sessionId: string) => {
       const session = agentManager.sessions().get(sessionId);
       if (!session) return;
@@ -2422,6 +2495,12 @@ export const init = (rawOptions?: Options): ReactGrabAPI => {
             onContextMenuOpen={handleContextMenuOpen}
             onContextMenuDismiss={handleContextMenuDismiss}
             onContextMenuHide={handleContextMenuHide}
+            isAreaScreenshotMode={store.isAreaScreenshotMode}
+            onAreaScreenshotComplete={(bounds) =>
+              void handleAreaScreenshotComplete(bounds)
+            }
+            onAreaScreenshotCancel={handleAreaScreenshotCancel}
+            onAreaScreenshot={() => actions.enterAreaScreenshotMode()}
           />
         ),
         rendererRoot,

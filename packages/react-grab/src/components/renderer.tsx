@@ -6,6 +6,7 @@ import { OverlayCanvas } from "./overlay-canvas.js";
 import { SelectionLabel } from "./selection-label.js";
 import { Toolbar } from "./toolbar/index.js";
 import { ContextMenu } from "./context-menu.js";
+import { AreaSelectionOverlay } from "./area-selection-overlay.js";
 
 export const ReactGrabRenderer: Component<ReactGrabRendererProps> = (props) => {
   return (
@@ -150,7 +151,11 @@ export const ReactGrabRenderer: Component<ReactGrabRendererProps> = (props) => {
       </Index>
 
       <Show when={props.toolbarVisible !== false}>
-        <Toolbar isActive={props.isActive} onToggle={props.onToggleActive} />
+        <Toolbar
+          isActive={props.isActive}
+          onToggle={props.onToggleActive}
+          onAreaScreenshot={props.onAreaScreenshot}
+        />
       </Show>
 
       <ContextMenu
@@ -166,6 +171,12 @@ export const ReactGrabRenderer: Component<ReactGrabRendererProps> = (props) => {
         onOpen={props.onContextMenuOpen ?? (() => {})}
         onDismiss={props.onContextMenuDismiss ?? (() => {})}
         onHide={props.onContextMenuHide ?? (() => {})}
+      />
+
+      <AreaSelectionOverlay
+        isActive={props.isAreaScreenshotMode ?? false}
+        onSelectionComplete={props.onAreaScreenshotComplete ?? (() => {})}
+        onCancel={props.onAreaScreenshotCancel ?? (() => {})}
       />
     </>
   );

@@ -86,6 +86,8 @@ interface GrabStore {
   contextMenuClickOffset: Position | null;
 
   selectedAgent: AgentOptions | null;
+
+  isAreaScreenshotMode: boolean;
 }
 
 interface GrabStoreInput {
@@ -146,6 +148,8 @@ const createInitialStore = (input: GrabStoreInput): GrabStore => ({
   contextMenuClickOffset: null,
 
   selectedAgent: null,
+
+  isAreaScreenshotMode: false,
 });
 
 interface GrabActions {
@@ -225,6 +229,8 @@ interface GrabActions {
   updateContextMenuPosition: () => void;
   setSelectedAgent: (agent: AgentOptions | null) => void;
   clearSelectedAgent: () => void;
+  enterAreaScreenshotMode: () => void;
+  exitAreaScreenshotMode: () => void;
 }
 
 const createGrabStore = (input: GrabStoreInput) => {
@@ -781,6 +787,14 @@ const createGrabStore = (input: GrabStoreInput) => {
 
     clearSelectedAgent: () => {
       setStore("selectedAgent", null);
+    },
+
+    enterAreaScreenshotMode: () => {
+      setStore("isAreaScreenshotMode", true);
+    },
+
+    exitAreaScreenshotMode: () => {
+      setStore("isAreaScreenshotMode", false);
     },
   };
 

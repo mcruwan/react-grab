@@ -398,6 +398,10 @@ export interface ReactGrabRendererProps {
   onContextMenuOpen?: () => void;
   onContextMenuDismiss?: () => void;
   onContextMenuHide?: () => void;
+  isAreaScreenshotMode?: boolean;
+  onAreaScreenshotComplete?: (bounds: { x: number; y: number; width: number; height: number }) => void;
+  onAreaScreenshotCancel?: () => void;
+  onAreaScreenshot?: () => void;
 }
 
 export interface GrabbedBox {
