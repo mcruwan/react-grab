@@ -1,0 +1,9 @@
+'use strict';var chunkC3I4XSZG_cjs=require('./chunk-C3I4XSZG.cjs');/**
+ * @license MIT
+ *
+ * Copyright (c) 2025 Aiden Bai
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+var e=null,c=()=>typeof window>"u"?e:window.__REACT_GRAB__??e??null,f=t=>{e=t,typeof window<"u"&&(t?window.__REACT_GRAB__=t:delete window.__REACT_GRAB__);};typeof window<"u"&&(window.__REACT_GRAB__?e=window.__REACT_GRAB__:(e=chunkC3I4XSZG_cjs.k(),window.__REACT_GRAB__=e),window.dispatchEvent(new CustomEvent("react-grab:init",{detail:e})));Object.defineProperty(exports,"DEFAULT_THEME",{enumerable:true,get:function(){return chunkC3I4XSZG_cjs.j}});Object.defineProperty(exports,"captureElementScreenshot",{enumerable:true,get:function(){return chunkC3I4XSZG_cjs.h}});Object.defineProperty(exports,"combineBounds",{enumerable:true,get:function(){return chunkC3I4XSZG_cjs.g}});Object.defineProperty(exports,"copyImageToClipboard",{enumerable:true,get:function(){return chunkC3I4XSZG_cjs.i}});Object.defineProperty(exports,"formatElementInfo",{enumerable:true,get:function(){return chunkC3I4XSZG_cjs.d}});Object.defineProperty(exports,"generateSnippet",{enumerable:true,get:function(){return chunkC3I4XSZG_cjs.f}});Object.defineProperty(exports,"getStack",{enumerable:true,get:function(){return chunkC3I4XSZG_cjs.c}});Object.defineProperty(exports,"init",{enumerable:true,get:function(){return chunkC3I4XSZG_cjs.k}});Object.defineProperty(exports,"isInstrumentationActive",{enumerable:true,get:function(){return chunkC3I4XSZG_cjs.b}});Object.defineProperty(exports,"isScreenshotSupported",{enumerable:true,get:function(){return chunkC3I4XSZG_cjs.a}});exports.getGlobalApi=c;exports.setGlobalApi=f;

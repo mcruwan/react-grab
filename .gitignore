@@ -3,7 +3,9 @@ node_modules
 .env
 .turbo
 .ami-token
+# dist - but allow react-grab dist for CDN
 dist
+!packages/react-grab/dist/
 **/*.tgz
 coverage
 react-grab-extension.zip
