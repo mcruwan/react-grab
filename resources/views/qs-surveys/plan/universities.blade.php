@@ -338,7 +338,7 @@
                                                 </div>
                                             </td>
                                             <td class="px-4 py-3 whitespace-nowrap">
-                                                <span class="text-sm text-gray-600 dark:text-gray-400">{{ $planUni->planCountry->country_name }}</span>
+                                                <span class="text-sm text-gray-600 dark:text-gray-400">{{ $planUni->planCountry?->country_name ?? 'N/A' }}</span>
                                             </td>
                                             <td class="px-4 py-3 whitespace-nowrap">
                                                 @if($planUni->qs_ranking)
