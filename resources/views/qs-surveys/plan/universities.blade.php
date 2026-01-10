@@ -130,7 +130,7 @@
                 </div>
 
                 {{-- Available Universities --}}
-                <div x-show="selectedCountry" x-data="{ expanded: true }" class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+                <div x-show="selectedCountry" x-data="{ expanded: false }" class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
                     <div class="p-4 border-b border-gray-200 dark:border-gray-700">
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-3">
