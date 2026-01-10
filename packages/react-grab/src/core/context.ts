@@ -106,77 +106,149 @@ export const getElementContext = async (
   options: GetElementContextOptions = {},
 ): Promise<string> => {
   const { maxLines = 3 } = options;
-  const html = getHTMLPreview(element);
   const stack = await getStack(element);
   const isNextProject = checkIsNextProject();
 
   const lines: string[] = [];
   
-  lines.push('┌─ ELEMENT REFERENCE (from react-grab) ─────────────────┐');
-  lines.push('');
-  
-  lines.push(`Page: ${window.location.pathname}`);
-  lines.push('');
-  
-  lines.push(html);
-  lines.push('');
-  
-  lines.push('Find in codebase:');
-  
-  const uniqueTexts = extractUniqueText(element);
-  if (uniqueTexts.length > 0) {
-    lines.push(`• Text: ${uniqueTexts.map(t => `"${t}"`).join(', ')}`);
-  }
-  
-  const classPattern = extractClassPattern(element);
-  if (classPattern) {
-    lines.push(`• Classes: "${classPattern}"`);
-  }
-  
-  const routeHint = getRouteHint(window.location.pathname);
-  if (routeHint) {
-    lines.push(`• Route: ${routeHint}`);
-  }
-  
-  const stackContext: string[] = [];
+  // Get component name and file path
+  let componentName = '';
+  let filePath = '';
+  let fileName = '';
   if (stack && stack.length > 0) {
     for (const frame of stack) {
-      if (stackContext.length >= maxLines) break;
-
-      if (
-        frame.isServer &&
-        (!frame.functionName || checkIsSourceComponentName(frame.functionName))
-      ) {
-        stackContext.push(frame.functionName || "<anonymous>");
-        continue;
-      }
-      if (frame.fileName && isSourceFile(frame.fileName)) {
-        const hasComponentName =
-          frame.functionName && checkIsSourceComponentName(frame.functionName);
-
-        let componentInfo = cleanFilePath(normalizeFileName(frame.fileName));
-
-        if (isNextProject && frame.lineNumber && frame.columnNumber) {
-          componentInfo += `:${frame.lineNumber}:${frame.columnNumber}`;
+      if (frame.functionName && checkIsSourceComponentName(frame.functionName)) {
+        componentName = frame.functionName;
+        if (frame.fileName && isSourceFile(frame.fileName)) {
+          filePath = cleanFilePath(normalizeFileName(frame.fileName));
+          fileName = filePath.split('/').pop() || '';
+          if (isNextProject && frame.lineNumber && frame.columnNumber) {
+            filePath += `:${frame.lineNumber}:${frame.columnNumber}`;
+          }
         }
-
-        if (hasComponentName) {
-          componentInfo = `${frame.functionName} (${componentInfo})`;
-        }
-
-        stackContext.push(componentInfo);
+        break;
       }
     }
   }
   
-  if (stackContext.length > 0) {
-    lines.push(`• Component: ${stackContext.join(' > ')}`);
+  // COMPONENT
+  if (componentName) {
+    lines.push(`COMPONENT: ${componentName}${filePath ? ` (${filePath})` : ''}`);
+  }
+  
+  // ROUTE (with dynamic segments as :id)
+  const routePattern = getRoutePattern(window.location.pathname);
+  lines.push(`ROUTE: ${routePattern}`);
+  
+  // PAGE
+  const pageTitle = document.title;
+  if (pageTitle) {
+    lines.push(`PAGE: ${pageTitle}`);
   }
   
   lines.push('');
-  lines.push('└───────────────────────────────────────────────────────┘');
+  
+  // DOM PATH
+  const domPath = getDomPath(element);
+  lines.push(`DOM PATH: ${domPath}`);
+  
+  // ELEMENT (opening tag with full class, no content)
+  const elementTag = getElementTagFull(element);
+  lines.push(`ELEMENT: ${elementTag}`);
+  
+  lines.push('');
+  
+  // SEARCH FOR
+  const searchTerms: string[] = [];
+  if (componentName) {
+    searchTerms.push(componentName);
+  }
+  if (fileName) {
+    searchTerms.push(fileName);
+  }
+  
+  const dataAttrs = extractSearchableDataAttrs(element);
+  for (const attr of dataAttrs) {
+    searchTerms.push(attr);
+  }
+  
+  if (searchTerms.length > 0) {
+    lines.push('SEARCH FOR:');
+    for (const term of searchTerms) {
+      lines.push(`- ${term}`);
+    }
+    lines.push('');
+  }
+  
+  // TEXT (key text content for searching)
+  const textHints = extractUniqueText(element, 3);
+  if (textHints.length > 0) {
+    const quotedTexts = textHints.map(t => `"${t}"`).join(', ');
+    lines.push(`TEXT: ${quotedTexts}`);
+  }
 
   return lines.join('\n');
+};
+
+// Generate DOM path like: div#root > div.container > ul > li[2]
+const getDomPath = (element: Element, maxDepth: number = 6): string => {
+  const path: string[] = [];
+  let current: Element | null = element;
+  let depth = 0;
+  
+  while (current && depth < maxDepth) {
+    const tag = current.tagName.toLowerCase();
+    if (tag === 'html') break;
+    
+    let selector = tag;
+    
+    // Add id if present
+    if (current.id) {
+      selector += `#${current.id}`;
+    } else {
+      // Add meaningful class (first non-utility class)
+      const className = current.className;
+      if (className && typeof className === 'string') {
+        const classes = className.split(' ').filter(c => c.trim());
+        const meaningfulClass = classes.find(c => 
+          !c.startsWith('p-') && !c.startsWith('px-') && !c.startsWith('py-') &&
+          !c.startsWith('m-') && !c.startsWith('mx-') && !c.startsWith('my-') &&
+          !c.startsWith('pt-') && !c.startsWith('pb-') && !c.startsWith('pl-') && !c.startsWith('pr-') &&
+          !c.startsWith('mt-') && !c.startsWith('mb-') && !c.startsWith('ml-') && !c.startsWith('mr-') &&
+          !c.startsWith('w-') && !c.startsWith('h-') && !c.startsWith('min-') && !c.startsWith('max-') &&
+          !c.startsWith('flex') && !c.startsWith('grid') && !c.startsWith('block') &&
+          !c.startsWith('text-') && !c.startsWith('bg-') && !c.startsWith('border') &&
+          !c.startsWith('rounded') && !c.startsWith('shadow') && !c.startsWith('overflow') &&
+          !c.startsWith('absolute') && !c.startsWith('relative') && !c.startsWith('fixed') &&
+          !c.startsWith('top-') && !c.startsWith('left-') && !c.startsWith('right-') && !c.startsWith('bottom-') &&
+          !c.startsWith('z-') && !c.startsWith('opacity-') && !c.startsWith('cursor-') &&
+          !c.startsWith('transition') && !c.startsWith('duration-') && !c.startsWith('ease-') &&
+          !c.startsWith('hover:') && !c.startsWith('focus:') && !c.startsWith('active:') &&
+          !c.startsWith('dark:') && !c.startsWith('sm:') && !c.startsWith('md:') && !c.startsWith('lg:') &&
+          c.length > 2
+        );
+        if (meaningfulClass) {
+          selector += `.${meaningfulClass}`;
+        }
+      }
+      
+      // Add index if there are siblings of same type
+      const parent = current.parentElement;
+      if (parent && tag !== 'body') {
+        const siblings = Array.from(parent.children).filter(c => c.tagName.toLowerCase() === tag);
+        if (siblings.length > 1) {
+          const index = siblings.indexOf(current);
+          selector += `[${index}]`;
+        }
+      }
+    }
+    
+    path.unshift(selector);
+    current = current.parentElement;
+    depth++;
+  }
+  
+  return path.join(' > ');
 };
 
 // Clean up file paths to remove noise prefixes
@@ -381,6 +453,80 @@ export const getHTMLPreview = (element: Element): string => {
   return `<${tagName}${attrsText} />`;
 };
 
+// Get element tag with full class (no content)
+const getElementTagFull = (element: Element): string => {
+  const tagName = element.tagName.toLowerCase();
+  
+  const attrs: string[] = [];
+  for (const attr of Array.from(element.attributes)) {
+    if (EXCLUDED_ATTRIBUTES.has(attr.name) || attr.name.startsWith('data-cursor-')) {
+      continue;
+    }
+    
+    if (attr.name === 'class') {
+      if (attr.value.trim()) {
+        attrs.push(`class="${attr.value}"`);
+      }
+    } else if (IMPORTANT_ATTRIBUTES.has(attr.name)) {
+      attrs.push(`${attr.name}="${attr.value}"`);
+    } else if (attr.name.startsWith('data-') && attr.value.length <= 50) {
+      attrs.push(`${attr.name}="${attr.value}"`);
+    }
+  }
+  
+  const attrsText = attrs.length > 0 ? ' ' + attrs.join(' ') : '';
+  return `<${tagName}${attrsText}>`;
+};
+
+// Convert URL path to route pattern (e.g., /qs-surveys/5/plan -> /qs-surveys/:id/plan)
+const getRoutePattern = (pathname: string): string => {
+  if (!pathname || pathname === '/') return '/';
+  
+  const segments = pathname.split('/').filter(Boolean);
+  
+  const pattern = segments.map(segment => {
+    if (/^\d+$/.test(segment)) return ':id';
+    if (/^[a-f0-9-]{20,}$/i.test(segment)) return ':id';
+    return segment;
+  }).join('/');
+  
+  return '/' + pattern;
+};
+
+// Extract searchable data-* attribute names
+const extractSearchableDataAttrs = (element: Element): string[] => {
+  const attrs: string[] = [];
+  
+  const excludedPrefixes = [
+    'data-cursor-',
+    'data-radix-',
+    'data-state',
+    'data-orientation',
+    'data-slot',
+    'data-sentry-',
+    'data-testid',
+    'data-rac',
+  ];
+  
+  const isExcluded = (name: string): boolean => {
+    return excludedPrefixes.some(prefix => name.startsWith(prefix));
+  };
+  
+  if (element.id && element.id.length > 2) {
+    attrs.push(`id="${element.id}"`);
+  }
+  
+  for (const attr of Array.from(element.attributes)) {
+    if (attrs.length >= 5) break;
+    
+    if (attr.name.startsWith('data-') && !isExcluded(attr.name)) {
+      attrs.push(attr.name);
+    }
+  }
+  
+  return attrs;
+};
+
 // Extract unique searchable text from element
 const extractUniqueText = (element: Element, maxItems: number = 3): string[] => {
   const texts: string[] = [];
@@ -437,40 +583,3 @@ const extractUniqueText = (element: Element, maxItems: number = 3): string[] => 
   return texts.slice(0, maxItems);
 };
 
-// Extract distinctive class pattern for searching
-const extractClassPattern = (element: Element): string | null => {
-  const className = element.className;
-  if (!className || typeof className !== 'string') return null;
-  
-  const classes = className.split(' ').filter(c => c.trim());
-  
-  const distinctive = classes.filter(c => 
-    !c.startsWith('p-') && !c.startsWith('px-') && !c.startsWith('py-') &&
-    !c.startsWith('m-') && !c.startsWith('mx-') && !c.startsWith('my-') &&
-    !c.startsWith('pt-') && !c.startsWith('pb-') && !c.startsWith('pl-') && !c.startsWith('pr-') &&
-    !c.startsWith('mt-') && !c.startsWith('mb-') && !c.startsWith('ml-') && !c.startsWith('mr-') &&
-    !c.startsWith('w-') && !c.startsWith('h-') &&
-    !c.startsWith('flex') && !c.startsWith('grid') &&
-    !c.startsWith('text-sm') && !c.startsWith('text-xs') && !c.startsWith('text-base') &&
-    c.length > 3
-  );
-  
-  if (distinctive.length === 0) return null;
-  
-  return distinctive.slice(0, 4).join(' ');
-};
-
-// Convert URL path to route pattern hint
-const getRouteHint = (pathname: string): string | null => {
-  if (!pathname || pathname === '/') return null;
-  
-  const segments = pathname.split('/').filter(Boolean);
-  
-  const pattern = segments.map(segment => {
-    if (/^\d+$/.test(segment)) return '*';
-    if (/^[a-f0-9-]{20,}$/i.test(segment)) return '*';
-    return segment;
-  }).join('/');
-  
-  return pattern;
-};
