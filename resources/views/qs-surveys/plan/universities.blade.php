@@ -318,6 +318,7 @@
                                         @php
                                             $inSurvey = in_array($planUni->university_id, $universitiesInSurveys);
                                         @endphp
+                                        @if($planUni->university)
                                         <tr class="hover:bg-gray-50 dark:hover:bg-gray-900/20">
                                             <td class="px-4 py-3">
                                                 <div class="flex items-center gap-2">
@@ -381,6 +382,7 @@
                                                 </form>
                                             </td>
                                         </tr>
+                                        @endif
                                     @endforeach
                                 </tbody>
                             </table>
