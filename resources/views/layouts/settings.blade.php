@@ -577,6 +577,11 @@
             console.log('Dark mode script initialized. Current theme:', getTheme());
         })();
     </script>
+
+    <!-- React Grab (Development Only) -->
+    @if(app()->environment('local'))
+        <script src="{{ asset('react-grab-custom.js') }}"></script>
+    @endif
 </body>
 </html>
 
