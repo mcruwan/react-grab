@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QS Global Academic Survey - Page 3</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            color: #8b0000;
+            font-size: 28px;
+        }
+
+        .content {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .section-title {
+            font-size: 20px;
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .help-text {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .required {
+            color: #d32f2f;
+            margin-left: 3px;
+        }
+
+        .selection-counter {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 10px 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            color: #856404;
+            text-align: center;
+        }
+
+        .subjects-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .subject-checkbox-wrapper {
+            display: flex;
+            align-items: center;
+            padding: 8px 12px;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+
+        .subject-checkbox-wrapper:hover {
+            background: #f8f9fa;
+        }
+
+        .subject-checkbox-wrapper.selected {
+            background: #ffe5e5;
+        }
+
+        .subject-checkbox-wrapper input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            margin-right: 10px;
+            cursor: pointer;
+            accent-color: #8b0000;
+        }
+
+        .subject-checkbox-wrapper label {
+            cursor: pointer;
+            font-size: 14px;
+            color: #333;
+            flex: 1;
+        }
+
+        /* Conditional Sections */
+        .conditional-section {
+            display: none;
+            background: #f8f9fa;
+            border-left: 4px solid #8b0000;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+        }
+
+        .conditional-section.visible {
+            display: block;
+        }
+
+        .conditional-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .specialization-options {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .specialization-checkbox-wrapper {
+            display: flex;
+            align-items: center;
+            padding: 6px 10px;
+        }
+
+        .specialization-checkbox-wrapper input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            margin-right: 8px;
+            cursor: pointer;
+            accent-color: #8b0000;
+        }
+
+        .specialization-checkbox-wrapper label {
+            cursor: pointer;
+            font-size: 13px;
+            color: #555;
+        }
+
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #eee;
+        }
+
+        .page-info {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            font-weight: 500;
+        }
+
+        .btn-back {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-back:hover {
+            background: #5a6268;
+        }
+
+        .btn-next {
+            background: #8b0000;
+            color: white;
+        }
+
+        .btn-next:hover {
+            background: #660000;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .header, .content {
+                padding: 20px;
+            }
+
+            .subjects-grid,
+            .specialization-options {
+                grid-template-columns: 1fr;
+            }
+
+            .navigation {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .nav-buttons {
+                width: 100%;
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>QS Global Academic Survey</h1>
+        </div>
+
+        <div class="content">
+            <h2 class="section-title">Specific Subjects <span class="required">*</span></h2>
+            <div class="help-text">Please specify <strong>UP TO TWO SUBJECT</strong> areas with which you have most familiarity.</div>
+
+            <div class="selection-counter" id="subjectCounter">
+                You can select up to 2 subjects (0 selected)
+            </div>
+
+            <form id="specificSubjectsForm">
+                <div class="subjects-grid">
+                    <!-- Column 1 -->
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-accounting" name="specificSubjects" value="Accounting & Finance" onchange="updateSubjectSelection()">
+                        <label for="subj-accounting">Accounting & Finance</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-fashion" name="specificSubjects" value="Fashion" onchange="updateSubjectSelection()">
+                        <label for="subj-fashion">Fashion</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-agriculture" name="specificSubjects" value="Agriculture & Forestry" onchange="updateSubjectSelection()">
+                        <label for="subj-agriculture">Agriculture & Forestry</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-geography" name="specificSubjects" value="Geography" onchange="updateSubjectSelection()">
+                        <label for="subj-geography">Geography</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-anatomy" name="specificSubjects" value="Anatomy & Physiology" onchange="updateSubjectSelection()">
+                        <label for="subj-anatomy">Anatomy & Physiology</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-history" name="specificSubjects" value="History" onchange="updateSubjectSelection()">
+                        <label for="subj-history">History</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-anthropology" name="specificSubjects" value="Anthropology" onchange="updateSubjectSelection()">
+                        <label for="subj-anthropology">Anthropology</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-history-art" name="specificSubjects" value="History of: Art; Architecture; Design" onchange="updateSubjectSelection()">
+                        <label for="subj-history-art">History of: Art; Architecture; Design</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-archaeology" name="specificSubjects" value="Archaeology" onchange="updateSubjectSelection()">
+                        <label for="subj-archaeology">Archaeology</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-hospitality" name="specificSubjects" value="Hospitality & Leisure Management" onchange="updateSubjectSelection()">
+                        <label for="subj-hospitality">Hospitality & Leisure Management</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-architecture" name="specificSubjects" value="Architecture & Built Environment" onchange="updateSubjectSelection()">
+                        <label for="subj-architecture">Architecture & Built Environment</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-law" name="specificSubjects" value="Law" onchange="updateSubjectSelection()">
+                        <label for="subj-law">Law</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-art-design" name="specificSubjects" value="Art & Design" onchange="updateSubjectSelection()">
+                        <label for="subj-art-design">Art & Design</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-library" name="specificSubjects" value="Library & Information Management" onchange="updateSubjectSelection()">
+                        <label for="subj-library">Library & Information Management</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-astronomy" name="specificSubjects" value="Astronomy" onchange="updateSubjectSelection()">
+                        <label for="subj-astronomy">Astronomy</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-linguistics" name="specificSubjects" value="Linguistics" onchange="updateSubjectSelection()">
+                        <label for="subj-linguistics">Linguistics</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-biological" name="specificSubjects" value="Biological Sciences" onchange="updateSubjectSelection()">
+                        <label for="subj-biological">Biological Sciences</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-marine" name="specificSubjects" value="Marine Sciences" onchange="updateSubjectSelection()">
+                        <label for="subj-marine">Marine Sciences</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-business" name="specificSubjects" value="Business & Management Studies" onchange="updateSubjectSelection()">
+                        <label for="subj-business">Business & Management Studies</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-marketing" name="specificSubjects" value="Marketing" onchange="updateSubjectSelection()">
+                        <label for="subj-marketing">Marketing</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-chemistry" name="specificSubjects" value="Chemistry" onchange="updateSubjectSelection()">
+                        <label for="subj-chemistry">Chemistry</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-materials" name="specificSubjects" value="Materials Science" onchange="updateSubjectSelection()">
+                        <label for="subj-materials">Materials Science</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-classics" name="specificSubjects" value="Classics & Ancient History" onchange="updateSubjectSelection()">
+                        <label for="subj-classics">Classics & Ancient History</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-mathematics" name="specificSubjects" value="Mathematics" onchange="updateSubjectSelection()">
+                        <label for="subj-mathematics">Mathematics</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-communication" name="specificSubjects" value="Communication & Media Studies" onchange="updateSubjectSelection()">
+                        <label for="subj-communication">Communication & Media Studies</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-medicine" name="specificSubjects" value="Medicine" onchange="updateSubjectSelection()">
+                        <label for="subj-medicine">Medicine</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-computer" name="specificSubjects" value="Computer Science" onchange="updateSubjectSelection()">
+                        <label for="subj-computer">Computer Science</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-modern-lang" name="specificSubjects" value="Modern Languages" onchange="updateSubjectSelection()">
+                        <label for="subj-modern-lang">Modern Languages</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-cultural" name="specificSubjects" value="Cultural Studies" onchange="updateSubjectSelection()">
+                        <label for="subj-cultural">Cultural Studies</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-music" name="specificSubjects" value="Music" onchange="updateSubjectSelection()">
+                        <label for="subj-music">Music</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-dentistry" name="specificSubjects" value="Dentistry" onchange="updateSubjectSelection()">
+                        <label for="subj-dentistry">Dentistry</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-nursing" name="specificSubjects" value="Nursing" onchange="updateSubjectSelection()">
+                        <label for="subj-nursing">Nursing</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-development" name="specificSubjects" value="Development Studies" onchange="updateSubjectSelection()">
+                        <label for="subj-development">Development Studies</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-pharmacology" name="specificSubjects" value="Pharmacology" onchange="updateSubjectSelection()">
+                        <label for="subj-pharmacology">Pharmacology</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-drama" name="specificSubjects" value="Drama; Dance & Performing Arts" onchange="updateSubjectSelection()">
+                        <label for="subj-drama">Drama; Dance & Performing Arts</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-pharmacy" name="specificSubjects" value="Pharmacy" onchange="updateSubjectSelection()">
+                        <label for="subj-pharmacy">Pharmacy</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-earth" name="specificSubjects" value="Earth Sciences" onchange="updateSubjectSelection()">
+                        <label for="subj-earth">Earth Sciences</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-philosophy" name="specificSubjects" value="Philosophy" onchange="updateSubjectSelection()">
+                        <label for="subj-philosophy">Philosophy</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-economics" name="specificSubjects" value="Economics & Econometrics" onchange="updateSubjectSelection()">
+                        <label for="subj-economics">Economics & Econometrics</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-physics" name="specificSubjects" value="Physics" onchange="updateSubjectSelection()">
+                        <label for="subj-physics">Physics</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-education" name="specificSubjects" value="Education" onchange="updateSubjectSelection()">
+                        <label for="subj-education">Education</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-politics" name="specificSubjects" value="Politics & International Studies" onchange="updateSubjectSelection()">
+                        <label for="subj-politics">Politics & International Studies</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-eng-aero" name="specificSubjects" value="Engineering - Aeronautical & Aerospace" onchange="updateSubjectSelection()">
+                        <label for="subj-eng-aero">Engineering - Aeronautical & Aerospace</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-psychology" name="specificSubjects" value="Psychology" onchange="updateSubjectSelection()">
+                        <label for="subj-psychology">Psychology</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-eng-chem" name="specificSubjects" value="Engineering - Chemical" onchange="updateSubjectSelection()">
+                        <label for="subj-eng-chem">Engineering - Chemical</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-social-policy" name="specificSubjects" value="Social Policy & Administration" onchange="updateSubjectSelection()">
+                        <label for="subj-social-policy">Social Policy & Administration</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-eng-civil" name="specificSubjects" value="Engineering - Civil & Structural" onchange="updateSubjectSelection()">
+                        <label for="subj-eng-civil">Engineering - Civil & Structural</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-social-work" name="specificSubjects" value="Social Work" onchange="updateSubjectSelection()">
+                        <label for="subj-social-work">Social Work</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-eng-elec" name="specificSubjects" value="Engineering - Electrical & Electronic" onchange="updateSubjectSelection()">
+                        <label for="subj-eng-elec">Engineering - Electrical & Electronic</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-sociology" name="specificSubjects" value="Sociology" onchange="updateSubjectSelection()">
+                        <label for="subj-sociology">Sociology</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-eng-other" name="specificSubjects" value="Engineering - Other" onchange="updateSubjectSelection()">
+                        <label for="subj-eng-other">Engineering - Other</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-sports" name="specificSubjects" value="Sports-related Subjects" onchange="updateSubjectSelection()">
+                        <label for="subj-sports">Sports-related Subjects</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-eng-mech" name="specificSubjects" value="Engineering - Mechanical & Manufacturing" onchange="updateSubjectSelection()">
+                        <label for="subj-eng-mech">Engineering - Mechanical & Manufacturing</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-statistics" name="specificSubjects" value="Statistics & Operational Research" onchange="updateSubjectSelection()">
+                        <label for="subj-statistics">Statistics & Operational Research</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-eng-mining" name="specificSubjects" value="Engineering - Mineral & Mining" onchange="updateSubjectSelection()">
+                        <label for="subj-eng-mining">Engineering - Mineral & Mining</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-theology" name="specificSubjects" value="Theology; Divinity & Religious Studies" onchange="updateSubjectSelection()">
+                        <label for="subj-theology">Theology; Divinity & Religious Studies</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-english" name="specificSubjects" value="English Language & Literature" onchange="updateSubjectSelection()">
+                        <label for="subj-english">English Language & Literature</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-tourism" name="specificSubjects" value="Tourism" onchange="updateSubjectSelection()">
+                        <label for="subj-tourism">Tourism</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-environmental" name="specificSubjects" value="Environmental Sciences" onchange="updateSubjectSelection()">
+                        <label for="subj-environmental">Environmental Sciences</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-veterinary" name="specificSubjects" value="Veterinary Science" onchange="updateSubjectSelection()">
+                        <label for="subj-veterinary">Veterinary Science</label>
+                    </div>
+                    
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-european" name="specificSubjects" value="European Studies" onchange="updateSubjectSelection()">
+                        <label for="subj-european">European Studies</label>
+                    </div>
+                    <div class="subject-checkbox-wrapper">
+                        <input type="checkbox" id="subj-other" name="specificSubjects" value="Other" onchange="updateSubjectSelection()">
+                        <label for="subj-other">Other</label>
+                    </div>
+                </div>
+
+                <!-- Conditional Section: Drama; Dance & Performing Arts -->
+                <div class="conditional-section" id="dramaSpecializations">
+                    <div class="conditional-title">Please select which of the Drama; Dance & Performing Arts fields you are specialized in:</div>
+                    <div class="specialization-options">
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="drama-dance" name="dramaSpec" value="Dance">
+                            <label for="drama-dance">Dance</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="drama-drama" name="dramaSpec" value="Drama">
+                            <label for="drama-drama">Drama</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="drama-film" name="dramaSpec" value="Film">
+                            <label for="drama-film">Film</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="drama-music" name="dramaSpec" value="Music">
+                            <label for="drama-music">Music</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="drama-other" name="dramaSpec" value="Other">
+                            <label for="drama-other">Other</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="drama-none" name="dramaSpec" value="None">
+                            <label for="drama-none">None</label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Conditional Section: Computer Science -->
+                <div class="conditional-section" id="computerSpecializations">
+                    <div class="conditional-title">Please select which of the Computer Science fields you are specialized in:</div>
+                    <div class="specialization-options">
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="cs-ai" name="csSpec" value="Artificial Intelligence">
+                            <label for="cs-ai">Artificial Intelligence</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="cs-analytics" name="csSpec" value="Data Analytics">
+                            <label for="cs-analytics">Data Analytics</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="cs-data-sci" name="csSpec" value="Data Science">
+                            <label for="cs-data-sci">Data Science</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="cs-hardware" name="csSpec" value="Hardware and Architecture">
+                            <label for="cs-hardware">Hardware and Architecture</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="cs-info-sys" name="csSpec" value="Information Systems">
+                            <label for="cs-info-sys">Information Systems</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="cs-ml" name="csSpec" value="Machine Learning">
+                            <label for="cs-ml">Machine Learning</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="cs-software" name="csSpec" value="Software Engineering">
+                            <label for="cs-software">Software Engineering</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="cs-ux" name="csSpec" value="User Experience Design">
+                            <label for="cs-ux">User Experience Design</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="cs-visual" name="csSpec" value="Visual Computing & Robotics">
+                            <label for="cs-visual">Visual Computing & Robotics</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="cs-other" name="csSpec" value="Other">
+                            <label for="cs-other">Other</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="cs-none" name="csSpec" value="None">
+                            <label for="cs-none">None</label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Conditional Section: Art & Design -->
+                <div class="conditional-section" id="artSpecializations">
+                    <div class="conditional-title">Please select which of the Art & Design fields you are specialized in:</div>
+                    <div class="specialization-options">
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="art-fashion" name="artSpec" value="Fashion design">
+                            <label for="art-fashion">Fashion design</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="art-graphic" name="artSpec" value="Graphic design">
+                            <label for="art-graphic">Graphic design</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="art-painting" name="artSpec" value="Painting">
+                            <label for="art-painting">Painting</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="art-photo" name="artSpec" value="Photography">
+                            <label for="art-photo">Photography</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="art-print" name="artSpec" value="Printmaking">
+                            <label for="art-print">Printmaking</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="art-sculpture" name="artSpec" value="Sculpture">
+                            <label for="art-sculpture">Sculpture</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="art-ux" name="artSpec" value="User Experience Design">
+                            <label for="art-ux">User Experience Design</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="art-other" name="artSpec" value="Other">
+                            <label for="art-other">Other</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="art-none" name="artSpec" value="None">
+                            <label for="art-none">None</label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Conditional Section: Business & Management Studies -->
+                <div class="conditional-section" id="businessSpecializations">
+                    <div class="conditional-title">Please select which of the Business and Administration fields you are specialized in:</div>
+                    <div class="specialization-options">
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="bus-accounting" name="busSpec" value="Accounting">
+                            <label for="bus-accounting">Accounting</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="bus-management" name="busSpec" value="Management">
+                            <label for="bus-management">Management</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="bus-analytics" name="busSpec" value="Business Analytics">
+                            <label for="bus-analytics">Business Analytics</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="bus-marketing" name="busSpec" value="Marketing">
+                            <label for="bus-marketing">Marketing</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="bus-entrepreneur" name="busSpec" value="Entrepreneurship / Innovation">
+                            <label for="bus-entrepreneur">Entrepreneurship / Innovation</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="bus-operations" name="busSpec" value="Operations Management">
+                            <label for="bus-operations">Operations Management</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="bus-finance" name="busSpec" value="Finance / Economics">
+                            <label for="bus-finance">Finance / Economics</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="bus-realestate" name="busSpec" value="Real Estate">
+                            <label for="bus-realestate">Real Estate</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="bus-healthcare" name="busSpec" value="Healthcare">
+                            <label for="bus-healthcare">Healthcare</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="bus-strategy" name="busSpec" value="Strategy">
+                            <label for="bus-strategy">Strategy</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="bus-hr" name="busSpec" value="Human Resources">
+                            <label for="bus-hr">Human Resources</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="bus-supply" name="busSpec" value="Supply Chain">
+                            <label for="bus-supply">Supply Chain</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="bus-trade" name="busSpec" value="International Trade">
+                            <label for="bus-trade">International Trade</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="bus-sustainability" name="busSpec" value="Sustainability Management (CSR)">
+                            <label for="bus-sustainability">Sustainability Management (CSR)</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="bus-law" name="busSpec" value="Law">
+                            <label for="bus-law">Law</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="bus-tech" name="busSpec" value="Technology">
+                            <label for="bus-tech">Technology</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="bus-leadership" name="busSpec" value="Leadership">
+                            <label for="bus-leadership">Leadership</label>
+                        </div>
+                        <div class="specialization-checkbox-wrapper">
+                            <input type="checkbox" id="bus-none" name="busSpec" value="None">
+                            <label for="bus-none">None</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="navigation">
+                    <div class="page-info">Page 3 of 13</div>
+                    <div class="nav-buttons">
+                        <button type="button" class="btn-back" onclick="previousPage()">Back</button>
+                        <button type="button" class="btn-next" onclick="nextPage()">Next</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function updateSubjectSelection() {
+            const checkboxes = document.querySelectorAll('input[name="specificSubjects"]');
+            let selectedCount = 0;
+            let selectedSubjects = [];
+            
+            checkboxes.forEach(checkbox => {
+                const wrapper = checkbox.closest('.subject-checkbox-wrapper');
+                if (checkbox.checked) {
+                    selectedCount++;
+                    selectedSubjects.push(checkbox.value);
+                    wrapper.classList.add('selected');
+                    
+                    // Prevent selecting more than 2
+                    if (selectedCount > 2) {
+                        checkbox.checked = false;
+                        wrapper.classList.remove('selected');
+                        selectedCount--;
+                        selectedSubjects.pop();
+                        alert('You can select a maximum of 2 specific subjects.');
+                    }
+                } else {
+                    wrapper.classList.remove('selected');
+                }
+            });
+            
+            // Update counter
+            const counter = document.getElementById('subjectCounter');
+            counter.textContent = `You can select up to 2 subjects (${selectedCount} selected)`;
+            
+            // Show/hide conditional sections
+            document.getElementById('dramaSpecializations').classList.toggle('visible', 
+                selectedSubjects.includes('Drama; Dance & Performing Arts'));
+            document.getElementById('computerSpecializations').classList.toggle('visible', 
+                selectedSubjects.includes('Computer Science'));
+            document.getElementById('artSpecializations').classList.toggle('visible', 
+                selectedSubjects.includes('Art & Design'));
+            document.getElementById('businessSpecializations').classList.toggle('visible', 
+                selectedSubjects.includes('Business & Management Studies'));
+        }
+
+        function previousPage() {
+            const urlParams = new URLSearchParams(window.location.search);
+            window.location.href = 'academic-survey-page2.html?' + urlParams.toString();
+        }
+
+        function nextPage() {
+            // Validate specific subjects
+            const selectedSubjects = document.querySelectorAll('input[name="specificSubjects"]:checked');
+            if (selectedSubjects.length === 0) {
+                alert('Please select at least one specific subject area.');
+                return;
+            }
+
+            // Get previous page data
+            const urlParams = new URLSearchParams(window.location.search);
+            
+            // Add current page data
+            const subjects = Array.from(selectedSubjects).map(cb => cb.value);
+            urlParams.set('specificSubjects', subjects.join('|'));
+            
+            // Add specializations if any
+            const dramaSpecs = Array.from(document.querySelectorAll('input[name="dramaSpec"]:checked')).map(cb => cb.value);
+            if (dramaSpecs.length > 0) {
+                urlParams.set('dramaSpec', dramaSpecs.join('|'));
+            }
+            
+            const csSpecs = Array.from(document.querySelectorAll('input[name="csSpec"]:checked')).map(cb => cb.value);
+            if (csSpecs.length > 0) {
+                urlParams.set('csSpec', csSpecs.join('|'));
+            }
+            
+            const artSpecs = Array.from(document.querySelectorAll('input[name="artSpec"]:checked')).map(cb => cb.value);
+            if (artSpecs.length > 0) {
+                urlParams.set('artSpec', artSpecs.join('|'));
+            }
+            
+            const busSpecs = Array.from(document.querySelectorAll('input[name="busSpec"]:checked')).map(cb => cb.value);
+            if (busSpecs.length > 0) {
+                urlParams.set('busSpec', busSpecs.join('|'));
+            }
+
+            // Navigate to next page
+            window.location.href = 'academic-survey-page4.html?' + urlParams.toString();
+        }
+    </script>
+</body>
+</html>
+

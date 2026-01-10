@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QS Global Employer Survey - Page 7 of 23</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+        
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .checkbox-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .checkbox-option input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        
+        .checkbox-option label {
+            margin: 0;
+            font-weight: normal;
+            cursor: pointer;
+        }
+        
+        .navigation {
+            margin-top: 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .page-info {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .btn {
+            padding: 12px 30px;
+            background-color: #0066cc;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        .btn:hover {
+            background-color: #0052a3;
+        }
+        
+        .btn-secondary {
+            background-color: #6c757d;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #5a6268;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>QS Global Employer Survey</h1>
+        
+        <form id="page7Form">
+            <!-- Hiring Decision Levels -->
+            <div class="form-group">
+                <label>Please identify the levels of hiring decisions you have been involved with in the last five years</label>
+                <div class="checkbox-group">
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="hiring1" name="hiringLevels" value="undergraduate">
+                        <label for="hiring1">First Degree / Undergraduate graduates</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="hiring2" name="hiringLevels" value="masters-nonbiz">
+                        <label for="hiring2">Masters graduates (non-business)</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="hiring3" name="hiringLevels" value="masters-mba">
+                        <label for="hiring3">Masters graduates (graduate business school, including MBA)</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="hiring4" name="hiringLevels" value="doctoral">
+                        <label for="hiring4">Doctoral Degree graduates (PhD, DBA)</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="hiring5" name="hiringLevels" value="not-involved">
+                        <label for="hiring5">I am not involved in any hiring decision</label>
+                    </div>
+                </div>
+            </div>
+        </form>
+        
+        <div class="navigation">
+            <div>
+                <button class="btn btn-secondary" onclick="previousPage()">← Previous</button>
+            </div>
+            <div class="page-info">Page 7 of 23</div>
+            <div>
+                <button class="btn" onclick="nextPage()">Next →</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function previousPage() {
+            window.location.href = 'employer-survey-page6.html';
+        }
+        
+        function nextPage() {
+            // Get selected hiring levels to pass to Page 8 for conditional logic
+            const selected = Array.from(document.querySelectorAll('input[name="hiringLevels"]:checked'))
+                .map(cb => cb.value);
+            
+            // Check if "not involved" was selected
+            if (selected.includes('not-involved')) {
+                // Skip Pages 8-9, go directly to Page 10 (University Nominations)
+                window.location.href = 'employer-survey-page10.html?notInvolved=true';
+            } else {
+                // Pass selections as URL parameters to Page 8
+                const params = new URLSearchParams();
+                selected.forEach(val => params.append('hiring', val));
+                
+                window.location.href = `employer-survey-page8.html?${params.toString()}`;
+            }
+        }
+    </script>
+</body>
+</html>
+

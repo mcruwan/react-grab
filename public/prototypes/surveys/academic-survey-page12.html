@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QS Global Academic Survey - Page 12</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            color: #8b0000;
+            font-size: 28px;
+        }
+
+        .content {
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .thank-you {
+            font-size: 24px;
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .completion-message {
+            font-size: 16px;
+            color: #555;
+            margin-bottom: 30px;
+        }
+
+        .optional-intro {
+            font-size: 15px;
+            color: #555;
+            margin-bottom: 30px;
+            line-height: 1.8;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .option-button {
+            background: #f0f0f0;
+            padding: 18px 25px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+            text-align: center;
+            font-size: 15px;
+            color: #555;
+        }
+
+        .option-button:hover {
+            background: #e0e0e0;
+            transform: translateX(5px);
+        }
+
+        .option-button.primary {
+            background: #8b0000;
+            color: white;
+            font-weight: 600;
+        }
+
+        .option-button.primary:hover {
+            background: #660000;
+        }
+
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 2px solid #eee;
+        }
+
+        .page-info {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            font-weight: 500;
+        }
+
+        .btn-back {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-back:hover {
+            background: #5a6268;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .header, .content {
+                padding: 20px;
+            }
+
+            .navigation {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .nav-buttons {
+                width: 100%;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>QS Global Academic Survey</h1>
+        </div>
+
+        <div class="content">
+            <div class="thank-you">Thank You!</div>
+            <div class="completion-message">You have completed the main part of the survey.</div>
+            
+            <div class="optional-intro">
+                If you can spare a few more minutes of your time, your expertise will be greatly appreciated in the following topics:
+            </div>
+
+            <div class="options-container">
+                <div class="option-button primary" onclick="submitAndFinalize()">
+                    Submit answers and finalize survey
+                </div>
+                
+                <div class="option-button" onclick="optionalSection('student')">
+                    Your experience as a student
+                </div>
+                
+                <div class="option-button" onclick="optionalSection('global-flow')">
+                    Your view on global students' flow
+                </div>
+                
+                <div class="option-button" onclick="optionalSection('online-learning')">
+                    Online learning
+                </div>
+            </div>
+
+            <div class="navigation">
+                    <div class="page-info">Page 12 of 14</div>
+                <div class="nav-buttons">
+                    <button type="button" class="btn-back" onclick="previousPage()">Back</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function previousPage() {
+            const urlParams = new URLSearchParams(window.location.search);
+            // Always go back to Page 10A (Social Engagement)
+            window.location.href = 'academic-survey-page11.html?' + urlParams.toString();
+        }
+
+        function submitAndFinalize() {
+            // Get previous page data
+            const urlParams = new URLSearchParams(window.location.search);
+            
+            // Mark survey as completed
+            urlParams.set('surveyCompleted', 'true');
+            
+            // Navigate to contact preferences page
+            window.location.href = 'academic-survey-page13.html?' + urlParams.toString();
+        }
+
+        function optionalSection(section) {
+            alert(`Optional section: ${section}\n\nIn the actual survey, this would navigate to additional questions about ${section}.\n\nFor this prototype, we'll skip optional sections and proceed to finalize.`);
+            
+            // For prototype purposes, optional sections would lead back to this page
+            // In real implementation, they would have their own pages
+        }
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QS Global Employer Survey - Page 10 of 23</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 22px;
+        }
+        
+        .intro-text {
+            margin-bottom: 20px;
+            color: #555;
+            line-height: 1.8;
+        }
+        
+        strong {
+            color: #0066cc;
+            font-weight: bold;
+        }
+        
+        .form-group {
+            margin-bottom: 30px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+        
+        .required::after {
+            content: " *";
+            color: red;
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #cc0000;
+            border-radius: 4px;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #ff0000;
+        }
+        
+        .help-text {
+            font-size: 12px;
+            color: #666;
+            font-style: italic;
+            margin-top: 5px;
+        }
+        
+        .note-box {
+            background-color: #f0f8ff;
+            border-left: 4px solid #0066cc;
+            padding: 15px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            color: #555;
+        }
+        
+        .selected-list {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            min-height: 50px;
+        }
+        
+        .selected-item {
+            display: inline-block;
+            background-color: #0066cc;
+            color: white;
+            padding: 5px 10px;
+            margin: 5px;
+            border-radius: 3px;
+            font-size: 13px;
+        }
+        
+        .navigation {
+            margin-top: 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .page-info {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .btn {
+            padding: 12px 30px;
+            background-color: #0066cc;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        .btn:hover {
+            background-color: #0052a3;
+        }
+        
+        .btn-secondary {
+            background-color: #6c757d;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #5a6268;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>QS Global Employer Survey</h1>
+        
+        <h2>Top Universities</h2>
+        
+        <div class="intro-text">
+            <p>From your experience please select up to 10 domestic (Singapore) universities and up to 30 international universities that produce the best graduates.</p>
+            
+            <p style="margin-top: 15px;">These questions form the heart of your contribution to the <strong>QS World University Rankings®</strong>. Typing in to each red box should return a number of matching institutions - select the one you are looking for and type again for your next choice. Try and choose a unique part of the name for best results and please be patient - we have a big list to search through and it may take a few seconds.</p>
+        </div>
+        
+        <form id="page10Form">
+            <!-- Domestic Universities -->
+            <div class="form-group">
+                <label class="required">Leading Domestic Universities - Singapore</label>
+                <input type="text" id="domesticSearch" placeholder="Start typing university name..." />
+                <div class="help-text">Search returned too many choices - please be more specific. Search returned no matches - please try again or press [Enter] to submit an unlisted institution.</div>
+                <div class="selected-list" id="domesticList">
+                    <em style="color: #999;">Selected universities will appear here (up to 10)</em>
+                </div>
+            </div>
+            
+            <!-- International Universities -->
+            <div class="form-group">
+                <label class="required">Leading International Universities</label>
+                <div class="note-box" id="regionNote">
+                    <strong>NOTE:</strong> Universities beyond the regions you specified earlier may not be listed here. For reference, you selected: <span id="selectedRegions">US & Canada, Latin America & Caribbean, Western & Northern Europe, Central & Eastern Europe, Middle East & Africa, Asia, Australia & New Zealand</span>
+                </div>
+                <input type="text" id="internationalSearch" placeholder="Start typing university name..." />
+                <div class="help-text">Search returned too many choices - please be more specific. Search returned no matches - please try again or press [Enter] to submit an unlisted institution.</div>
+                <div class="selected-list" id="internationalList">
+                    <em style="color: #999;">Selected universities will appear here (up to 30)</em>
+                </div>
+            </div>
+        </form>
+        
+        <div class="navigation">
+            <div>
+                <button class="btn btn-secondary" onclick="previousPage()">← Previous</button>
+            </div>
+            <div class="page-info">Page 10 of 23</div>
+            <div>
+                <button class="btn" onclick="nextPage()">Next →</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        window.onload = function() {
+            // Check if coming from "not involved" path (no regions selected)
+            const urlParams = new URLSearchParams(window.location.search);
+            const notInvolved = urlParams.get('notInvolved');
+            
+            if (notInvolved === 'true') {
+                // Hide or modify the region note for "not involved" path
+                document.getElementById('regionNote').style.display = 'none';
+            }
+        };
+        
+        function previousPage() {
+            // Would need to determine if going back to Page 8 or Page 9
+            // For prototype, go to Page 9
+            window.location.href = 'employer-survey-page9.html';
+        }
+        
+        function nextPage() {
+            // In real implementation, would validate form first
+            window.location.href = 'employer-survey-page11.html';
+        }
+        
+        // Note: In real implementation, would have autocomplete functionality
+        // with actual university database and regional filtering
+    </script>
+</body>
+</html>
+

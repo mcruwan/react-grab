@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QS Survey Prototypes</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: #f5f5f5;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 32px;
+            border-bottom: 3px solid #ffa500;
+            padding-bottom: 15px;
+        }
+        
+        .intro {
+            margin-bottom: 30px;
+            color: #666;
+            line-height: 1.6;
+        }
+        
+        .survey-list {
+            list-style: none;
+        }
+        
+        .survey-item {
+            margin-bottom: 20px;
+            padding: 20px;
+            background: #f9f9f9;
+            border-left: 4px solid #ffa500;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+        }
+        
+        .survey-item:hover {
+            background: #fff;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .survey-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        
+        .survey-description {
+            color: #666;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+        
+        .survey-link {
+            display: inline-block;
+            background-color: #ffa500;
+            color: white;
+            padding: 10px 24px;
+            text-decoration: none;
+            border-radius: 4px;
+            font-weight: 500;
+            transition: background-color 0.3s ease;
+        }
+        
+        .survey-link:hover {
+            background-color: #ff8c00;
+        }
+        
+        .page-count {
+            display: inline-block;
+            margin-left: 10px;
+            color: #999;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>QS Survey Prototypes</h1>
+        
+        <div class="intro">
+            <p>This section contains interactive prototypes of QS surveys. These are front-end only implementations for visual verification and documentation purposes.</p>
+        </div>
+        
+        <ul class="survey-list">
+            <li class="survey-item">
+                <div class="survey-title">QS Global Employer Survey</div>
+                <div class="survey-description">
+                    Complete employer survey covering demographics, hiring decisions, university nominations, skills assessment, and contact preferences.
+                    <span class="page-count">(23 pages)</span>
+                </div>
+                <a href="employer-survey-page1.html" class="survey-link">Start Survey</a>
+            </li>
+        </ul>
+    </div>
+</body>
+</html>
+

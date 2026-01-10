@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QS Global Employer Survey - Page 3 of 23</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+        
+        .required::after {
+            content: " *";
+            color: red;
+        }
+        
+        .help-text {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 10px;
+            font-style: italic;
+        }
+        
+        .radio-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .radio-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .radio-option input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        
+        .radio-option label {
+            margin: 0;
+            font-weight: normal;
+            cursor: pointer;
+        }
+        
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+            background-color: white;
+        }
+        
+        select:focus {
+            outline: none;
+            border-color: #0066cc;
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #0066cc;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .navigation {
+            margin-top: 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .page-info {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .btn {
+            padding: 12px 30px;
+            background-color: #0066cc;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        .btn:hover {
+            background-color: #0052a3;
+        }
+        
+        .btn-secondary {
+            background-color: #6c757d;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #5a6268;
+        }
+        
+        hr {
+            border: none;
+            border-top: 1px solid #ddd;
+            margin: 30px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>QS Global Employer Survey</h1>
+        
+        <form id="page3Form">
+            <!-- Conditional: Management Question (Path B only) -->
+            <div id="managementSection" class="hidden">
+                <div class="form-group">
+                    <label>Does your current role involve managing or supervising staff?</label>
+                    <div class="radio-group">
+                        <div class="radio-option">
+                            <input type="radio" id="manage-yes" name="managingStaff" value="yes">
+                            <label for="manage-yes">Yes</label>
+                        </div>
+                        <div class="radio-option">
+                            <input type="radio" id="manage-no" name="managingStaff" value="no">
+                            <label for="manage-no">No</label>
+                        </div>
+                    </div>
+                </div>
+                <hr>
+            </div>
+            
+            <!-- Demographics Section (Shown to all) -->
+            <!-- Location -->
+            <div class="form-group">
+                <label class="required">Location</label>
+                <div class="help-text">Please select the country/territory you are most familiar with in terms of Higher Education:</div>
+                <select id="location" name="location" onchange="handleLocationChange()">
+                    <option value="">Select...</option>
+                    <option value="Afghanistan">Afghanistan</option>
+                    <option value="Albania">Albania</option>
+                    <option value="Algeria">Algeria</option>
+                    <option value="Singapore">Singapore</option>
+                    <option value="United States">United States</option>
+                    <option value="United Kingdom">United Kingdom</option>
+                    <option value="China Mainland">China Mainland</option>
+                    <option value="Other">Other</option>
+                    <!-- Add more countries as needed for prototype -->
+                </select>
+            </div>
+            
+            <!-- Conditional: Other Country Specification -->
+            <div id="otherCountrySection" class="form-group hidden">
+                <label>Please specify the country / territory name:</label>
+                <input type="text" id="otherCountry" name="otherCountry">
+            </div>
+            
+            <!-- Conditional: USA State -->
+            <div id="usaStateSection" class="form-group hidden">
+                <label class="required">State/Territory</label>
+                <div class="help-text">Please select the state/territory you are located in.</div>
+                <select id="usaState" name="usaState">
+                    <option value="">Select...</option>
+                    <option value="CA">CA - California</option>
+                    <option value="NY">NY - New York</option>
+                    <option value="TX">TX - Texas</option>
+                    <option value="FL">FL - Florida</option>
+                    <!-- Add more states as needed -->
+                </select>
+            </div>
+            
+            <!-- Conditional: China Province -->
+            <div id="chinaProvinceSection" class="form-group hidden">
+                <label>Please select the province you are located in.</label>
+                <select id="chinaProvince" name="chinaProvince">
+                    <option value="">Select...</option>
+                    <option value="Beijing">Beijing (北京)</option>
+                    <option value="Shanghai">Shanghai (上海)</option>
+                    <option value="Guangdong">Guangdong (广东)</option>
+                    <option value="Other">Other (其他)</option>
+                    <!-- Add more provinces as needed -->
+                </select>
+            </div>
+            
+            <hr>
+            
+            <!-- Gender -->
+            <div class="form-group">
+                <label>Gender</label>
+                <div class="help-text">Answers to this question are for additional demographic information purpose and will be published in aggregate form only.</div>
+                <div class="radio-group">
+                    <div class="radio-option">
+                        <input type="radio" id="gender-female" name="gender" value="female">
+                        <label for="gender-female">Female</label>
+                    </div>
+                    <div class="radio-option">
+                        <input type="radio" id="gender-male" name="gender" value="male">
+                        <label for="gender-male">Male</label>
+                    </div>
+                    <div class="radio-option">
+                        <input type="radio" id="gender-other" name="gender" value="other">
+                        <label for="gender-other">Other</label>
+                    </div>
+                    <div class="radio-option">
+                        <input type="radio" id="gender-prefer-not" name="gender" value="prefer-not">
+                        <label for="gender-prefer-not">Prefer not to say</label>
+                    </div>
+                </div>
+            </div>
+            
+            <hr>
+            
+            <!-- Educational Attainment -->
+            <div class="form-group">
+                <label>Please indicate your highest educational attainment:</label>
+                <div class="radio-group">
+                    <div class="radio-option">
+                        <input type="radio" id="edu-secondary" name="education" value="secondary">
+                        <label for="edu-secondary">Secondary</label>
+                    </div>
+                    <div class="radio-option">
+                        <input type="radio" id="edu-undergrad" name="education" value="undergraduate">
+                        <label for="edu-undergrad">Undergraduate degree</label>
+                    </div>
+                    <div class="radio-option">
+                        <input type="radio" id="edu-masters" name="education" value="masters">
+                        <label for="edu-masters">Masters degree</label>
+                    </div>
+                    <div class="radio-option">
+                        <input type="radio" id="edu-doctoral" name="education" value="doctoral">
+                        <label for="edu-doctoral">Doctoral degree</label>
+                    </div>
+                    <div class="radio-option">
+                        <input type="radio" id="edu-other" name="education" value="other">
+                        <label for="edu-other">Other</label>
+                    </div>
+                    <div class="radio-option">
+                        <input type="radio" id="edu-none" name="education" value="none">
+                        <label for="edu-none">None</label>
+                    </div>
+                </div>
+            </div>
+            
+            <hr>
+            
+            <!-- Institution Graduated From -->
+            <div class="form-group">
+                <label>Please type in the institution from which you most recently graduated</label>
+                <div class="help-text">Select your institution. Please skip this question in case you have not completed a degree course.</div>
+                <input type="text" id="institution" name="institution" placeholder="Start typing university name...">
+            </div>
+        </form>
+        
+        <div class="navigation">
+            <div>
+                <button class="btn btn-secondary" onclick="previousPage()">← Previous</button>
+            </div>
+            <div class="page-info">Page 3 of 23</div>
+            <div>
+                <button class="btn" onclick="nextPage()">Next →</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Check if coming from Page 2 and handle conditional logic
+        window.onload = function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const role = urlParams.get('role');
+            
+            const managementSection = document.getElementById('managementSection');
+            
+            // Path B roles: consultant, analyst, administrator
+            const pathBRoles = ['consultant', 'analyst', 'administrator'];
+            
+            if (pathBRoles.includes(role)) {
+                // Path B: Show management question
+                managementSection.classList.remove('hidden');
+            } else {
+                // Path A: Hide management question
+                managementSection.classList.add('hidden');
+            }
+        };
+        
+        function handleLocationChange() {
+            const location = document.getElementById('location').value;
+            const otherCountrySection = document.getElementById('otherCountrySection');
+            const usaStateSection = document.getElementById('usaStateSection');
+            const chinaProvinceSection = document.getElementById('chinaProvinceSection');
+            
+            // Hide all conditional sections first
+            otherCountrySection.classList.add('hidden');
+            usaStateSection.classList.add('hidden');
+            chinaProvinceSection.classList.add('hidden');
+            
+            // Show relevant section based on selection
+            if (location === 'Other') {
+                otherCountrySection.classList.remove('hidden');
+            } else if (location === 'United States') {
+                usaStateSection.classList.remove('hidden');
+            } else if (location === 'China Mainland') {
+                chinaProvinceSection.classList.remove('hidden');
+            }
+        }
+        
+        function previousPage() {
+            window.location.href = 'employer-survey-page2.html';
+        }
+        
+        function nextPage() {
+            // Get selected education level to determine next page
+            const educationSelected = document.querySelector('input[name="education"]:checked');
+            
+            if (educationSelected) {
+                const educationValue = educationSelected.value;
+                
+                // Path A: Secondary - skip Page 4, go directly to Page 5 (Main Industry)
+                if (educationValue === 'secondary') {
+                    window.location.href = 'employer-survey-page5.html';
+                } else {
+                    // Path B: All other education levels - go to Page 4 (Graduation Timing)
+                    window.location.href = 'employer-survey-page4.html';
+                }
+            } else {
+                // For testing, allow navigation without selection (default to Page 4)
+                window.location.href = 'employer-survey-page4.html';
+            }
+        }
+    </script>
+</body>
+</html>

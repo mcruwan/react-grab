@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QS Global Employer Survey - Page 18 of 23</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        
+        .intro-section {
+            background-color: #e8f4f8;
+            border-left: 4px solid #0066cc;
+            padding: 20px;
+            margin-bottom: 30px;
+            line-height: 1.8;
+        }
+        
+        .intro-section strong {
+            color: #0066cc;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        .question {
+            font-size: 16px;
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 20px;
+        }
+        
+        .checkbox-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+        
+        @media (max-width: 900px) {
+            .checkbox-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        @media (max-width: 600px) {
+            .checkbox-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .checkbox-option {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 8px;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+        
+        .checkbox-option:hover {
+            background-color: #f9f9f9;
+        }
+        
+        .checkbox-option input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            margin-top: 2px;
+            flex-shrink: 0;
+        }
+        
+        .checkbox-option label {
+            cursor: pointer;
+            font-size: 14px;
+            color: #333;
+            line-height: 1.4;
+        }
+        
+        .checkbox-option.none-option {
+            grid-column: 1 / -1;
+            background-color: #f9f9f9;
+            border: 1px solid #ddd;
+            padding: 12px;
+        }
+        
+        .navigation {
+            margin-top: 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .page-info {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .btn {
+            padding: 12px 30px;
+            background-color: #0066cc;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        .btn:hover {
+            background-color: #0052a3;
+        }
+        
+        .btn-secondary {
+            background-color: #6c757d;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #5a6268;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>QS Global Employer Survey</h1>
+        
+        <div class="intro-section">
+            In this final section, you are invited to share which roles matter most to your company and how they connect to skills demands. By completing this part, you'll receive <strong>exclusive access to a benchmark report</strong>, allowing you to compare your results with those of peers across your industry.
+        </div>
+        
+        <form id="page18Form">
+            <div class="form-group">
+                <div class="question">
+                    From the list below, please select all the occupational categories relevant to your recruitment:
+                </div>
+                
+                <div class="checkbox-grid">
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ1" name="occupations" value="account-manager">
+                        <label for="occ1">Account Manager</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ2" name="occupations" value="computer-network-architects">
+                        <label for="occ2">Computer Network Architects</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ3" name="occupations" value="logisticians">
+                        <label for="occ3">Logisticians</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ4" name="occupations" value="actuaries">
+                        <label for="occ4">Actuaries</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ5" name="occupations" value="data-scientists">
+                        <label for="occ5">Data Scientists</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ6" name="occupations" value="management-consultants">
+                        <label for="occ6">Management Consultants</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ7" name="occupations" value="aerospace-engineers">
+                        <label for="occ7">Aerospace Engineers</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ8" name="occupations" value="database-administrators">
+                        <label for="occ8">Database Administrators</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ9" name="occupations" value="manufacturing-engineers">
+                        <label for="occ9">Manufacturing Engineers</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ10" name="occupations" value="ai-developers">
+                        <label for="occ10">AI Developers</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ11" name="occupations" value="digital-marketing-specialist">
+                        <label for="occ11">Digital Marketing Specialist</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ12" name="occupations" value="market-research-analysts">
+                        <label for="occ12">Market Research Analysts and Marketing Specialists</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ13" name="occupations" value="ai-security-specialists">
+                        <label for="occ13">AI Security Specialists</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ14" name="occupations" value="electrical-engineers">
+                        <label for="occ14">Electrical Engineers</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ15" name="occupations" value="mechanical-engineers">
+                        <label for="occ15">Mechanical Engineers</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ16" name="occupations" value="ai-strategists">
+                        <label for="occ16">AI Strategists</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ17" name="occupations" value="electronics-engineers">
+                        <label for="occ17">Electronics Engineers</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ18" name="occupations" value="project-management-specialists">
+                        <label for="occ18">Project Management Specialists</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ19" name="occupations" value="automation-change-managers">
+                        <label for="occ19">Automation Change Managers</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ20" name="occupations" value="engineering-managers">
+                        <label for="occ20">Engineering Managers</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ21" name="occupations" value="public-relations-specialists">
+                        <label for="occ21">Public Relations Specialists</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ22" name="occupations" value="automotive-engineers">
+                        <label for="occ22">Automotive Engineers</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ23" name="occupations" value="financial-investment-analysts">
+                        <label for="occ23">Financial and Investment Analysts</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ24" name="occupations" value="rd-engineers">
+                        <label for="occ24">R&D Engineers</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ25" name="occupations" value="b2c-sales-managers">
+                        <label for="occ25">B2C Sales Managers</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ26" name="occupations" value="financial-managers">
+                        <label for="occ26">Financial Managers</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ27" name="occupations" value="sales-engineers">
+                        <label for="occ27">Sales Engineers</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ28" name="occupations" value="biomedical-engineers">
+                        <label for="occ28">Biomedical Engineers</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ29" name="occupations" value="financial-risk-specialists">
+                        <label for="occ29">Financial Risk Specialists</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ30" name="occupations" value="software-developers">
+                        <label for="occ30">Software Developers</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ31" name="occupations" value="business-development-specialists">
+                        <label for="occ31">Business Development Specialists</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ32" name="occupations" value="health-services-managers">
+                        <label for="occ32">Health Services Managers</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ33" name="occupations" value="software-qa-analysts">
+                        <label for="occ33">Software Quality Assurance Analysts and Testers</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ34" name="occupations" value="business-intelligence-analysts">
+                        <label for="occ34">Business Intelligence Analysts</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ35" name="occupations" value="hr-specialists">
+                        <label for="occ35">Human Resources Specialists</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ36" name="occupations" value="validation-engineers">
+                        <label for="occ36">Validation Engineers</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ37" name="occupations" value="compliance-managers">
+                        <label for="occ37">Compliance Managers</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ38" name="occupations" value="industrial-engineers">
+                        <label for="occ38">Industrial Engineers</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ40" name="occupations" value="computer-information-research-scientists">
+                        <label for="occ40">Computer and Information Research Scientists</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="occ41" name="occupations" value="information-security-analysts">
+                        <label for="occ41">Information Security Analysts</label>
+                    </div>
+                    <div class="checkbox-option none-option">
+                        <input type="checkbox" id="occ39" name="occupations" value="none">
+                        <label for="occ39">None</label>
+                    </div>
+                </div>
+            </div>
+        </form>
+        
+        <div class="navigation">
+            <div>
+                <button class="btn btn-secondary" onclick="previousPage()">← Previous</button>
+            </div>
+            <div class="page-info">Page 18 of 23</div>
+            <div>
+                <button class="btn" onclick="nextPage()">Next →</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function previousPage() {
+            window.location.href = 'employer-survey-page17.html';
+        }
+        
+        function nextPage() {
+            // In real implementation, would validate form first
+            const selected = document.querySelectorAll('input[name="occupations"]:checked');
+            if (selected.length === 0) {
+                alert('Please select at least one occupational category before continuing.');
+                return;
+            }
+            
+            window.location.href = 'employer-survey-page19.html';
+        }
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QS Global Employer Survey - Page 8 of 23</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+        
+        .section-header {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        
+        .help-text {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 10px;
+            font-style: italic;
+        }
+        
+        .required::after {
+            content: " *";
+            color: red;
+        }
+        
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .checkbox-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .checkbox-option input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        
+        .checkbox-option label {
+            margin: 0;
+            font-weight: normal;
+            cursor: pointer;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .navigation {
+            margin-top: 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .page-info {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .btn {
+            padding: 12px 30px;
+            background-color: #0066cc;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        .btn:hover {
+            background-color: #0052a3;
+        }
+        
+        .btn-secondary {
+            background-color: #6c757d;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #5a6268;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>QS Global Employer Survey</h1>
+        
+        <form id="page8Form">
+            <!-- MBA Programs Section (shown if MBA selected) -->
+            <div id="mbaSection" class="hidden">
+                <div class="form-group">
+                    <label>Please identify the types of graduate business programs you have or would consider recruiting talent from:</label>
+                    <div class="help-text">Please tick all that apply</div>
+                    <div class="checkbox-group">
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="mba1" name="mbaPrograms" value="mba">
+                            <label for="mba1">MBA</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="mba2" name="mbaPrograms" value="executive-mba">
+                            <label for="mba2">Executive MBA</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="mba3" name="mbaPrograms" value="online-mba">
+                            <label for="mba3">Online MBA</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="mba4" name="mbaPrograms" value="accountancy">
+                            <label for="mba4">Masters of Accountancy</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="mba5" name="mbaPrograms" value="business-analytics">
+                            <label for="mba5">Masters in Business Analytics</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="mba6" name="mbaPrograms" value="finance">
+                            <label for="mba6">Masters in Finance</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="mba7" name="mbaPrograms" value="healthcare">
+                            <label for="mba7">Masters in Healthcare</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="mba8" name="mbaPrograms" value="hrm">
+                            <label for="mba8">Masters in Human Resources Management</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="mba9" name="mbaPrograms" value="innovation">
+                            <label for="mba9">Masters in Innovation / Entrepreneurship</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="mba10" name="mbaPrograms" value="management">
+                            <label for="mba10">Masters in Management / International Management</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="mba11" name="mbaPrograms" value="marketing">
+                            <label for="mba11">Masters in Marketing</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="mba12" name="mbaPrograms" value="supply-chain">
+                            <label for="mba12">Masters in Supply Chain Management</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="mba13" name="mbaPrograms" value="sustainability">
+                            <label for="mba13">Masters in Sustainability</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="mba14" name="mbaPrograms" value="other">
+                            <label for="mba14">Other</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Regional Experience Section (shown if Undergraduate/Masters non-biz/Doctoral selected) -->
+            <div id="regionalSection" class="hidden">
+                <div class="form-group">
+                    <div class="section-header">Regional Experience</div>
+                    <label class="required">Please specify the regions from which you will recruit this year or have experience of recruiting from in the last five years</label>
+                    <div class="help-text">Regions you specify now will define your array of choices when nominating International Universities.</div>
+                    <div class="checkbox-group">
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="region1" name="regions" value="us-canada">
+                            <label for="region1">US & Canada</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="region2" name="regions" value="west-north-europe">
+                            <label for="region2">Western & Northern Europe</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="region3" name="regions" value="mideast-africa">
+                            <label for="region3">Middle East & Africa</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="region4" name="regions" value="all-regions">
+                            <label for="region4">All Regions</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="region5" name="regions" value="latin-america">
+                            <label for="region5">Latin America & Caribbean</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="region6" name="regions" value="central-east-europe">
+                            <label for="region6">Central & Eastern Europe</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="region7" name="regions" value="asia-aus-nz">
+                            <label for="region7">Asia, Australia & New Zealand</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+        
+        <div class="navigation">
+            <div>
+                <button class="btn btn-secondary" onclick="previousPage()">← Previous</button>
+            </div>
+            <div class="page-info">Page 8 of 23</div>
+            <div>
+                <button class="btn" onclick="nextPage()">Next →</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let hasMBA = false;
+        let hasRegional = false;
+        
+        window.onload = function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const hiringLevels = urlParams.getAll('hiring');
+            
+            const mbaSection = document.getElementById('mbaSection');
+            const regionalSection = document.getElementById('regionalSection');
+            
+            // Check what was selected on Page 7
+            hasMBA = hiringLevels.includes('masters-mba');
+            hasRegional = hiringLevels.includes('undergraduate') || 
+                         hiringLevels.includes('masters-nonbiz') || 
+                         hiringLevels.includes('doctoral');
+            
+            // MBA takes priority - show MBA section if selected
+            if (hasMBA) {
+                mbaSection.classList.remove('hidden');
+            } else if (hasRegional) {
+                // Show regional if MBA not selected but regional options selected
+                regionalSection.classList.remove('hidden');
+            }
+        };
+        
+        function previousPage() {
+            window.location.href = 'employer-survey-page7.html';
+        }
+        
+        function nextPage() {
+            // If MBA was shown, always go to Page 9 for Regional Experience
+            if (hasMBA) {
+                window.location.href = 'employer-survey-page9.html';
+            } else {
+                // If Regional was shown (no MBA), go to Page 10 (University Nominations)
+                window.location.href = 'employer-survey-page10.html';
+            }
+        }
+    </script>
+</body>
+</html>
+

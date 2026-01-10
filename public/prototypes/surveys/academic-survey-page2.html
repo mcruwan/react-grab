@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QS Global Academic Survey - Page 2</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            color: #8b0000;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .content {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .section-title {
+            font-size: 22px;
+            color: #333;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .intro-text {
+            background: #f8f9fa;
+            padding: 20px;
+            border-left: 4px solid #8b0000;
+            margin-bottom: 30px;
+            color: #555;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .form-group {
+            margin-bottom: 40px;
+        }
+
+        .field-label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            font-size: 16px;
+            color: #333;
+        }
+
+        .required {
+            color: #d32f2f;
+            margin-left: 3px;
+        }
+
+        .help-text {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+
+        .notice-text {
+            font-size: 13px;
+            color: #666;
+            font-style: italic;
+            margin-bottom: 15px;
+        }
+
+        /* Regional Knowledge Grid */
+        .region-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .region-main {
+            background: #ff9800;
+            color: white;
+            padding: 12px;
+            text-align: center;
+            font-weight: 600;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .region-option {
+            background: #ffb84d;
+            color: #333;
+            padding: 12px;
+            text-align: center;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+            font-size: 14px;
+        }
+
+        .region-option:hover {
+            background: #ffa726;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+
+        .region-option.selected {
+            background: #8b0000;
+            color: white;
+            border-color: #660000;
+        }
+
+        .region-option input[type="radio"] {
+            display: none;
+        }
+
+        .region-all {
+            grid-column: 2;
+            background: #ffb84d;
+            color: #333;
+            padding: 12px;
+            text-align: center;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+            font-size: 14px;
+            font-style: italic;
+        }
+
+        .region-all:hover {
+            background: #ffa726;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+
+        .region-all.selected {
+            background: #8b0000;
+            color: white;
+            border-color: #660000;
+        }
+
+        /* Subject Categories */
+        .subject-category {
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+
+        .subject-category:hover {
+            border-color: #8b0000;
+        }
+
+        .subject-category.selected {
+            background: #fff5f5;
+            border-color: #8b0000;
+        }
+
+        .subject-header {
+            padding: 15px 20px;
+            background: #f8f9fa;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .subject-category.selected .subject-header {
+            background: #ffe5e5;
+        }
+
+        .subject-checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: #8b0000;
+        }
+
+        .subject-title {
+            font-weight: 600;
+            font-size: 15px;
+            color: #333;
+            flex: 1;
+        }
+
+        .subject-disciplines {
+            padding: 15px 20px;
+            background: white;
+            font-size: 13px;
+            color: #666;
+            line-height: 1.8;
+        }
+
+        .subject-disciplines strong {
+            color: #333;
+        }
+
+        .selection-counter {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 10px 15px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            color: #856404;
+            text-align: center;
+        }
+
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #eee;
+        }
+
+        .page-info {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            font-weight: 500;
+        }
+
+        .btn-back {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-back:hover {
+            background: #5a6268;
+        }
+
+        .btn-next {
+            background: #8b0000;
+            color: white;
+        }
+
+        .btn-next:hover {
+            background: #660000;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .header, .content {
+                padding: 20px;
+            }
+
+            .region-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .region-all {
+                grid-column: 1;
+            }
+
+            .navigation {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .nav-buttons {
+                width: 100%;
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>QS Global Academic Survey</h1>
+        </div>
+
+        <div class="content">
+            <h2 class="section-title">Knowledge Specification</h2>
+            
+            <div class="intro-text">
+                <p style="margin-bottom: 15px;">Your answers to this section of the survey govern the questions you will be asked on subsequent pages and may also have some influence on how the results are interpreted.</p>
+                <p>The objective is to ask questions that enable you to share your actual knowledge, so please be as accurate and honest as possible.</p>
+            </div>
+
+            <form id="knowledgeForm">
+                <!-- Regional Knowledge -->
+                <div class="form-group">
+                    <label class="field-label">Regional Knowledge <span class="required">*</span></label>
+                    <div class="help-text">Please can you indicate your regional area of knowledge and also specify if there is a sub-region with which you have particularly detailed knowledge.</div>
+                    <div class="notice-text">Please note that the following countries are considered under Europe, Middle East & Africa: Armenia, Cyprus, Georgia, Turkey and Russia.</div>
+
+                    <div class="region-grid">
+                        <!-- Americas -->
+                        <div class="region-main">Americas</div>
+                        <div class="region-main">Europe, Middle East & Africa</div>
+                        
+                        <label class="region-option" onclick="selectRegion(this)">
+                            <input type="radio" name="regionalKnowledge" value="USA West Coast & South West">
+                            > USA West Coast & South West
+                        </label>
+                        <label class="region-option" onclick="selectRegion(this)">
+                            <input type="radio" name="regionalKnowledge" value="UK & Ireland">
+                            > UK & Ireland
+                        </label>
+                        
+                        <label class="region-option" onclick="selectRegion(this)">
+                            <input type="radio" name="regionalKnowledge" value="USA East Coast & Mid-States">
+                            > USA East Coast & Mid-States
+                        </label>
+                        <label class="region-option" onclick="selectRegion(this)">
+                            <input type="radio" name="regionalKnowledge" value="EU (excluding UK & Ireland)">
+                            > EU (excluding UK & Ireland)
+                        </label>
+                        
+                        <label class="region-option" onclick="selectRegion(this)">
+                            <input type="radio" name="regionalKnowledge" value="Canada">
+                            > Canada
+                        </label>
+                        <label class="region-option" onclick="selectRegion(this)">
+                            <input type="radio" name="regionalKnowledge" value="Other Europe">
+                            > Other Europe
+                        </label>
+                        
+                        <label class="region-option" onclick="selectRegion(this)">
+                            <input type="radio" name="regionalKnowledge" value="Latin America & the Caribbean">
+                            > Latin America & the Caribbean
+                        </label>
+                        <label class="region-option" onclick="selectRegion(this)">
+                            <input type="radio" name="regionalKnowledge" value="Middle East">
+                            > Middle East
+                        </label>
+
+                        <!-- Asia, Australia & New Zealand -->
+                        <div class="region-main">Asia, Australia & New Zealand</div>
+                        <label class="region-option" onclick="selectRegion(this)">
+                            <input type="radio" name="regionalKnowledge" value="Africa">
+                            > Africa
+                        </label>
+                        
+                        <label class="region-option" onclick="selectRegion(this)">
+                            <input type="radio" name="regionalKnowledge" value="Asia">
+                            > Asia
+                        </label>
+                        <label class="region-all" onclick="selectRegion(this)">
+                            <input type="radio" name="regionalKnowledge" value="All regions">
+                            All regions
+                        </label>
+                        
+                        <label class="region-option" onclick="selectRegion(this)">
+                            <input type="radio" name="regionalKnowledge" value="Australia & New Zealand">
+                            > Australia & New Zealand
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Broad Subject Categories -->
+                <div class="form-group">
+                    <label class="field-label">Broad Subject Categories <span class="required">*</span></label>
+                    <div class="help-text">Please indicate the broad subject areas with which you are most familiar, in terms of academic excellence. In the next sections you will be asked to identify leading universities in EACH of the categories you select here.</div>
+                    
+                    <div class="selection-counter" id="selectionCounter">
+                        You can select up to 2 categories (0 selected)
+                    </div>
+
+                    <!-- Arts & Humanities -->
+                    <div class="subject-category" data-category="arts">
+                        <div class="subject-header" onclick="toggleSubject(this)">
+                            <input type="checkbox" name="broadSubjects" value="Arts & Humanities" class="subject-checkbox" onclick="event.stopPropagation(); updateSubjectSelection();">
+                            <span class="subject-title">Arts & Humanities</span>
+                        </div>
+                        <div class="subject-disciplines">
+                            <strong>Suggested Disciplines:</strong> American Studies; Archaeology; Architecture/Built Environment; Area Studies; Art & Design; Classics, Drama, Dance & Performing Arts; English Language & Literature; History; Languages & Linguistics; Music; Philosophy; Theology, Divinity & Religious Studies
+                        </div>
+                    </div>
+
+                    <!-- Engineering & Technology -->
+                    <div class="subject-category" data-category="engineering">
+                        <div class="subject-header" onclick="toggleSubject(this)">
+                            <input type="checkbox" name="broadSubjects" value="Engineering & Technology" class="subject-checkbox" onclick="event.stopPropagation(); updateSubjectSelection();">
+                            <span class="subject-title">Engineering & Technology</span>
+                        </div>
+                        <div class="subject-disciplines">
+                            <strong>Suggested Disciplines:</strong> Chemical Engineering; Civil Engineering; Computer Science; Electrical & Electronic Engineering; General Engineering; Mechanical, Aeronautical & Manufacturing Engineering; Mineral & Mining Engineering; Nanotechnology
+                        </div>
+                    </div>
+
+                    <!-- Life Sciences & Medicine -->
+                    <div class="subject-category" data-category="life">
+                        <div class="subject-header" onclick="toggleSubject(this)">
+                            <input type="checkbox" name="broadSubjects" value="Life Sciences & Medicine" class="subject-checkbox" onclick="event.stopPropagation(); updateSubjectSelection();">
+                            <span class="subject-title">Life Sciences & Medicine</span>
+                        </div>
+                        <div class="subject-disciplines">
+                            <strong>Suggested Disciplines:</strong> Agriculture; Biological Sciences; Clinical Psychology; Dentistry; Food Science & Technology; Health Sciences; Medicine and Medical-related Studies; Neuroscience; Nursing; Pharmacy & Pharmacology; Psychiatry; Public Health; Veterinary Science
+                        </div>
+                    </div>
+
+                    <!-- Natural Sciences -->
+                    <div class="subject-category" data-category="natural">
+                        <div class="subject-header" onclick="toggleSubject(this)">
+                            <input type="checkbox" name="broadSubjects" value="Natural Sciences" class="subject-checkbox" onclick="event.stopPropagation(); updateSubjectSelection();">
+                            <span class="subject-title">Natural Sciences</span>
+                        </div>
+                        <div class="subject-disciplines">
+                            <strong>Suggested Disciplines:</strong> Applied Mathematics; Astronomy; Chemistry; Earth Sciences; Environmental Sciences; Geography; Metallurgy & Materials; Physics; Pure Mathematics
+                        </div>
+                    </div>
+
+                    <!-- Social Sciences & Management -->
+                    <div class="subject-category" data-category="social">
+                        <div class="subject-header" onclick="toggleSubject(this)">
+                            <input type="checkbox" name="broadSubjects" value="Social Sciences & Management" class="subject-checkbox" onclick="event.stopPropagation(); updateSubjectSelection();">
+                            <span class="subject-title">Social Sciences & Management</span>
+                        </div>
+                        <div class="subject-disciplines">
+                            <strong>Suggested Disciplines:</strong> Accounting & Finance; Anthropology; Business & Management Studies; Communication, Cultural & Media Studies; Development Studies; Economics & Econometrics; Education; Law; Library & Information Management; Politics & International Studies; Sociology; Social Policy & Administration; Social Psychology; Social Work; Sports-related Subjects; Statistics & Operational Research; Town & Country Planning
+                        </div>
+                    </div>
+                </div>
+
+                <div class="navigation">
+                    <div class="page-info">Page 2 of 13</div>
+                    <div class="nav-buttons">
+                        <button type="button" class="btn-back" onclick="previousPage()">Back</button>
+                        <button type="button" class="btn-next" onclick="nextPage()">Next</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function selectRegion(element) {
+            // Remove selected class from all region options
+            document.querySelectorAll('.region-option, .region-all').forEach(opt => {
+                opt.classList.remove('selected');
+            });
+            
+            // Add selected class to clicked element
+            element.classList.add('selected');
+            
+            // Check the radio button
+            element.querySelector('input[type="radio"]').checked = true;
+        }
+
+        function toggleSubject(header) {
+            const checkbox = header.querySelector('.subject-checkbox');
+            const category = header.closest('.subject-category');
+            
+            // Count currently selected
+            const selectedCount = document.querySelectorAll('input[name="broadSubjects"]:checked').length;
+            
+            // If trying to select more than 2, prevent
+            if (!checkbox.checked && selectedCount >= 2) {
+                alert('You can select a maximum of 2 broad subject categories.');
+                return;
+            }
+            
+            checkbox.checked = !checkbox.checked;
+            updateSubjectSelection();
+        }
+
+        function updateSubjectSelection() {
+            const checkboxes = document.querySelectorAll('input[name="broadSubjects"]');
+            let selectedCount = 0;
+            
+            checkboxes.forEach(checkbox => {
+                const category = checkbox.closest('.subject-category');
+                if (checkbox.checked) {
+                    selectedCount++;
+                    category.classList.add('selected');
+                    
+                    // Prevent selecting more than 2
+                    if (selectedCount > 2) {
+                        checkbox.checked = false;
+                        category.classList.remove('selected');
+                        selectedCount--;
+                        alert('You can select a maximum of 2 broad subject categories.');
+                    }
+                } else {
+                    category.classList.remove('selected');
+                }
+            });
+            
+            // Update counter
+            const counter = document.getElementById('selectionCounter');
+            counter.textContent = `You can select up to 2 categories (${selectedCount} selected)`;
+        }
+
+        function previousPage() {
+            // Get URL parameters from current page
+            const urlParams = new URLSearchParams(window.location.search);
+            window.location.href = 'academic-survey-page1.html?' + urlParams.toString();
+        }
+
+        function nextPage() {
+            // Validate regional knowledge
+            const regionalKnowledge = document.querySelector('input[name="regionalKnowledge"]:checked');
+            if (!regionalKnowledge) {
+                alert('Please select your regional area of knowledge.');
+                return;
+            }
+
+            // Validate broad subject categories
+            const selectedSubjects = document.querySelectorAll('input[name="broadSubjects"]:checked');
+            if (selectedSubjects.length === 0) {
+                alert('Please select at least one broad subject category.');
+                return;
+            }
+
+            // Get previous page data
+            const urlParams = new URLSearchParams(window.location.search);
+            
+            // Add current page data
+            urlParams.set('regionalKnowledge', regionalKnowledge.value);
+            
+            const subjects = Array.from(selectedSubjects).map(cb => cb.value);
+            urlParams.set('broadSubjects', subjects.join('|'));
+
+            // Navigate to next page
+            window.location.href = 'academic-survey-page3.html?' + urlParams.toString();
+        }
+    </script>
+</body>
+</html>
+

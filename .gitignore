@@ -29,6 +29,3 @@ database.sqlite.backup
 
 # Temporary research files
 qs_*.html
-
-# Prototypes (copied from docs to public for web access)
-/public/prototypes/

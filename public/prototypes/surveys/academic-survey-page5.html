@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QS Global Academic Survey - Page 5</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            color: #8b0000;
+            font-size: 28px;
+        }
+
+        .content {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .section-title {
+            font-size: 22px;
+            color: #333;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .instructions-box {
+            background: #fffbea;
+            border: 2px solid #f59e0b;
+            padding: 20px;
+            border-radius: 6px;
+            margin-bottom: 30px;
+        }
+
+        .instructions-title {
+            color: #dc2626;
+            font-weight: 700;
+            font-size: 14px;
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+        }
+
+        .instructions-text {
+            color: #555;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .intro-text {
+            color: #555;
+            font-size: 14px;
+            margin-bottom: 20px;
+            line-height: 1.8;
+        }
+
+        .required {
+            color: #d32f2f;
+            margin-left: 3px;
+        }
+
+        .form-group {
+            margin-bottom: 35px;
+        }
+
+        .field-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 15px;
+            color: #333;
+        }
+
+        .field-sublabel {
+            display: block;
+            margin-bottom: 12px;
+            font-size: 13px;
+            color: #666;
+            font-style: italic;
+        }
+
+        .help-text {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 12px;
+            line-height: 1.6;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #8b0000;
+        }
+
+        .search-hint {
+            font-size: 12px;
+            color: #666;
+            margin-top: 6px;
+            font-style: italic;
+        }
+
+        .selected-items {
+            margin-top: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .selected-item {
+            background: #f3f4f6;
+            padding: 6px 12px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+        }
+
+        .remove-btn {
+            background: #dc2626;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            font-size: 12px;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .remove-btn:hover {
+            background: #b91c1c;
+        }
+
+        .counter {
+            font-size: 12px;
+            color: #666;
+            margin-top: 8px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+            min-height: 120px;
+            transition: border-color 0.3s;
+            resize: vertical;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #8b0000;
+        }
+
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #eee;
+        }
+
+        .page-info {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            font-weight: 500;
+        }
+
+        .btn-back {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-back:hover {
+            background: #5a6268;
+        }
+
+        .btn-next {
+            background: #8b0000;
+            color: white;
+        }
+
+        .btn-next:hover {
+            background: #660000;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .header, .content {
+                padding: 20px;
+            }
+
+            .navigation {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .nav-buttons {
+                width: 100%;
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>QS Global Academic Survey</h1>
+        </div>
+
+        <div class="content">
+            <h2 class="section-title">Academic excellence in Social Sciences & Management</h2>
+
+            <div class="intro-text">
+                <strong>Please nominate:</strong><br>
+                up to <strong>10</strong> domestic (<span id="countryName">Indonesia</span>) universities and up to <strong>30</strong> international universities that demonstrate academic excellence in the <strong>Social Sciences & Management</strong> subject area. Your own institution will not appear.
+            </div>
+
+            <div class="instructions-box">
+                <div class="instructions-title">INSTRUCTIONS</div>
+                <div class="instructions-text">
+                    The following two questions form the heart of your contribution to the <strong>QS World University Rankings®</strong>. Typing in to each box should return a number of matching institutions - select the one you are looking for and type again for your next choice. Try to choose a unique part of the name for best results and please be patient - we have a big list to search through and it may take a few seconds.
+                </div>
+            </div>
+
+            <form id="votingForm">
+                <!-- Domestic Institutions -->
+                <div class="form-group">
+                    <label class="field-label">Domestic Institutions <span class="required">*</span> - <span id="domesticCountry">Indonesia</span></label>
+                    <input type="text" class="search-input" id="domesticSearch" placeholder="Start typing and select from list">
+                    <div class="search-hint">Search returned too many choices - please be more specific. Search returned no matches - please try again.</div>
+                    <div class="selected-items" id="domesticList"></div>
+                    <div class="counter" id="domesticCounter">0 of 10 institutions selected</div>
+                </div>
+
+                <!-- International Institutions -->
+                <div class="form-group">
+                    <label class="field-label">International Institutions <span class="required">*</span></label>
+                    <input type="text" class="search-input" id="internationalSearch" placeholder="Start typing and select from list">
+                    <div class="search-hint">Search returned too many choices - please be more specific. Search returned no matches - please try again.</div>
+                    <div class="selected-items" id="internationalList"></div>
+                    <div class="counter" id="internationalCounter">0 of 30 institutions selected</div>
+                </div>
+
+                <!-- Other Commended Institutions -->
+                <div class="form-group">
+                    <label class="field-label">Other Commended Institutions</label>
+                    <div class="help-text">Please list any institutions from other regions that you consider amongst the world's finest for academic excellence in Social Sciences & Management</div>
+                    <textarea id="commendedInstitutions" placeholder="Enter additional institutions..."></textarea>
+                </div>
+
+                <div class="navigation">
+                    <div class="page-info">Page 5 of 13</div>
+                    <div class="nav-buttons">
+                        <button type="button" class="btn-back" onclick="previousPage()">Back</button>
+                        <button type="button" class="btn-next" onclick="nextPage()">Next</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let domesticInstitutions = [];
+        let internationalInstitutions = [];
+
+        // Sample university data for autocomplete simulation
+        const sampleUniversities = {
+            domestic: [
+                'Universitas Indonesia',
+                'Institut Teknologi Bandung',
+                'Universitas Gadjah Mada',
+                'Institut Pertanian Bogor',
+                'Universitas Airlangga'
+            ],
+            international: [
+                'Harvard University',
+                'Stanford University',
+                'London School of Economics',
+                'University of Oxford',
+                'University of Cambridge',
+                'Massachusetts Institute of Technology',
+                'University of California, Berkeley',
+                'Yale University',
+                'Princeton University',
+                'Columbia University'
+            ]
+        };
+
+        // Load country from URL parameters
+        window.onload = function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const country = urlParams.get('country') || 'Indonesia';
+            document.getElementById('countryName').textContent = country;
+            document.getElementById('domesticCountry').textContent = country;
+        };
+
+        // Handle domestic institution search
+        document.getElementById('domesticSearch').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const value = this.value.trim();
+                if (value && domesticInstitutions.length < 10) {
+                    if (!domesticInstitutions.includes(value)) {
+                        domesticInstitutions.push(value);
+                        updateDomesticList();
+                        this.value = '';
+                    } else {
+                        alert('This institution has already been added.');
+                    }
+                } else if (domesticInstitutions.length >= 10) {
+                    alert('Maximum of 10 domestic institutions can be selected.');
+                }
+            }
+        });
+
+        // Handle international institution search
+        document.getElementById('internationalSearch').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const value = this.value.trim();
+                if (value && internationalInstitutions.length < 30) {
+                    if (!internationalInstitutions.includes(value)) {
+                        internationalInstitutions.push(value);
+                        updateInternationalList();
+                        this.value = '';
+                    } else {
+                        alert('This institution has already been added.');
+                    }
+                } else if (internationalInstitutions.length >= 30) {
+                    alert('Maximum of 30 international institutions can be selected.');
+                }
+            }
+        });
+
+        function updateDomesticList() {
+            const listContainer = document.getElementById('domesticList');
+            listContainer.innerHTML = '';
+            
+            domesticInstitutions.forEach((inst, index) => {
+                const item = document.createElement('div');
+                item.className = 'selected-item';
+                item.innerHTML = `
+                    <span>${inst}</span>
+                    <button type="button" class="remove-btn" onclick="removeDomestic(${index})">×</button>
+                `;
+                listContainer.appendChild(item);
+            });
+
+            document.getElementById('domesticCounter').textContent = 
+                `${domesticInstitutions.length} of 10 institutions selected`;
+        }
+
+        function updateInternationalList() {
+            const listContainer = document.getElementById('internationalList');
+            listContainer.innerHTML = '';
+            
+            internationalInstitutions.forEach((inst, index) => {
+                const item = document.createElement('div');
+                item.className = 'selected-item';
+                item.innerHTML = `
+                    <span>${inst}</span>
+                    <button type="button" class="remove-btn" onclick="removeInternational(${index})">×</button>
+                `;
+                listContainer.appendChild(item);
+            });
+
+            document.getElementById('internationalCounter').textContent = 
+                `${internationalInstitutions.length} of 30 institutions selected`;
+        }
+
+        function removeDomestic(index) {
+            domesticInstitutions.splice(index, 1);
+            updateDomesticList();
+        }
+
+        function removeInternational(index) {
+            internationalInstitutions.splice(index, 1);
+            updateInternationalList();
+        }
+
+        function previousPage() {
+            const urlParams = new URLSearchParams(window.location.search);
+            window.location.href = 'academic-survey-page4.html?' + urlParams.toString();
+        }
+
+        function nextPage() {
+            // Validation: At least one domestic or international institution required
+            if (domesticInstitutions.length === 0 && internationalInstitutions.length === 0) {
+                alert('Please nominate at least one domestic or international institution.');
+                return;
+            }
+
+            // Get previous page data
+            const urlParams = new URLSearchParams(window.location.search);
+            
+            // Add current page data
+            if (domesticInstitutions.length > 0) {
+                urlParams.set('domesticInstitutions_SocialSciences', domesticInstitutions.join('|'));
+            }
+            if (internationalInstitutions.length > 0) {
+                urlParams.set('internationalInstitutions_SocialSciences', internationalInstitutions.join('|'));
+            }
+            
+            const commended = document.getElementById('commendedInstitutions').value.trim();
+            if (commended) {
+                urlParams.set('commendedInstitutions_SocialSciences', commended);
+            }
+
+            // Navigate to next page
+            window.location.href = 'academic-survey-page6.html?' + urlParams.toString();
+        }
+    </script>
+</body>
+</html>
+

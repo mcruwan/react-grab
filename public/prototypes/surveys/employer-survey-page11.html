@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QS Global Employer Survey - Page 11 of 23</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+        
+        .form-group {
+            margin-bottom: 30px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+        
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 80px;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #0066cc;
+        }
+        
+        .checkbox-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        
+        .checkbox-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .checkbox-option input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        
+        .checkbox-option label {
+            margin: 0;
+            font-weight: normal;
+            cursor: pointer;
+        }
+        
+        .conditional-section {
+            margin-top: 20px;
+            padding: 20px;
+            background-color: #f9f9f9;
+            border-left: 4px solid #0066cc;
+            border-radius: 4px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        hr {
+            border: none;
+            border-top: 1px solid #ddd;
+            margin: 30px 0;
+        }
+        
+        .navigation {
+            margin-top: 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .page-info {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .btn {
+            padding: 12px 30px;
+            background-color: #0066cc;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        .btn:hover {
+            background-color: #0052a3;
+        }
+        
+        .btn-secondary {
+            background-color: #6c757d;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #5a6268;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>QS Global Employer Survey</h1>
+        
+        <form id="page11Form">
+            <!-- Additional Universities -->
+            <div class="form-group">
+                <label>Please list any universities your company prefers to recruit from that did not appear in our list</label>
+                <textarea id="additionalUniversities" name="additionalUniversities" placeholder="Enter university names..."></textarea>
+            </div>
+            
+            <hr>
+            
+            <!-- Primary Disciplines -->
+            <div class="form-group">
+                <label>From which of the following disciplines does your company prefer to recruit?</label>
+                <div class="checkbox-grid">
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc1" name="disciplines" value="accounting-finance">
+                        <label for="disc1">Accounting & Finance</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc2" name="disciplines" value="agriculture">
+                        <label for="disc2">Agriculture & Forestry</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc3" name="disciplines" value="anatomy">
+                        <label for="disc3">Anatomy & Physiology</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc4" name="disciplines" value="anthropology">
+                        <label for="disc4">Anthropology</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc5" name="disciplines" value="archaeology">
+                        <label for="disc5">Archaeology</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc6" name="disciplines" value="architecture">
+                        <label for="disc6">Architecture & Built Environment</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc7" name="disciplines" value="art-design" onchange="toggleArtDesign()">
+                        <label for="disc7">Art & Design</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc8" name="disciplines" value="astronomy">
+                        <label for="disc8">Astronomy</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc9" name="disciplines" value="biological">
+                        <label for="disc9">Biological Sciences</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc10" name="disciplines" value="business" onchange="toggleBusiness()">
+                        <label for="disc10">Business & Management Studies</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc11" name="disciplines" value="chemistry">
+                        <label for="disc11">Chemistry</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc12" name="disciplines" value="classics">
+                        <label for="disc12">Classics & Ancient History</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc13" name="disciplines" value="communication">
+                        <label for="disc13">Communication & Media Studies</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc14" name="disciplines" value="computer-science" onchange="toggleComputerScience()">
+                        <label for="disc14">Computer Science & Info Systems</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc15" name="disciplines" value="dentistry">
+                        <label for="disc15">Dentistry</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc16" name="disciplines" value="development">
+                        <label for="disc16">Development Studies</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc17" name="disciplines" value="earth">
+                        <label for="disc17">Earth Sciences</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc18" name="disciplines" value="economics">
+                        <label for="disc18">Economics & Econometrics</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc19" name="disciplines" value="education">
+                        <label for="disc19">Education</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc20" name="disciplines" value="engineering" onchange="toggleEngineering()">
+                        <label for="disc20">Engineering</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc21" name="disciplines" value="english">
+                        <label for="disc21">English Language & Literature</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc22" name="disciplines" value="environmental">
+                        <label for="disc22">Environmental Sciences</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc23" name="disciplines" value="european">
+                        <label for="disc23">European studies</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc24" name="disciplines" value="fashion">
+                        <label for="disc24">Fashion</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc25" name="disciplines" value="geography">
+                        <label for="disc25">Geography</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc26" name="disciplines" value="history">
+                        <label for="disc26">History</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc27" name="disciplines" value="history-art">
+                        <label for="disc27">History of: Art; Architecture; Design</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc28" name="disciplines" value="hospitality">
+                        <label for="disc28">Hospitality & Leisure Management</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc29" name="disciplines" value="law">
+                        <label for="disc29">Law</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc30" name="disciplines" value="library">
+                        <label for="disc30">Library & Information Management</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc31" name="disciplines" value="linguistics">
+                        <label for="disc31">Linguistics</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc32" name="disciplines" value="marine">
+                        <label for="disc32">Marine Sciences</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc33" name="disciplines" value="marketing">
+                        <label for="disc33">Marketing</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc34" name="disciplines" value="materials">
+                        <label for="disc34">Materials Science</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc35" name="disciplines" value="mathematics">
+                        <label for="disc35">Mathematics</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc36" name="disciplines" value="medicine">
+                        <label for="disc36">Medicine</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc37" name="disciplines" value="modern-languages">
+                        <label for="disc37">Modern Languages</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc38" name="disciplines" value="music">
+                        <label for="disc38">Music</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc39" name="disciplines" value="nursing">
+                        <label for="disc39">Nursing</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc40" name="disciplines" value="performing-arts" onchange="togglePerformingArts()">
+                        <label for="disc40">Performing Arts</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc41" name="disciplines" value="pharmacology">
+                        <label for="disc41">Pharmacology</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc42" name="disciplines" value="pharmacy">
+                        <label for="disc42">Pharmacy</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc43" name="disciplines" value="philosophy">
+                        <label for="disc43">Philosophy</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc44" name="disciplines" value="physics">
+                        <label for="disc44">Physics</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc45" name="disciplines" value="politics">
+                        <label for="disc45">Politics & International Studies</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc46" name="disciplines" value="psychology">
+                        <label for="disc46">Psychology</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc47" name="disciplines" value="social-policy">
+                        <label for="disc47">Social Policy & Administration</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc48" name="disciplines" value="social-work">
+                        <label for="disc48">Social Work</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc49" name="disciplines" value="sociology">
+                        <label for="disc49">Sociology</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc50" name="disciplines" value="sports">
+                        <label for="disc50">Sports-related Subjects</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc51" name="disciplines" value="statistics">
+                        <label for="disc51">Statistics & Operational Research</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc52" name="disciplines" value="theology">
+                        <label for="disc52">Theology</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc53" name="disciplines" value="tourism">
+                        <label for="disc53">Tourism</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc54" name="disciplines" value="veterinary">
+                        <label for="disc54">Veterinary Science</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc55" name="disciplines" value="any">
+                        <label for="disc55">Any Discipline</label>
+                    </div>
+                    <div class="checkbox-option">
+                        <input type="checkbox" id="disc56" name="disciplines" value="other">
+                        <label for="disc56">Other</label>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Conditional: Engineering Specializations -->
+            <div id="engineeringSection" class="conditional-section hidden">
+                <div class="form-group">
+                    <label>From which of the following Engineering specializations does your company prefer to recruit?</label>
+                    <div class="checkbox-grid">
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="eng1" name="engineering" value="aeronautical">
+                            <label for="eng1">Aeronautical & Aerospace</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="eng2" name="engineering" value="chemical">
+                            <label for="eng2">Chemical</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="eng3" name="engineering" value="civil">
+                            <label for="eng3">Civil & Structural</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="eng4" name="engineering" value="electrical">
+                            <label for="eng4">Electrical & Electronic</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="eng5" name="engineering" value="manufacturing">
+                            <label for="eng5">Manufacturing</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="eng6" name="engineering" value="mechanical">
+                            <label for="eng6">Mechanical</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="eng7" name="engineering" value="mineral">
+                            <label for="eng7">Mineral & Mining</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="eng8" name="engineering" value="any">
+                            <label for="eng8">Any</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Conditional: Performing Arts -->
+            <div id="performingArtsSection" class="conditional-section hidden">
+                <div class="form-group">
+                    <label>Please select which of the Drama; Dance & Performing Arts fields does your company prefer to recruit?</label>
+                    <div class="checkbox-grid">
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="perf1" name="performingArts" value="dance">
+                            <label for="perf1">Dance</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="perf2" name="performingArts" value="drama">
+                            <label for="perf2">Drama</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="perf3" name="performingArts" value="film">
+                            <label for="perf3">Film</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="perf4" name="performingArts" value="music">
+                            <label for="perf4">Music</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="perf5" name="performingArts" value="other">
+                            <label for="perf5">Other</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="perf6" name="performingArts" value="none">
+                            <label for="perf6">None</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Conditional: Art & Design -->
+            <div id="artDesignSection" class="conditional-section hidden">
+                <div class="form-group">
+                    <label>Please select which of the Art & Design fields does your company prefer to recruit?</label>
+                    <div class="checkbox-grid">
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="art1" name="artDesign" value="fashion-design">
+                            <label for="art1">Fashion design</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="art2" name="artDesign" value="graphic-design">
+                            <label for="art2">Graphic design</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="art3" name="artDesign" value="painting">
+                            <label for="art3">Painting</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="art4" name="artDesign" value="photography">
+                            <label for="art4">Photography</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="art5" name="artDesign" value="printmaking">
+                            <label for="art5">Printmaking</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="art6" name="artDesign" value="sculpture">
+                            <label for="art6">Sculpture</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="art7" name="artDesign" value="ux-design">
+                            <label for="art7">User Experience Design</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="art8" name="artDesign" value="other">
+                            <label for="art8">Other</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="art9" name="artDesign" value="none">
+                            <label for="art9">None</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Conditional: Computer Science -->
+            <div id="computerScienceSection" class="conditional-section hidden">
+                <div class="form-group">
+                    <label>From which of the following Computer Science specializations does your company prefer to recruit?</label>
+                    <div class="checkbox-grid">
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="cs1" name="computerScience" value="ai">
+                            <label for="cs1">Artificial Intelligence</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="cs2" name="computerScience" value="data-analytics">
+                            <label for="cs2">Data Analytics</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="cs3" name="computerScience" value="data-science">
+                            <label for="cs3">Data Science</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="cs4" name="computerScience" value="hardware">
+                            <label for="cs4">Hardware and Architecture</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="cs5" name="computerScience" value="info-systems">
+                            <label for="cs5">Information Systems</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="cs6" name="computerScience" value="ml">
+                            <label for="cs6">Machine Learning</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="cs7" name="computerScience" value="software-eng">
+                            <label for="cs7">Software Engineering</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="cs8" name="computerScience" value="ux-design">
+                            <label for="cs8">User Experience Design</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="cs9" name="computerScience" value="visual-computing">
+                            <label for="cs9">Visual Computing & Robotics</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="cs10" name="computerScience" value="other">
+                            <label for="cs10">Other</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="cs11" name="computerScience" value="any">
+                            <label for="cs11">Any</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Conditional: Business & Administration -->
+            <div id="businessSection" class="conditional-section hidden">
+                <div class="form-group">
+                    <label>Please select which of the Business and Administration fields you are specialized in:</label>
+                    <div class="checkbox-grid">
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="bus1" name="business" value="accounting">
+                            <label for="bus1">Accounting</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="bus2" name="business" value="business-analytics">
+                            <label for="bus2">Business Analytics</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="bus3" name="business" value="entrepreneurship">
+                            <label for="bus3">Entrepreneurship / Innovation</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="bus4" name="business" value="finance">
+                            <label for="bus4">Finance / Economics</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="bus5" name="business" value="healthcare">
+                            <label for="bus5">Healthcare</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="bus6" name="business" value="hr">
+                            <label for="bus6">Human Resources</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="bus7" name="business" value="intl-trade">
+                            <label for="bus7">International Trade</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="bus8" name="business" value="law">
+                            <label for="bus8">Law</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="bus9" name="business" value="leadership">
+                            <label for="bus9">Leadership</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="bus10" name="business" value="management">
+                            <label for="bus10">Management</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="bus11" name="business" value="marketing">
+                            <label for="bus11">Marketing</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="bus12" name="business" value="operations">
+                            <label for="bus12">Operations Management</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="bus13" name="business" value="real-estate">
+                            <label for="bus13">Real Estate</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="bus14" name="business" value="strategy">
+                            <label for="bus14">Strategy</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="bus15" name="business" value="supply-chain">
+                            <label for="bus15">Supply Chain</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="bus16" name="business" value="sustainability">
+                            <label for="bus16">Sustainability Management (CSR)</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="bus17" name="business" value="technology">
+                            <label for="bus17">Technology</label>
+                        </div>
+                        <div class="checkbox-option">
+                            <input type="checkbox" id="bus18" name="business" value="none">
+                            <label for="bus18">None</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+        
+        <div class="navigation">
+            <div>
+                <button class="btn btn-secondary" onclick="previousPage()">← Previous</button>
+            </div>
+            <div class="page-info">Page 11 of 23</div>
+            <div>
+                <button class="btn" onclick="nextPage()">Next →</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function toggleEngineering() {
+            const checkbox = document.getElementById('disc20');
+            const section = document.getElementById('engineeringSection');
+            section.classList.toggle('hidden', !checkbox.checked);
+        }
+        
+        function togglePerformingArts() {
+            const checkbox = document.getElementById('disc40');
+            const section = document.getElementById('performingArtsSection');
+            section.classList.toggle('hidden', !checkbox.checked);
+        }
+        
+        function toggleArtDesign() {
+            const checkbox = document.getElementById('disc7');
+            const section = document.getElementById('artDesignSection');
+            section.classList.toggle('hidden', !checkbox.checked);
+        }
+        
+        function toggleComputerScience() {
+            const checkbox = document.getElementById('disc14');
+            const section = document.getElementById('computerScienceSection');
+            section.classList.toggle('hidden', !checkbox.checked);
+        }
+        
+        function toggleBusiness() {
+            const checkbox = document.getElementById('disc10');
+            const section = document.getElementById('businessSection');
+            section.classList.toggle('hidden', !checkbox.checked);
+        }
+        
+        function previousPage() {
+            window.location.href = 'employer-survey-page10.html';
+        }
+        
+        function nextPage() {
+            // In real implementation, would validate form first
+            window.location.href = 'employer-survey-page12.html';
+        }
+    </script>
+</body>
+</html>
+
