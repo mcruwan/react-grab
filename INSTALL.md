@@ -6,24 +6,24 @@ This is a customized fork of [react-grab](https://github.com/aidenybai/react-gra
 
 ## What's Different in This Fork?
 
-### Enhanced Context Output
-- **Cleaner HTML**: Filters out noise attributes (data-cursor-*, data-radix-*, data-testid, etc.)
-- **Full important attributes**: Never truncates href, src, id, action, placeholder, aria-label
-- **Page context**: Shows current URL and page title
-- **Ancestor path**: Shows DOM hierarchy with meaningful class names
-- **Clean file paths**: Strips system paths, shows just `components/file.tsx`
-- **Better child elements**: Shows actual text content instead of `<span ...>`
-- **Tailwind formatting**: Groups long class lists by type
+### AI Agent Optimized Output Format
+- **Boxed format**: Clear `ELEMENT REFERENCE` wrapper tells AI it's tool output
+- **Page URL**: Shows route path for file location hints
+- **Searchable text**: Extracts headings, buttons, labels for grep-able strings
+- **Class patterns**: Shows distinctive CSS classes (not spacing utilities)
+- **Route hints**: Converts `/surveys/5/plan` to `surveys/*/plan` for searching
+- **Component stack**: Shows React component names and file paths (when available)
+
+### Clean HTML Preview
+- **Filters noise**: Removes data-cursor-*, data-radix-*, data-testid, etc.
+- **Full attributes**: Never truncates href, src, id, placeholder, aria-label
+- **Tailwind grouping**: Long class lists grouped by type (layout | spacing | visual)
+- **Smart children**: Shows actual text content instead of `<span ...>`
 
 ### Area Screenshot Feature
 - **Drag-to-select**: Click toolbar button or press `Ctrl+Shift+S` to select any screen area
 - **Visual feedback**: Dashed pink border, corner circles, real-time dimensions
 - **Direct clipboard**: Captured area is automatically copied
-
-### Prompt Prefix (NEW)
-- **Auto-prefix**: Automatically adds "User is referring to this element at this location:" to every copy
-- **AI agent clarity**: Helps AI agents understand your intent immediately
-- **Customizable**: Override with your own prefix message if needed
 
 ## Installation
 
@@ -161,106 +161,65 @@ Just add this to your `<head>`:
 
 ### Output Example
 
-```html
+```
+┌─ ELEMENT REFERENCE (from react-grab) ─────────────────┐
+
+Page: /employers
+
 <div class="mb-4 p-4 | bg-white rounded-lg border border-gray-200 shadow-sm | dark:bg-gray-800 dark:border-gray-700">
   <div class="grid grid-cols-5..." ...>
   Search
-Active
-34
-Total Contacts
-327
+  Active 34
+  Total Contacts 327
 </div>
 
----
-Page: /employers (Employers Management)
-Location: div.min-h-screen > main > div.sm:px-6
-in EmployerCard (at components/employer-card.tsx)
+Find in codebase:
+• Text: "Search", "Total Contacts", "Active"
+• Classes: "bg-white rounded-lg border-gray-200 shadow-sm"
+• Route: employers
+• Component: EmployerCard (components/employer-card.tsx)
+
+└───────────────────────────────────────────────────────┘
 ```
+
+**Why this format works for AI agents:**
+1. **Clear boundaries** - AI knows this is structured tool data, not conversation
+2. **Searchable hints** - Can grep for text strings, class patterns, or route names
+3. **No guessing** - Route pattern helps narrow down which files to check
 
 ## Configuration
 
-### Prompt Prefix
+### Optional: Custom Prompt Prefix
 
-Every copied element automatically includes a prompt prefix to help AI agents understand context.
+The boxed format already tells AI agents this is an element reference, but you can add a custom prefix if needed:
 
-**Default prefix:**
-```
-User is referring to this element at this location:
-```
-
-**Default output:**
-```
-User is referring to this element at this location:
-
-<div class="mb-4 p-4 | bg-white rounded-lg...">
-  ...content...
-</div>
-
----
-Page: /employers (Employers Management)
-Location: div.min-h-screen > main > div.sm:px-6
-```
-
-**To customize the prefix** (optional):
-
-```html
-<script src="https://cdn.jsdelivr.net/gh/mcruwan/react-grab@main/packages/react-grab/dist/index.global.js"></script>
-<script>
-  // Override the default prefix if needed
-  if (window.__REACT_GRAB__) {
-    window.__REACT_GRAB__.setOptions({
-      promptPrefix: "Your custom prefix here:"
-    });
-  }
-</script>
-```
-
-**To disable the prefix:**
 ```javascript
-window.__REACT_GRAB__.setOptions({ promptPrefix: "" });
+// Add prefix before the element reference
+window.__REACT_GRAB__.setOptions({
+  promptPrefix: "Please modify this element:"
+});
 ```
 
-### For Laravel/Blade (custom prefix)
+**Result with prefix:**
+```
+Please modify this element:
 
-```html
-@if(app()->environment('local'))
-<script src="https://cdn.jsdelivr.net/gh/mcruwan/react-grab@main/packages/react-grab/dist/index.global.js"></script>
-<script>
-  // Optional: Override the default prefix
-  document.addEventListener('DOMContentLoaded', function() {
-    if (window.__REACT_GRAB__) {
-      window.__REACT_GRAB__.setOptions({
-        promptPrefix: "Your custom prefix here:"
-      });
-    }
-  });
-</script>
-@endif
+┌─ ELEMENT REFERENCE (from react-grab) ─────────────────┐
+Page: /employers
+...
+└───────────────────────────────────────────────────────┘
 ```
 
-### For React/Next.js (custom prefix)
+### Runtime Configuration
 
-```tsx
-import { useEffect } from 'react';
+Access via browser console or in code:
 
-declare global {
-  interface Window {
-    __REACT_GRAB__?: { setOptions: (opts: { promptPrefix?: string }) => void };
-  }
-}
-
-export default function App() {
-  useEffect(() => {
-    // Optional: Override the default prefix
-    if (window.__REACT_GRAB__) {
-      window.__REACT_GRAB__.setOptions({
-        promptPrefix: "Your custom prefix here:"
-      });
-    }
-  }, []);
-  
-  return <div>...</div>;
-}
+```javascript
+// Set options
+window.__REACT_GRAB__.setOptions({
+  promptPrefix: "Custom prefix:",
+  maxContextLines: 5,
+});
 ```
 
 ## Building from Source

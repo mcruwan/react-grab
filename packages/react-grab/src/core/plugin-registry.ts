@@ -41,7 +41,7 @@ const DEFAULT_OPTIONS: OptionsState = {
   maxContextLines: 3,
   activationKey: undefined,
   getContent: undefined,
-  promptPrefix: "User is referring to this element at this location:",
+  promptPrefix: undefined,
 };
 
 interface PluginStoreState {

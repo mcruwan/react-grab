@@ -110,21 +110,34 @@ export const getElementContext = async (
   const stack = await getStack(element);
   const isNextProject = checkIsNextProject();
 
-  // Build context parts
-  const contextParts: string[] = [];
+  const lines: string[] = [];
   
-  // Add page context
-  const pageContext = getPageContext();
-  if (pageContext) {
-    contextParts.push(pageContext);
+  lines.push('┌─ ELEMENT REFERENCE (from react-grab) ─────────────────┐');
+  lines.push('');
+  
+  lines.push(`Page: ${window.location.pathname}`);
+  lines.push('');
+  
+  lines.push(html);
+  lines.push('');
+  
+  lines.push('Find in codebase:');
+  
+  const uniqueTexts = extractUniqueText(element);
+  if (uniqueTexts.length > 0) {
+    lines.push(`• Text: ${uniqueTexts.map(t => `"${t}"`).join(', ')}`);
   }
   
-  // Add ancestor context  
-  const ancestorContext = getAncestorContext(element);
-  if (ancestorContext) {
-    contextParts.push(ancestorContext);
+  const classPattern = extractClassPattern(element);
+  if (classPattern) {
+    lines.push(`• Classes: "${classPattern}"`);
   }
-
+  
+  const routeHint = getRouteHint(window.location.pathname);
+  if (routeHint) {
+    lines.push(`• Route: ${routeHint}`);
+  }
+  
   const stackContext: string[] = [];
   if (stack && stack.length > 0) {
     for (const frame of stack) {
@@ -134,46 +147,36 @@ export const getElementContext = async (
         frame.isServer &&
         (!frame.functionName || checkIsSourceComponentName(frame.functionName))
       ) {
-        stackContext.push(
-          `in ${frame.functionName || "<anonymous>"} (at Server)`,
-        );
+        stackContext.push(frame.functionName || "<anonymous>");
         continue;
       }
       if (frame.fileName && isSourceFile(frame.fileName)) {
-        let line = "in ";
         const hasComponentName =
           frame.functionName && checkIsSourceComponentName(frame.functionName);
 
-        if (hasComponentName) {
-          line += `${frame.functionName} (at `;
-        }
+        let componentInfo = cleanFilePath(normalizeFileName(frame.fileName));
 
-        line += cleanFilePath(normalizeFileName(frame.fileName));
-
-        // HACK: bundlers like vite mess up the line number and column number
         if (isNextProject && frame.lineNumber && frame.columnNumber) {
-          line += `:${frame.lineNumber}:${frame.columnNumber}`;
+          componentInfo += `:${frame.lineNumber}:${frame.columnNumber}`;
         }
 
         if (hasComponentName) {
-          line += `)`;
+          componentInfo = `${frame.functionName} (${componentInfo})`;
         }
 
-        stackContext.push(line);
+        stackContext.push(componentInfo);
       }
     }
   }
   
   if (stackContext.length > 0) {
-    contextParts.push(stackContext.join('\n'));
+    lines.push(`• Component: ${stackContext.join(' > ')}`);
   }
+  
+  lines.push('');
+  lines.push('└───────────────────────────────────────────────────────┘');
 
-  // Combine all parts
-  const contextSection = contextParts.length > 0 
-    ? `\n\n---\n${contextParts.join('\n')}`
-    : '';
-
-  return `${html}${contextSection}`;
+  return lines.join('\n');
 };
 
 // Clean up file paths to remove noise prefixes
@@ -378,15 +381,96 @@ export const getHTMLPreview = (element: Element): string => {
   return `<${tagName}${attrsText} />`;
 };
 
-// Get current page context
-export const getPageContext = (): string => {
-  const url = window.location.pathname;
-  const title = document.title;
-  return `Page: ${url}${title ? ` (${title})` : ''}`;
+// Extract unique searchable text from element
+const extractUniqueText = (element: Element, maxItems: number = 3): string[] => {
+  const texts: string[] = [];
+  
+  if (element instanceof HTMLElement) {
+    const placeholder = element.getAttribute('placeholder');
+    if (placeholder && placeholder.length > 3 && placeholder.length < 50) {
+      texts.push(placeholder);
+    }
+    
+    const ariaLabel = element.getAttribute('aria-label');
+    if (ariaLabel && ariaLabel.length > 3 && ariaLabel.length < 50) {
+      texts.push(ariaLabel);
+    }
+  }
+  
+  const headings = Array.from(element.querySelectorAll('h1, h2, h3, h4, h5, h6'));
+  for (const heading of headings) {
+    const text = heading.textContent?.trim();
+    if (text && text.length > 2 && text.length < 40 && !texts.includes(text)) {
+      texts.push(text);
+      if (texts.length >= maxItems) return texts;
+    }
+  }
+  
+  const buttons = Array.from(element.querySelectorAll('button, [role="button"]'));
+  for (const btn of buttons) {
+    const text = btn.textContent?.trim();
+    if (text && text.length > 2 && text.length < 30 && !texts.includes(text)) {
+      texts.push(text);
+      if (texts.length >= maxItems) return texts;
+    }
+  }
+  
+  const labels = Array.from(element.querySelectorAll('label'));
+  for (const label of labels) {
+    const text = label.textContent?.trim();
+    if (text && text.length > 2 && text.length < 40 && !texts.includes(text)) {
+      texts.push(text);
+      if (texts.length >= maxItems) return texts;
+    }
+  }
+  
+  if (texts.length === 0 && element instanceof HTMLElement) {
+    const innerText = element.innerText?.trim();
+    if (innerText) {
+      const firstLine = innerText.split('\n')[0]?.trim();
+      if (firstLine && firstLine.length > 3 && firstLine.length < 50) {
+        texts.push(firstLine);
+      }
+    }
+  }
+  
+  return texts.slice(0, maxItems);
 };
 
-// Get ancestor context for the element
-export const getAncestorContext = (element: Element): string => {
-  const path = getAncestorPath(element);
-  return path ? `Location: ${path}` : '';
+// Extract distinctive class pattern for searching
+const extractClassPattern = (element: Element): string | null => {
+  const className = element.className;
+  if (!className || typeof className !== 'string') return null;
+  
+  const classes = className.split(' ').filter(c => c.trim());
+  
+  const distinctive = classes.filter(c => 
+    !c.startsWith('p-') && !c.startsWith('px-') && !c.startsWith('py-') &&
+    !c.startsWith('m-') && !c.startsWith('mx-') && !c.startsWith('my-') &&
+    !c.startsWith('pt-') && !c.startsWith('pb-') && !c.startsWith('pl-') && !c.startsWith('pr-') &&
+    !c.startsWith('mt-') && !c.startsWith('mb-') && !c.startsWith('ml-') && !c.startsWith('mr-') &&
+    !c.startsWith('w-') && !c.startsWith('h-') &&
+    !c.startsWith('flex') && !c.startsWith('grid') &&
+    !c.startsWith('text-sm') && !c.startsWith('text-xs') && !c.startsWith('text-base') &&
+    c.length > 3
+  );
+  
+  if (distinctive.length === 0) return null;
+  
+  return distinctive.slice(0, 4).join(' ');
+};
+
+// Convert URL path to route pattern hint
+const getRouteHint = (pathname: string): string | null => {
+  if (!pathname || pathname === '/') return null;
+  
+  const segments = pathname.split('/').filter(Boolean);
+  
+  const pattern = segments.map(segment => {
+    if (/^\d+$/.test(segment)) return '*';
+    if (/^[a-f0-9-]{20,}$/i.test(segment)) return '*';
+    return segment;
+  }).join('/');
+  
+  return pattern;
 };
