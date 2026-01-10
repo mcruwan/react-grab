@@ -7,12 +7,13 @@ This is a customized fork of [react-grab](https://github.com/aidenybai/react-gra
 ## What's Different in This Fork?
 
 ### AI Agent Optimized Output Format
-- **Boxed format**: Clear `ELEMENT REFERENCE` wrapper tells AI it's tool output
-- **Page URL**: Shows route path for file location hints
-- **Searchable text**: Extracts headings, buttons, labels for grep-able strings
-- **Class patterns**: Shows distinctive CSS classes (not spacing utilities)
-- **Route hints**: Converts `/surveys/5/plan` to `surveys/*/plan` for searching
-- **Component stack**: Shows React component names and file paths (when available)
+- **COMPONENT**: React component name with file path (e.g., `TodoItem (components/todo-item.tsx)`)
+- **ROUTE**: URL pattern with `:id` placeholders for dynamic segments
+- **PAGE**: Page title for context
+- **DOM PATH**: Full element hierarchy (e.g., `div#root > div.container > ul > li[2]`)
+- **ELEMENT**: Opening tag with full class attribute
+- **SEARCH FOR**: Component name, file name, and data attributes for grep
+- **TEXT**: Extracted headings, buttons, labels for searchable strings
 
 ### Clean HTML Preview
 - **Filters noise**: Removes data-cursor-*, data-radix-*, data-testid, etc.
@@ -162,53 +163,27 @@ Just add this to your `<head>`:
 ### Output Example
 
 ```
-┌─ ELEMENT REFERENCE (from react-grab) ─────────────────┐
+COMPONENT: EmployerCard (components/employer-card.tsx)
+ROUTE: /employers
+PAGE: Employers Management
 
-Page: /employers
+DOM PATH: div#root > main > div.container > div[0]
+ELEMENT: <div class="mb-4 p-4 bg-white rounded-lg border border-gray-200 shadow-sm dark:bg-gray-800 dark:border-gray-700">
 
-<div class="mb-4 p-4 | bg-white rounded-lg border border-gray-200 shadow-sm | dark:bg-gray-800 dark:border-gray-700">
-  <div class="grid grid-cols-5..." ...>
-  Search
-  Active 34
-  Total Contacts 327
-</div>
+SEARCH FOR:
+- EmployerCard
+- employer-card.tsx
 
-Find in codebase:
-• Text: "Search", "Total Contacts", "Active"
-• Classes: "bg-white rounded-lg border-gray-200 shadow-sm"
-• Route: employers
-• Component: EmployerCard (components/employer-card.tsx)
-
-└───────────────────────────────────────────────────────┘
+TEXT: "Search", "Total Contacts", "Active"
 ```
 
 **Why this format works for AI agents:**
-1. **Clear boundaries** - AI knows this is structured tool data, not conversation
-2. **Searchable hints** - Can grep for text strings, class patterns, or route names
-3. **No guessing** - Route pattern helps narrow down which files to check
+1. **Component + file path** - AI knows exactly which file to edit
+2. **DOM PATH** - Shows element hierarchy with indices for precise location
+3. **SEARCH FOR** - Ready-to-use grep terms (component name, file name)
+4. **Route pattern** - Helps narrow down which route/page files to check
 
 ## Configuration
-
-### Optional: Custom Prompt Prefix
-
-The boxed format already tells AI agents this is an element reference, but you can add a custom prefix if needed:
-
-```javascript
-// Add prefix before the element reference
-window.__REACT_GRAB__.setOptions({
-  promptPrefix: "Please modify this element:"
-});
-```
-
-**Result with prefix:**
-```
-Please modify this element:
-
-┌─ ELEMENT REFERENCE (from react-grab) ─────────────────┐
-Page: /employers
-...
-└───────────────────────────────────────────────────────┘
-```
 
 ### Runtime Configuration
 
@@ -217,7 +192,6 @@ Access via browser console or in code:
 ```javascript
 // Set options
 window.__REACT_GRAB__.setOptions({
-  promptPrefix: "Custom prefix:",
   maxContextLines: 5,
 });
 ```
