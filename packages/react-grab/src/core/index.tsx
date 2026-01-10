@@ -401,7 +401,7 @@ export const init = (rawOptions?: Options): ReactGrabAPI => {
           onCopyError: pluginRegistry.hooks.onCopyError,
         },
         elements,
-        extraPrompt,
+        extraPrompt ?? pluginRegistry.store.options.promptPrefix,
       );
 
     const copyElementsToClipboard = async (

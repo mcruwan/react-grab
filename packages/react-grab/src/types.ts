@@ -284,6 +284,7 @@ export interface Options {
   maxContextLines?: number;
   activationKey?: ActivationKey;
   getContent?: (elements: Element[]) => Promise<string> | string;
+  promptPrefix?: string;
 }
 
 export type SettableOptions = Omit<Options, "enabled">;

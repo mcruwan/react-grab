@@ -31,6 +31,7 @@ interface OptionsState {
   maxContextLines: number;
   activationKey: ActivationKey | undefined;
   getContent: ((elements: Element[]) => Promise<string> | string) | undefined;
+  promptPrefix: string | undefined;
 }
 
 const DEFAULT_OPTIONS: OptionsState = {
@@ -40,6 +41,7 @@ const DEFAULT_OPTIONS: OptionsState = {
   maxContextLines: 3,
   activationKey: undefined,
   getContent: undefined,
+  promptPrefix: "User is referring to this element at this location:",
 };
 
 interface PluginStoreState {
