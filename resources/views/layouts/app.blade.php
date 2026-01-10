@@ -723,6 +723,11 @@
     </script>
 
     @stack('scripts')
+
+    <!-- React Grab (Development Only) -->
+    @if(app()->environment('local'))
+        <script src="{{ asset('react-grab-custom.js') }}"></script>
+    @endif
 </body>
 </html>
 
