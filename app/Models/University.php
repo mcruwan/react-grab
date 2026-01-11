@@ -85,6 +85,22 @@ class University extends Model
     }
 
     /**
+     * Get all internal websites for this university.
+     */
+    public function internalWebsites(): HasMany
+    {
+        return $this->hasMany(UniversityInternalWebsite::class);
+    }
+
+    /**
+     * Get the default internal website for this university.
+     */
+    public function defaultInternalWebsite()
+    {
+        return $this->hasOne(UniversityInternalWebsite::class)->where('is_default', true);
+    }
+
+    /**
      * Get all of the university's activity logs.
      */
     public function activityLogs(): MorphMany

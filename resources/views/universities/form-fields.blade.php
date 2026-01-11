@@ -265,9 +265,58 @@
         </div>
 
         <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Website URL</label>
-            <input type="url" name="website_url" id="field_website_url" value="{{ old('website_url', $university->website_url ?? '') }}" 
-                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Official Website URL</label>
+            <div class="flex gap-2">
+                <input type="url" name="website_url" id="field_website_url" value="{{ old('website_url', $university->website_url ?? '') }}" 
+                    class="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500">
+                @if(isset($university) && $university->exists)
+                <button type="button" 
+                    onclick="window.dispatchEvent(new CustomEvent('open-internal-websites-modal'))"
+                    class="px-3 py-2 text-sm font-medium text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-900/20 hover:bg-purple-100 dark:hover:bg-purple-900/40 border border-purple-200 dark:border-purple-700 rounded-lg transition-colors whitespace-nowrap"
+                    title="Manage Internal Websites">
+                    <span class="flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+                        </svg>
+                        Internal URLs
+                    </span>
+                </button>
+                @endif
+            </div>
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">The official public website of the university</p>
+            @if(isset($university) && $university->exists)
+                @php
+                    $defaultInternal = $university->defaultInternalWebsite;
+                @endphp
+                @if($defaultInternal)
+                <div class="mt-2 p-2.5 bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-700 rounded-lg">
+                    <div class="flex items-start gap-2">
+                        <svg class="w-4 h-4 text-purple-600 dark:text-purple-400 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+                        </svg>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-xs font-medium text-purple-900 dark:text-purple-200 mb-0.5">Default Internal URL</p>
+                            <a href="{{ $defaultInternal->url }}" target="_blank" class="text-xs text-purple-700 dark:text-purple-300 hover:underline break-all">
+                                {{ $defaultInternal->url }}
+                            </a>
+                            @if($defaultInternal->label || $defaultInternal->year)
+                            <p class="text-xs text-purple-600 dark:text-purple-400 mt-0.5">
+                                @if($defaultInternal->label)
+                                    {{ $defaultInternal->label }}
+                                @endif
+                                @if($defaultInternal->label && $defaultInternal->year)
+                                    •
+                                @endif
+                                @if($defaultInternal->year)
+                                    {{ $defaultInternal->year }}
+                                @endif
+                            </p>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+                @endif
+            @endif
         </div>
 
         <div>
@@ -837,6 +886,349 @@ function universityAiLookup() {
 }
 
 </script>
+
+{{-- Internal Websites Modal --}}
+@if(isset($university) && $university->exists)
+<div x-data="internalWebsitesManager()" 
+     x-show="isOpen" 
+     x-cloak
+     @open-internal-websites-modal.window="openModal()"
+     class="fixed inset-0 z-50 overflow-y-auto"
+     style="margin: 0;">
+    {{-- Backdrop --}}
+    <div class="fixed inset-0 bg-black bg-opacity-50 transition-opacity" @click="closeModal()"></div>
+    
+    {{-- Modal Content --}}
+    <div class="flex min-h-full items-center justify-center p-4">
+        <div class="relative bg-white dark:bg-gray-800 rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden" @click.stop>
+            {{-- Header --}}
+            <div class="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Internal Websites</h3>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Manage internal website URLs for this university</p>
+                </div>
+                <button type="button" @click="closeModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 p-1">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            {{-- Body --}}
+            <div class="p-6 overflow-y-auto max-h-[60vh]">
+                {{-- Add New Form --}}
+                <div class="bg-gray-50 dark:bg-gray-900/50 rounded-lg p-4 mb-6">
+                    <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3" x-text="editingId ? 'Edit Internal Website' : 'Add New Internal Website'"></h4>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">URL *</label>
+                            <input type="url" x-model="form.url" placeholder="https://internal.university.edu" 
+                                class="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Label</label>
+                                <input type="text" x-model="form.label" placeholder="e.g., Staff Directory 2024" 
+                                    class="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Year</label>
+                                <input type="number" x-model="form.year" placeholder="{{ date('Y') }}" min="1990" max="{{ date('Y') + 5 }}"
+                                    class="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Notes</label>
+                            <textarea x-model="form.notes" rows="2" placeholder="Optional notes about this URL"
+                                class="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white resize-none"></textarea>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="checkbox" x-model="form.is_default" id="is_default_checkbox"
+                                class="rounded border-gray-300 dark:border-gray-600 text-purple-600 focus:ring-purple-500">
+                            <label for="is_default_checkbox" class="text-sm text-gray-700 dark:text-gray-300">Set as default (latest used URL)</label>
+                        </div>
+                        <div class="flex gap-2 pt-2">
+                            <button type="button" @click="saveWebsite()" :disabled="saving || !form.url"
+                                class="px-4 py-2 text-sm font-medium text-white bg-purple-600 hover:bg-purple-700 disabled:bg-gray-400 rounded-lg transition-colors">
+                                <span x-show="!saving" x-text="editingId ? 'Update' : 'Add Website'"></span>
+                                <span x-show="saving" class="flex items-center gap-2">
+                                    <svg class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                                    </svg>
+                                    Saving...
+                                </span>
+                            </button>
+                            <button type="button" x-show="editingId" @click="cancelEdit()"
+                                class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors">
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Error/Success Messages --}}
+                <div x-show="message" x-cloak class="mb-4 p-3 rounded-lg text-sm" 
+                    :class="messageType === 'success' ? 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300 border border-green-200 dark:border-green-800' : 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800'">
+                    <span x-text="message"></span>
+                </div>
+
+                {{-- Websites List --}}
+                <div>
+                    <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+                        Saved Internal Websites 
+                        <span class="text-gray-500 dark:text-gray-400 font-normal" x-text="'(' + websites.length + ')'"></span>
+                    </h4>
+                    
+                    {{-- Loading State --}}
+                    <div x-show="loading" class="text-center py-8">
+                        <svg class="animate-spin h-8 w-8 mx-auto text-purple-600" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                        </svg>
+                    </div>
+
+                    {{-- Empty State --}}
+                    <div x-show="!loading && websites.length === 0" class="text-center py-8 text-gray-500 dark:text-gray-400">
+                        <svg class="w-12 h-12 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+                        </svg>
+                        <p class="text-sm">No internal websites added yet</p>
+                    </div>
+
+                    {{-- Websites Table --}}
+                    <div x-show="!loading && websites.length > 0" class="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
+                        <table class="w-full text-sm">
+                            <thead class="bg-gray-50 dark:bg-gray-900/50">
+                                <tr>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">URL</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Year</th>
+                                    <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                                <template x-for="website in websites" :key="website.id">
+                                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-900/30">
+                                        <td class="px-4 py-3">
+                                            <div class="flex items-center gap-2">
+                                                <span x-show="website.is_default" class="px-1.5 py-0.5 text-xs font-medium bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded">Default</span>
+                                                <div class="min-w-0">
+                                                    <a :href="website.url" target="_blank" class="text-blue-600 dark:text-blue-400 hover:underline truncate block max-w-xs" x-text="website.url"></a>
+                                                    <p x-show="website.label" class="text-xs text-gray-500 dark:text-gray-400 truncate" x-text="website.label"></p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="px-4 py-3 text-gray-600 dark:text-gray-400" x-text="website.year || '-'"></td>
+                                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                                            <div class="flex items-center justify-end gap-1">
+                                                <button type="button" x-show="!website.is_default" @click="setAsDefault(website)"
+                                                    class="p-1.5 text-gray-400 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded transition-colors"
+                                                    title="Set as Default">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                                    </svg>
+                                                </button>
+                                                <button type="button" @click="editWebsite(website)"
+                                                    class="p-1.5 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded transition-colors"
+                                                    title="Edit">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                                    </svg>
+                                                </button>
+                                                <button type="button" @click="deleteWebsite(website)"
+                                                    class="p-1.5 text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded transition-colors"
+                                                    title="Delete">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Footer --}}
+            <div class="flex items-center justify-end p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/30">
+                <button type="button" @click="closeModal()"
+                    class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 border border-gray-300 dark:border-gray-600 rounded-lg transition-colors">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function internalWebsitesManager() {
+    return {
+        isOpen: false,
+        loading: false,
+        saving: false,
+        websites: [],
+        editingId: null,
+        message: '',
+        messageType: 'success',
+        form: {
+            url: '',
+            label: '',
+            year: '',
+            notes: '',
+            is_default: false
+        },
+        
+        universityId: {{ $university->id }},
+        baseUrl: '{{ route("universities.internal-websites.index", $university) }}',
+        csrfToken: '{{ csrf_token() }}',
+
+        openModal() {
+            this.isOpen = true;
+            this.loadWebsites();
+        },
+
+        closeModal() {
+            this.isOpen = false;
+            this.resetForm();
+        },
+
+        resetForm() {
+            this.form = { url: '', label: '', year: '', notes: '', is_default: false };
+            this.editingId = null;
+            this.message = '';
+        },
+
+        async loadWebsites() {
+            this.loading = true;
+            try {
+                const response = await fetch(this.baseUrl);
+                const data = await response.json();
+                if (data.success) {
+                    this.websites = data.data;
+                }
+            } catch (error) {
+                console.error('Failed to load internal websites:', error);
+                this.showMessage('Failed to load internal websites', 'error');
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        async saveWebsite() {
+            if (!this.form.url) return;
+            
+            this.saving = true;
+            try {
+                const url = this.editingId 
+                    ? `{{ url('universities/' . $university->id . '/internal-websites') }}/${this.editingId}`
+                    : this.baseUrl;
+                
+                const method = this.editingId ? 'PUT' : 'POST';
+                
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': this.csrfToken,
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(this.form)
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    this.showMessage(data.message, 'success');
+                    this.resetForm();
+                    await this.loadWebsites();
+                } else {
+                    this.showMessage(data.message || 'Failed to save', 'error');
+                }
+            } catch (error) {
+                console.error('Failed to save internal website:', error);
+                this.showMessage('Failed to save internal website', 'error');
+            } finally {
+                this.saving = false;
+            }
+        },
+
+        editWebsite(website) {
+            this.editingId = website.id;
+            this.form = {
+                url: website.url,
+                label: website.label || '',
+                year: website.year || '',
+                notes: website.notes || '',
+                is_default: website.is_default
+            };
+        },
+
+        cancelEdit() {
+            this.resetForm();
+        },
+
+        async setAsDefault(website) {
+            try {
+                const response = await fetch(`{{ url('universities/' . $university->id . '/internal-websites') }}/${website.id}/set-default`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': this.csrfToken,
+                        'Accept': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    this.showMessage('Default updated successfully', 'success');
+                    await this.loadWebsites();
+                } else {
+                    this.showMessage(data.message || 'Failed to set default', 'error');
+                }
+            } catch (error) {
+                console.error('Failed to set default:', error);
+                this.showMessage('Failed to set default', 'error');
+            }
+        },
+
+        async deleteWebsite(website) {
+            if (!confirm('Are you sure you want to delete this internal website?')) return;
+            
+            try {
+                const response = await fetch(`{{ url('universities/' . $university->id . '/internal-websites') }}/${website.id}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRF-TOKEN': this.csrfToken,
+                        'Accept': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    this.showMessage('Internal website deleted', 'success');
+                    await this.loadWebsites();
+                } else {
+                    this.showMessage(data.message || 'Failed to delete', 'error');
+                }
+            } catch (error) {
+                console.error('Failed to delete internal website:', error);
+                this.showMessage('Failed to delete internal website', 'error');
+            }
+        },
+
+        showMessage(msg, type = 'success') {
+            this.message = msg;
+            this.messageType = type;
+            setTimeout(() => { this.message = ''; }, 4000);
+        }
+    };
+}
+</script>
+@endif
 
 <style>
 [x-cloak] { display: none !important; }

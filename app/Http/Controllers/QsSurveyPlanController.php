@@ -544,6 +544,48 @@ class QsSurveyPlanController extends Controller
             $planUniversities = $planUniversities->filter(fn($u) => !in_array($u->university_id, $universitiesInSurveys));
         }
 
+        // Get universities with actual survey responses (already in survey)
+        $universitiesWithResponses = collect();
+        if ($qsSurvey->type === 'academic' && !empty($universitiesInSurveys)) {
+            $query = University::whereIn('id', $universitiesInSurveys)
+                ->withCount([
+                    'academics as total_responses' => function ($query) use ($qsSurvey) {
+                        $query->whereHas('participations', function ($q) use ($qsSurvey) {
+                            $q->where('qs_survey_id', $qsSurvey->id);
+                        });
+                    },
+                    'academics as completed_responses' => function ($query) use ($qsSurvey) {
+                        $query->whereHas('participations', function ($q) use ($qsSurvey) {
+                            $q->where('qs_survey_id', $qsSurvey->id)
+                              ->where('status', 'completed');
+                        });
+                    },
+                    'academics as in_progress_responses' => function ($query) use ($qsSurvey) {
+                        $query->whereHas('participations', function ($q) use ($qsSurvey) {
+                            $q->where('qs_survey_id', $qsSurvey->id)
+                              ->where('status', 'in_progress');
+                        });
+                    },
+                ])
+                ->with(['rankings.provider']);
+
+            // Apply country filter if selected
+            if ($selectedPlanCountry) {
+                $query->where('country', $selectedPlanCountry->country_code);
+            }
+
+            $universitiesWithResponses = $query->get()
+                ->map(function ($uni) use ($plan) {
+                    // Check if university is in the plan
+                    $planUni = $plan->universities()->where('university_id', $uni->id)->first();
+                    $uni->is_in_plan = $planUni !== null;
+                    $uni->plan_country_name = $planUni?->planCountry?->country_name;
+                    return $uni;
+                })
+                ->sortByDesc('total_responses')
+                ->values();
+        }
+
         return view('qs-surveys.plan.universities', compact(
             'qsSurvey',
             'plan',
@@ -551,6 +593,7 @@ class QsSurveyPlanController extends Controller
             'planUniversities',
             'planUniversityIds',
             'universitiesInSurveys',
+            'universitiesWithResponses',
             'selectedCountryId',
             'selectedPlanCountry',
             'search',

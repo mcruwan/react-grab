@@ -72,6 +72,15 @@ Route::middleware('auth')->group(function () {
         Route::put('/{ranking}', [\App\Http\Controllers\UniversityRankingController::class, 'update'])->name('update');
         Route::delete('/{ranking}', [\App\Http\Controllers\UniversityRankingController::class, 'destroy'])->name('destroy');
     });
+
+    // University Internal Websites Management
+    Route::prefix('universities/{university}/internal-websites')->name('universities.internal-websites.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\UniversityInternalWebsiteController::class, 'index'])->name('index');
+        Route::post('/', [\App\Http\Controllers\UniversityInternalWebsiteController::class, 'store'])->name('store');
+        Route::put('/{internalWebsite}', [\App\Http\Controllers\UniversityInternalWebsiteController::class, 'update'])->name('update');
+        Route::delete('/{internalWebsite}', [\App\Http\Controllers\UniversityInternalWebsiteController::class, 'destroy'])->name('destroy');
+        Route::post('/{internalWebsite}/set-default', [\App\Http\Controllers\UniversityInternalWebsiteController::class, 'setDefault'])->name('set-default');
+    });
     
     // Academics Management
     Route::resource('academics', AcademicController::class);
