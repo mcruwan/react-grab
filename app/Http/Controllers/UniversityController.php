@@ -338,6 +338,7 @@ class UniversityController extends Controller
                     'qs_plan_country_id' => $planCountry->id,
                     'university_id' => $university->id,
                     'is_preselected' => true,
+                    'source' => QsPlanUniversity::SOURCE_PRESELECTED,
                 ]);
 
                 // Redirect back to plan universities page

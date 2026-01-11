@@ -15,12 +15,25 @@ class QsPlanUniversity extends Model
      *
      * @var array<int, string>
      */
+    /**
+     * Source options for university addition.
+     */
+    public const SOURCE_PREVIOUS_YEAR = 'previous_year';
+    public const SOURCE_PRESELECTED = 'preselected';
+    public const SOURCE_SEARCH_ADDED = 'search_added';
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
     protected $fillable = [
         'qs_plan_id',
         'qs_plan_country_id',
         'university_id',
         'notes',
         'is_preselected',
+        'source',
     ];
 
     /**
@@ -31,6 +44,26 @@ class QsPlanUniversity extends Model
     protected $casts = [
         'is_preselected' => 'boolean',
     ];
+
+    /**
+     * Get available source options.
+     */
+    public static function getSourceOptions(): array
+    {
+        return [
+            self::SOURCE_PREVIOUS_YEAR => 'Previous Year Survey',
+            self::SOURCE_PRESELECTED => 'Preselected',
+            self::SOURCE_SEARCH_ADDED => 'Added from Search',
+        ];
+    }
+
+    /**
+     * Get the human-readable source label.
+     */
+    public function getSourceLabelAttribute(): string
+    {
+        return self::getSourceOptions()[$this->source] ?? $this->source;
+    }
 
     /**
      * Get the plan this university belongs to.

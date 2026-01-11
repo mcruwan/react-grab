@@ -509,7 +509,7 @@ class QsSurveyPlanController extends Controller
         $selectedPlanCountry = null;
         $search = $request->get('search');
         $statusFilter = $request->get('status', 'all'); // all, in_survey, not_in_survey
-        $preselectedFilter = $request->get('preselected', 'all'); // all, yes, no
+        $sourceFilter = $request->get('source', 'all'); // all, previous_year, preselected, search_added
 
         // Build query for plan universities
         $universitiesQuery = $plan->universities()
@@ -530,11 +530,9 @@ class QsSurveyPlanController extends Controller
             });
         }
 
-        // Apply preselected filter at query level
-        if ($preselectedFilter === 'yes') {
-            $universitiesQuery->where('is_preselected', true);
-        } elseif ($preselectedFilter === 'no') {
-            $universitiesQuery->where('is_preselected', false);
+        // Apply source filter at query level
+        if ($sourceFilter !== 'all' && !empty($sourceFilter)) {
+            $universitiesQuery->where('source', $sourceFilter);
         }
 
         $planUniversities = $universitiesQuery->get();
@@ -557,7 +555,7 @@ class QsSurveyPlanController extends Controller
             'selectedPlanCountry',
             'search',
             'statusFilter',
-            'preselectedFilter'
+            'sourceFilter'
         ));
     }
 
@@ -657,6 +655,8 @@ class QsSurveyPlanController extends Controller
             'qs_plan_country_id' => $planCountry->id,
             'university_id' => $validated['university_id'],
             'notes' => $validated['notes'] ?? null,
+            'source' => QsPlanUniversity::SOURCE_SEARCH_ADDED,
+            'is_preselected' => false,
         ]);
 
         if ($request->wantsJson()) {

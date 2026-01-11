@@ -252,11 +252,13 @@ class QsPlan extends Model
                 $countryMapping[$country->id] = $newCountry->id;
             }
 
-            // Copy universities
+            // Copy universities - mark them as from previous year
             foreach ($this->universities as $university) {
                 $newUniversity = $university->replicate(['id', 'qs_plan_id', 'qs_plan_country_id', 'created_at', 'updated_at']);
                 $newUniversity->qs_plan_id = $newPlan->id;
                 $newUniversity->qs_plan_country_id = $countryMapping[$university->qs_plan_country_id];
+                $newUniversity->source = QsPlanUniversity::SOURCE_PREVIOUS_YEAR;
+                $newUniversity->is_preselected = true;
                 $newUniversity->save();
             }
 

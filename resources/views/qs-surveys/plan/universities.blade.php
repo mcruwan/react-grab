@@ -34,16 +34,39 @@
                 @endif
             </div>
 
-            {{-- Filters (only show when viewing all countries) --}}
+            {{-- Search Section --}}
             @if(!$selectedPlanCountry)
                 <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm p-4">
-                    <form method="GET" class="flex flex-wrap items-center gap-4">
-                        <div class="flex-1 min-w-[200px]">
-                            <label for="search" class="sr-only">Search</label>
-                            <input type="text" name="search" id="search" value="{{ $search }}" placeholder="Search universities..." class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    <form method="GET" class="flex items-center gap-3">
+                        {{-- Preserve filter values --}}
+                        <input type="hidden" name="country_id" value="{{ $selectedCountryId }}">
+                        <input type="hidden" name="status" value="{{ $statusFilter }}">
+                        <input type="hidden" name="source" value="{{ $sourceFilter }}">
+                        <div class="relative flex-1">
+                            <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                            </svg>
+                            <input type="text" name="search" id="search" value="{{ $search }}" placeholder="Search plan universities by name..." class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
                         </div>
-                        <div>
-                            <select name="country_id" class="px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        <button type="submit" class="px-4 py-2.5 bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium rounded-lg transition-colors">
+                            Search
+                        </button>
+                        @if($search)
+                            <a href="{{ route('qs-surveys.plan.universities', array_merge(request()->except('search'), ['id' => $qsSurvey->id])) }}" class="px-3 py-2.5 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 text-sm">
+                                Clear
+                            </a>
+                        @endif
+                    </form>
+                </div>
+
+                {{-- Filters Section --}}
+                <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm p-4">
+                    <form method="GET" class="flex flex-wrap items-end gap-3">
+                        {{-- Preserve search --}}
+                        <input type="hidden" name="search" value="{{ $search }}">
+                        <div class="flex-1 min-w-[180px]">
+                            <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1.5">Country</label>
+                            <select name="country_id" class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
                                 <option value="">All Countries</option>
                                 @foreach($planCountries as $country)
                                     <option value="{{ $country->id }}" {{ $selectedCountryId == $country->id ? 'selected' : '' }}>
@@ -52,39 +75,59 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div>
-                            <select name="status" class="px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        <div class="flex-1 min-w-[160px]">
+                            <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1.5">Survey Status</label>
+                            <select name="status" class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
                                 <option value="all" {{ $statusFilter === 'all' ? 'selected' : '' }}>All Status</option>
                                 <option value="in_survey" {{ $statusFilter === 'in_survey' ? 'selected' : '' }}>In Survey</option>
                                 <option value="not_in_survey" {{ $statusFilter === 'not_in_survey' ? 'selected' : '' }}>Not in Survey</option>
                             </select>
                         </div>
-                        <div>
-                            <select name="preselected" class="px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
-                                <option value="all" {{ $preselectedFilter === 'all' ? 'selected' : '' }}>All Sources</option>
-                                <option value="yes" {{ $preselectedFilter === 'yes' ? 'selected' : '' }}>Preselected</option>
-                                <option value="no" {{ $preselectedFilter === 'no' ? 'selected' : '' }}>Added from Search</option>
+                        <div class="flex-1 min-w-[160px]">
+                            <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1.5">Source</label>
+                            <select name="source" class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                                <option value="all" {{ $sourceFilter === 'all' ? 'selected' : '' }}>All Sources</option>
+                                <option value="previous_year" {{ $sourceFilter === 'previous_year' ? 'selected' : '' }}>Previous Year Survey</option>
+                                <option value="preselected" {{ $sourceFilter === 'preselected' ? 'selected' : '' }}>Preselected</option>
+                                <option value="search_added" {{ $sourceFilter === 'search_added' ? 'selected' : '' }}>Added from Search</option>
                             </select>
                         </div>
-                        <button type="submit" class="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-sm font-medium rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
-                            Filter
-                        </button>
+                        <div class="flex items-center gap-2">
+                            <button type="submit" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium rounded-lg transition-colors">
+                                Apply
+                            </button>
+                            @if($selectedCountryId || $statusFilter !== 'all' || $sourceFilter !== 'all')
+                                <a href="{{ route('qs-surveys.plan.universities', $qsSurvey) }}" class="px-3 py-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 text-sm">
+                                    Reset
+                                </a>
+                            @endif
+                        </div>
                     </form>
                 </div>
             @endif
 
             @if($planCountries->count() > 0)
-                {{-- Country Selection --}}
+                {{-- Add Universities Section --}}
                 <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
                     <div class="p-4 border-b border-gray-200 dark:border-gray-700">
                         <div class="flex items-center justify-between">
-                            <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
-                                @if($selectedPlanCountry)
-                                    Add Universities to {{ $selectedPlanCountry->country_name }}
-                                @else
-                                    Select Country
-                                @endif
-                            </h2>
+                            <div class="flex items-center gap-3">
+                                <div class="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
+                                    <svg class="w-5 h-5 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
+                                        @if($selectedPlanCountry)
+                                            Add Universities to {{ $selectedPlanCountry->country_name }}
+                                        @else
+                                            Add Universities
+                                        @endif
+                                    </h2>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">Search and add universities from plan countries</p>
+                                </div>
+                            </div>
                             <div class="flex items-center gap-2">
                                 @if($selectedPlanCountry)
                                     <a href="{{ route('universities.create', ['qs_survey_id' => $qsSurvey->id, 'plan_country_id' => $selectedPlanCountry->id]) }}"
@@ -93,14 +136,14 @@
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                                         </svg>
-                                        <span>Add New University</span>
+                                        <span>Create New</span>
                                     </a>
                                 @endif
                                 <button 
                                     @click="$el.closest('.space-y-6').querySelector('#plan-universities-section').scrollIntoView({ behavior: 'smooth', block: 'start' })"
-                                    class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded-lg transition-colors"
+                                    class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
                                 >
-                                    <span>View Selected</span>
+                                    <span>View Plan ({{ $planUniversities->count() }})</span>
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                                     </svg>
@@ -109,11 +152,10 @@
                         </div>
                     </div>
                     <div class="p-4">
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Select Country</label>
-                                <select x-model="selectedCountry" @change="searchUniversities()" :disabled="{{ $selectedPlanCountry ? 'true' : 'false' }}" class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent disabled:opacity-75 disabled:cursor-not-allowed">
-                                    <option value="">Choose a country...</option>
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <div class="sm:w-64">
+                                <select x-model="selectedCountry" @change="searchUniversities()" :disabled="{{ $selectedPlanCountry ? 'true' : 'false' }}" class="w-full px-3 py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent disabled:opacity-75 disabled:cursor-not-allowed">
+                                    <option value="">Select a country...</option>
                                     @foreach($planCountries as $country)
                                         <option value="{{ $country->id }}" {{ $selectedPlanCountry && $selectedPlanCountry->id == $country->id ? 'selected' : '' }}>
                                             {{ $country->country_name }}
@@ -121,11 +163,19 @@
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="md:col-span-2">
-                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Search Universities (optional)</label>
-                                <input type="text" x-model="searchQuery" @input.debounce.300ms="searchUniversities()" placeholder="Filter by name..." :disabled="!selectedCountry" class="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm placeholder-gray-400 focus:ring-2 focus:ring-purple-500 focus:border-transparent disabled:opacity-50">
+                            <div class="flex-1 relative">
+                                <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                                </svg>
+                                <input type="text" x-model="searchQuery" @input.debounce.300ms="searchUniversities()" placeholder="Search universities to add..." :disabled="!selectedCountry" class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm placeholder-gray-400 focus:ring-2 focus:ring-purple-500 focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed">
                             </div>
                         </div>
+                        <p x-show="!selectedCountry" class="mt-3 text-xs text-gray-500 dark:text-gray-400">
+                            <svg class="w-4 h-4 inline-block mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            Select a country to search for universities not yet in the plan
+                        </p>
                     </div>
                 </div>
 
@@ -306,6 +356,7 @@
                                     <tr>
                                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">University</th>
                                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Country</th>
+                                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Data Status</th>
                                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">QS Rank</th>
                                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Academics</th>
                                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
@@ -325,7 +376,14 @@
                                                     <div>
                                                         <div class="flex items-center gap-2">
                                                             <span class="font-medium text-gray-900 dark:text-white">{{ $planUni->university->name }}</span>
-                                                            @if($planUni->is_preselected)
+                                                            @if($planUni->source === 'previous_year')
+                                                                <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300" title="From previous year survey">
+                                                                    <svg class="w-3 h-3 mr-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/>
+                                                                    </svg>
+                                                                    Previous Year
+                                                                </span>
+                                                            @elseif($planUni->source === 'preselected' || $planUni->is_preselected)
                                                                 <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300" title="Added via preselection">
                                                                     <svg class="w-3 h-3 mr-0.5" fill="currentColor" viewBox="0 0 20 20">
                                                                         <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
@@ -340,6 +398,18 @@
                                             </td>
                                             <td class="px-4 py-3 whitespace-nowrap">
                                                 <span class="text-sm text-gray-600 dark:text-gray-400">{{ $planUni->planCountry?->country_name ?? 'N/A' }}</span>
+                                            </td>
+                                            <td class="px-4 py-3 whitespace-nowrap">
+                                                @php
+                                                    $dataStatus = $planUni->university->data_completeness ?? 'minimal';
+                                                @endphp
+                                                <span class="px-2 py-0.5 text-xs font-medium rounded-full
+                                                    {{ $dataStatus === 'complete' ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300' : '' }}
+                                                    {{ $dataStatus === 'partial' ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300' : '' }}
+                                                    {{ $dataStatus === 'basic' ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300' : '' }}
+                                                    {{ $dataStatus === 'minimal' ? 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400' : '' }}">
+                                                    {{ ucfirst($dataStatus) }}
+                                                </span>
                                             </td>
                                             <td class="px-4 py-3 whitespace-nowrap">
                                                 @if($planUni->qs_ranking)
