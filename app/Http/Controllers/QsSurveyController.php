@@ -163,16 +163,20 @@ class QsSurveyController extends Controller
         if ($yearFilter !== 'all' && !empty($yearFilter)) {
             if ($yearFilter === 'current_only') {
                 // Only participants from this year's survey (no previous year participations)
-                $query->whereDoesntHave('participant.participations', function($q) use ($qsSurvey) {
-                    $q->whereHas('survey', function($subQ) use ($qsSurvey) {
-                        $subQ->where('year', '<', $qsSurvey->year);
+                $query->whereHas('participant', function($participantQ) use ($qsSurvey) {
+                    $participantQ->whereDoesntHave('participations', function($q) use ($qsSurvey) {
+                        $q->whereHas('survey', function($subQ) use ($qsSurvey) {
+                            $subQ->where('year', '<', $qsSurvey->year);
+                        });
                     });
                 });
             } elseif ($yearFilter === 'previous_years') {
                 // Only participants with previous year participations
-                $query->whereHas('participant.participations', function($q) use ($qsSurvey) {
-                    $q->whereHas('survey', function($subQ) use ($qsSurvey) {
-                        $subQ->where('year', '<', $qsSurvey->year);
+                $query->whereHas('participant', function($participantQ) use ($qsSurvey) {
+                    $participantQ->whereHas('participations', function($q) use ($qsSurvey) {
+                        $q->whereHas('survey', function($subQ) use ($qsSurvey) {
+                            $subQ->where('year', '<', $qsSurvey->year);
+                        });
                     });
                 });
             }
@@ -198,8 +202,10 @@ class QsSurveyController extends Controller
                 // Academic country (via university)
                 $q->where(function($subQ) use ($countryFilter) {
                     $subQ->where('participant_type', Academic::class)
-                         ->whereHas('participant.university', function($uniQ) use ($countryFilter) {
-                             $uniQ->where('country', $countryFilter);
+                         ->whereHas('participant', function($participantQ) use ($countryFilter) {
+                             $participantQ->whereHas('university', function($uniQ) use ($countryFilter) {
+                                 $uniQ->where('country', $countryFilter);
+                             });
                          });
                 })
                 // EmployerContact country (direct field)
@@ -236,9 +242,13 @@ class QsSurveyController extends Controller
         // Get countries for filter dropdown (from both academics and employer contacts)
         $academicCountries = $qsSurvey->participations()
             ->where('participant_type', Academic::class)
-            ->with('participant.university')
+            ->with(['participant' => function($query) {
+                $query->with('university');
+            }])
             ->get()
-            ->pluck('participant.university.country')
+            ->map(function($participation) {
+                return $participation->participant?->university?->country;
+            })
             ->filter();
 
         $employerCountries = $qsSurvey->participations()
@@ -4207,14 +4217,14 @@ class QsSurveyController extends Controller
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function($q) use ($search) {
-                // Search by academic name
+                // Search by participant name
                 $q->whereHas('participant', function($subQ) use ($search) {
                     $subQ->where('given_name', 'like', "%{$search}%")
-                         ->orWhere('family_name', 'like', "%{$search}%");
-                })
-                // Search by academic email
-                ->orWhereHas('participant.emails', function($subQ) use ($search) {
-                    $subQ->where('email', 'like', "%{$search}%");
+                         ->orWhere('family_name', 'like', "%{$search}%")
+                         // Search by emails (nested relationship)
+                         ->orWhereHas('emails', function($emailQ) use ($search) {
+                             $emailQ->where('email', 'like', "%{$search}%");
+                         });
                 })
                 // Search by IP address
                 ->orWhere('ip_address', 'like', "%{$search}%");
