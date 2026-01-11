@@ -12,6 +12,11 @@
 
 @variant dark (&:where(.dark, .dark *));
 
+/* Alpine.js x-cloak */
+[x-cloak] {
+    display: none !important;
+}
+
 /* Hide scrollbar but maintain scroll functionality */
 .hide-scrollbar {
     -ms-overflow-style: none !important;  /* IE and Edge */

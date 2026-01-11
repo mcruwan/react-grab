@@ -1790,6 +1790,296 @@ PROMPT;
     }
 
     /**
+     * Display the bulk AI lookup page.
+     */
+    public function bulkAiLookupPage(Request $request)
+    {
+        // Check if user is Manager (view-only access)
+        if (auth()->user()->isManager()) {
+            return redirect()->route('universities.index')
+                ->with('error', 'You do not have permission to perform bulk AI lookup. View-only access.');
+        }
+
+        // Get filter parameters
+        $search = $request->query('search');
+        $country = $request->query('country');
+        $completenessLevels = $request->query('data_completeness', ['minimal', 'basic']);
+
+        // Build query
+        $query = University::query()
+            ->where('status', 'active')
+            ->orderBy('name');
+
+        // Apply filters
+        if (!empty($search)) {
+            $query->search($search);
+        }
+
+        if (!empty($country)) {
+            $query->where('country', $country);
+        }
+
+        if (!empty($completenessLevels)) {
+            $query->byDataCompleteness($completenessLevels);
+        }
+
+        $universities = $query->get(['id', 'name', 'country', 'city', 'data_completeness', 'website_url']);
+
+        // Get countries for filter dropdown
+        $countries = University::distinct()
+            ->whereNotNull('country')
+            ->orderBy('country')
+            ->pluck('country');
+
+        // Get AI models from settings
+        $aiModels = AppSetting::getEnabledModels();
+
+        return view('universities.bulk-ai-lookup', [
+            'universities' => $universities,
+            'countries' => $countries,
+            'aiModels' => $aiModels,
+            'filters' => [
+                'search' => $search,
+                'country' => $country,
+                'data_completeness' => $completenessLevels,
+            ],
+        ]);
+    }
+
+    /**
+     * Process bulk AI lookup for multiple universities.
+     */
+    public function bulkAiLookup(Request $request)
+    {
+        // Check if user is Manager (view-only access)
+        if (auth()->user()->isManager()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to perform bulk AI lookup.',
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'university_ids' => 'required|array|min:1|max:100',
+            'university_ids.*' => 'required|integer|exists:universities,id',
+            'model_id' => 'required|string',
+        ]);
+
+        // Get API key
+        $apiKey = AppSetting::getOpenRouterApiKey();
+        if (empty($apiKey)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'OpenRouter API key is not configured. Please configure it in Settings > API Settings.',
+            ], 400);
+        }
+
+        $results = [];
+        $aiPromptService = app(\App\Services\AiPromptService::class);
+
+        foreach ($validated['university_ids'] as $index => $universityId) {
+            $university = University::find($universityId);
+            
+            if (!$university) {
+                $results[] = [
+                    'university_id' => $universityId,
+                    'success' => false,
+                    'message' => 'University not found',
+                    'data' => null,
+                ];
+                continue;
+            }
+
+            try {
+                // Build the search context
+                $countryContext = $university->country ? " in {$university->country}" : '';
+
+                $promptMessages = $aiPromptService->render('university_lookup', [
+                    'university_name' => $university->name,
+                    'country_context' => $countryContext,
+                ]);
+
+                $response = Http::withHeaders([
+                    'Authorization' => 'Bearer ' . $apiKey,
+                    'HTTP-Referer' => config('app.url'),
+                    'X-Title' => 'SS Data - Bulk University Lookup',
+                    'Content-Type' => 'application/json',
+                ])->timeout(60)->post('https://openrouter.ai/api/v1/chat/completions', [
+                    'model' => $validated['model_id'],
+                    'messages' => [
+                        [
+                            'role' => 'system',
+                            'content' => $promptMessages['system'],
+                        ],
+                        [
+                            'role' => 'user',
+                            'content' => $promptMessages['user'],
+                        ],
+                    ],
+                    'max_tokens' => 2000,
+                    'temperature' => 0.1,
+                ]);
+
+                if (!$response->successful()) {
+                    $error = $response->json();
+                    $results[] = [
+                        'university_id' => $universityId,
+                        'university_name' => $university->name,
+                        'success' => false,
+                        'message' => $error['error']['message'] ?? 'API request failed',
+                        'data' => null,
+                    ];
+                    continue;
+                }
+
+                $data = $response->json();
+                $content = $data['choices'][0]['message']['content'] ?? '';
+                $universityData = $this->parseAiResponse($content);
+
+                if ($universityData === null) {
+                    $results[] = [
+                        'university_id' => $universityId,
+                        'university_name' => $university->name,
+                        'success' => false,
+                        'message' => 'Could not parse AI response',
+                        'data' => null,
+                    ];
+                    continue;
+                }
+
+                // Extract usage info
+                $usage = $data['usage'] ?? null;
+                $usageInfo = null;
+                if ($usage) {
+                    $usageInfo = [
+                        'prompt_tokens' => $usage['prompt_tokens'] ?? 0,
+                        'completion_tokens' => $usage['completion_tokens'] ?? 0,
+                        'total_tokens' => $usage['total_tokens'] ?? 0,
+                    ];
+                }
+
+                $results[] = [
+                    'university_id' => $universityId,
+                    'university_name' => $university->name,
+                    'success' => true,
+                    'message' => 'Data retrieved successfully',
+                    'data' => $universityData,
+                    'usage' => $usageInfo,
+                ];
+
+            } catch (\Illuminate\Http\Client\ConnectionException $e) {
+                $results[] = [
+                    'university_id' => $universityId,
+                    'university_name' => $university->name,
+                    'success' => false,
+                    'message' => 'Connection timeout',
+                    'data' => null,
+                ];
+            } catch (\Exception $e) {
+                \Log::error('Bulk AI Lookup Error for university ' . $universityId . ': ' . $e->getMessage());
+                $results[] = [
+                    'university_id' => $universityId,
+                    'university_name' => $university->name,
+                    'success' => false,
+                    'message' => 'Error: ' . $e->getMessage(),
+                    'data' => null,
+                ];
+            }
+
+            // Add delay between requests to avoid rate limits (except for last item)
+            if ($index < count($validated['university_ids']) - 1) {
+                usleep(1500000); // 1.5 seconds
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'results' => $results,
+            'summary' => [
+                'total' => count($results),
+                'successful' => count(array_filter($results, fn($r) => $r['success'])),
+                'failed' => count(array_filter($results, fn($r) => !$r['success'])),
+            ],
+        ]);
+    }
+
+    /**
+     * Save approved bulk AI lookup results.
+     */
+    public function bulkSaveResults(Request $request)
+    {
+        // Check if user is Manager (view-only access)
+        if (auth()->user()->isManager()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to save bulk AI lookup results.',
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'results' => 'required|array|min:1',
+            'results.*.university_id' => 'required|integer|exists:universities,id',
+            'results.*.data' => 'required|array',
+        ]);
+
+        $saved = 0;
+        $errors = [];
+
+        DB::beginTransaction();
+        try {
+            foreach ($validated['results'] as $result) {
+                $university = University::find($result['university_id']);
+                if (!$university) {
+                    $errors[] = "University ID {$result['university_id']} not found";
+                    continue;
+                }
+
+                $data = $result['data'];
+                
+                // Only update fields that are currently empty/null (don't overwrite existing data)
+                $fieldsToUpdate = [];
+                foreach ($data as $field => $value) {
+                    if ($value !== null && $value !== '') {
+                        $currentValue = $university->$field ?? null;
+                        if ($currentValue === null || $currentValue === '') {
+                            $fieldsToUpdate[$field] = $value;
+                        }
+                    }
+                }
+
+                if (!empty($fieldsToUpdate)) {
+                    // Set data source to ai-generated
+                    $fieldsToUpdate['data_source'] = 'ai-generated';
+                    
+                    $university->update($fieldsToUpdate);
+                    
+                    // Recalculate data completeness
+                    $university->updateDataCompleteness();
+                    
+                    $saved++;
+                }
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => "Successfully saved data for {$saved} universities.",
+                'saved' => $saved,
+                'errors' => $errors,
+            ]);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            \Log::error('Bulk Save Results Error: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to save results: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
      * Validation rules for university.
      */
     protected function validationRules($id = null)

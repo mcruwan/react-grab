@@ -28,6 +28,14 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     
     // Universities Management
+    // Bulk AI Lookup (must be before resource route to avoid wildcard conflict)
+    Route::get('universities/bulk-ai-lookup', [UniversityController::class, 'bulkAiLookupPage'])
+        ->name('universities.bulk-ai-lookup');
+    Route::post('universities/bulk-ai-lookup', [UniversityController::class, 'bulkAiLookup'])
+        ->name('universities.bulk-ai-lookup.process');
+    Route::post('universities/bulk-ai-lookup/save', [UniversityController::class, 'bulkSaveResults'])
+        ->name('universities.bulk-ai-lookup.save');
+    
     Route::resource('universities', UniversityController::class);
     Route::get('universities-export', [UniversityController::class, 'export'])->name('universities.export');
     Route::get('universities/{university}/quick-view', [UniversityController::class, 'quickView'])->name('universities.quick-view');
@@ -214,6 +222,11 @@ Route::middleware('auth')->group(function () {
             Route::post('/universities', [QsSurveyPlanController::class, 'addUniversity'])->name('universities.add');
             Route::patch('/universities/{university}', [QsSurveyPlanController::class, 'updateUniversity'])->name('universities.update');
             Route::delete('/universities/{university}', [QsSurveyPlanController::class, 'removeUniversity'])->name('universities.remove');
+            
+            // University Finder (advanced search with bulk add)
+            Route::get('/university-finder', [QsSurveyPlanController::class, 'universityFinder'])->name('university-finder');
+            Route::get('/university-finder/search', [QsSurveyPlanController::class, 'searchUniversitiesForFinder'])->name('university-finder.search');
+            Route::post('/university-finder/bulk-add', [QsSurveyPlanController::class, 'bulkAddUniversities'])->name('university-finder.bulk-add');
             
             // Progress Dashboard
             Route::get('/progress', [QsSurveyPlanController::class, 'progress'])->name('progress');
