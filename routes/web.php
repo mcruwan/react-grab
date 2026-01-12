@@ -36,6 +36,14 @@ Route::middleware('auth')->group(function () {
     Route::post('universities/bulk-ai-lookup/save', [UniversityController::class, 'bulkSaveResults'])
         ->name('universities.bulk-ai-lookup.save');
     
+    // Bulk Subject Tagging (must be before resource route to avoid wildcard conflict)
+    Route::get('universities/bulk-subject-tagging', [UniversityController::class, 'bulkSubjectTaggingPage'])
+        ->name('universities.bulk-subject-tagging');
+    Route::post('universities/bulk-subject-tagging', [UniversityController::class, 'bulkSubjectTagging'])
+        ->name('universities.bulk-subject-tagging.process');
+    Route::post('universities/bulk-subject-tagging/save', [UniversityController::class, 'bulkSubjectTaggingSave'])
+        ->name('universities.bulk-subject-tagging.save');
+    
     Route::resource('universities', UniversityController::class);
     Route::get('universities-export', [UniversityController::class, 'export'])->name('universities.export');
     Route::get('universities/{university}/quick-view', [UniversityController::class, 'quickView'])->name('universities.quick-view');

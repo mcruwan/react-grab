@@ -2080,6 +2080,225 @@ PROMPT;
     }
 
     /**
+     * Display the bulk subject tagging page.
+     */
+    public function bulkSubjectTaggingPage(Request $request)
+    {
+        // Check if user is Manager (view-only access)
+        if (auth()->user()->isManager()) {
+            return redirect()->route('universities.index')
+                ->with('error', 'You do not have permission to perform bulk subject tagging. View-only access.');
+        }
+
+        // Get filter parameters
+        $search = $request->query('search');
+        $country = $request->query('country');
+        $completenessLevels = $request->query('data_completeness', []);
+        $taggedStatus = $request->query('tagged_status', 'untagged'); // all, tagged, untagged
+
+        // Build query
+        $query = University::query()
+            ->withCount('subjects')
+            ->where('status', 'active')
+            ->orderBy('name');
+
+        // Apply filters
+        if (!empty($search)) {
+            $query->search($search);
+        }
+
+        if (!empty($country)) {
+            $query->where('country', $country);
+        }
+
+        if (!empty($completenessLevels)) {
+            $query->byDataCompleteness($completenessLevels);
+        }
+
+        // Filter by tagged status
+        if ($taggedStatus === 'tagged') {
+            $query->has('subjects');
+        } elseif ($taggedStatus === 'untagged') {
+            $query->doesntHave('subjects');
+        }
+
+        $universities = $query->get(['id', 'name', 'country', 'city', 'data_completeness', 'subject_strengths']);
+
+        // Get countries for filter dropdown
+        $countries = University::distinct()
+            ->whereNotNull('country')
+            ->orderBy('country')
+            ->pluck('country');
+
+        // Get AI models from settings
+        $aiModels = AppSetting::getEnabledModels();
+
+        return view('universities.bulk-subject-tagging', [
+            'universities' => $universities,
+            'countries' => $countries,
+            'aiModels' => $aiModels,
+            'filters' => [
+                'search' => $search,
+                'country' => $country,
+                'data_completeness' => $completenessLevels,
+                'tagged_status' => $taggedStatus,
+            ],
+        ]);
+    }
+
+    /**
+     * Process bulk subject tagging for a single university via AJAX.
+     */
+    public function bulkSubjectTagging(Request $request)
+    {
+        // Check if user is Manager (view-only access)
+        if (auth()->user()->isManager()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to perform bulk subject tagging.',
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'university_id' => 'required|integer|exists:universities,id',
+            'model_id' => 'required|string',
+        ]);
+
+        // Get API key
+        $apiKey = AppSetting::getOpenRouterApiKey();
+        if (empty($apiKey)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'OpenRouter API key is not configured. Please configure it in Settings > API Settings.',
+            ], 400);
+        }
+
+        // Check if model is valid
+        $enabledModelIds = AppSetting::getEnabledModelIds();
+        if (!in_array($validated['model_id'], $enabledModelIds)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Selected AI model is not enabled.',
+            ], 400);
+        }
+
+        $university = University::with('subjects')->find($validated['university_id']);
+        
+        if (!$university) {
+            return response()->json([
+                'success' => false,
+                'message' => 'University not found',
+            ], 404);
+        }
+
+        try {
+            // Use the UniversitySubjectTaggerService
+            $taggerService = app(\App\Services\UniversitySubjectTaggerService::class);
+            $suggestions = $taggerService->suggestSubjects($university, $validated['model_id']);
+
+            if (empty($suggestions)) {
+                return response()->json([
+                    'success' => true,
+                    'university_id' => $university->id,
+                    'university_name' => $university->name,
+                    'suggestions' => [],
+                    'current_subjects_count' => $university->subjects->count(),
+                    'message' => 'No subjects suggested by AI',
+                ]);
+            }
+
+            return response()->json([
+                'success' => true,
+                'university_id' => $university->id,
+                'university_name' => $university->name,
+                'suggestions' => $suggestions,
+                'current_subjects_count' => $university->subjects->count(),
+                'message' => count($suggestions) . ' subjects suggested',
+            ]);
+
+        } catch (\Exception $e) {
+            \Log::error('Bulk Subject Tagging Error for university ' . $university->id . ': ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'university_id' => $university->id,
+                'university_name' => $university->name,
+                'message' => 'Error: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Save approved bulk subject tagging results.
+     */
+    public function bulkSubjectTaggingSave(Request $request)
+    {
+        // Check if user is Manager (view-only access)
+        if (auth()->user()->isManager()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to save bulk subject tagging results.',
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'results' => 'required|array|min:1',
+            'results.*.university_id' => 'required|integer|exists:universities,id',
+            'results.*.subjects' => 'required|array|min:1',
+            'results.*.subjects.*.subject_id' => 'required|integer|exists:subjects,id',
+            'results.*.subjects.*.strength' => 'required|in:strong,moderate,weak',
+            'results.*.subjects.*.confidence' => 'required|numeric|min:0|max:1',
+        ]);
+
+        $saved = 0;
+        $totalSubjects = 0;
+        $errors = [];
+
+        DB::beginTransaction();
+        try {
+            foreach ($validated['results'] as $result) {
+                $university = University::find($result['university_id']);
+                if (!$university) {
+                    $errors[] = "University ID {$result['university_id']} not found";
+                    continue;
+                }
+
+                // Use syncWithoutDetaching to ADD subjects without removing existing ones
+                $syncData = [];
+                foreach ($result['subjects'] as $subjectData) {
+                    $syncData[$subjectData['subject_id']] = [
+                        'strength' => $subjectData['strength'],
+                        'source' => 'ai_suggested',
+                        'confidence' => $subjectData['confidence'],
+                        'updated_at' => now(),
+                    ];
+                    $totalSubjects++;
+                }
+
+                $university->subjects()->syncWithoutDetaching($syncData);
+                $saved++;
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => "Successfully tagged {$saved} universities with {$totalSubjects} subjects.",
+                'universities_saved' => $saved,
+                'subjects_added' => $totalSubjects,
+                'errors' => $errors,
+            ]);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            \Log::error('Bulk Subject Tagging Save Error: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to save results: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
      * Validation rules for university.
      */
     protected function validationRules($id = null)
