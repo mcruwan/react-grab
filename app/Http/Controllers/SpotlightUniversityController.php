@@ -124,7 +124,7 @@ class SpotlightUniversityController extends Controller
      */
     public function show(SpotlightUniversity $spotlight)
     {
-        $spotlight->load(['university', 'survey']);
+        $spotlight->load(['university.subjects.category', 'survey']);
         
         $stats = $this->spotlightService->getSpotlightStats($spotlight);
         
