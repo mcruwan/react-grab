@@ -28,7 +28,7 @@
                     @endif
                 </div>
                 @if($selectedPlanCountry)
-                    <a href="{{ route('qs-surveys.plan.universities', $qsSurvey) }}" class="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">
+                    <a href="{{ route('qs-surveys.plan.countries', $qsSurvey) }}" class="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">
                         View All Countries
                     </a>
                 @endif
@@ -312,7 +312,7 @@
                                 <template x-for="uni in filteredResults" :key="uni.id">
                                     <tr class="hover:bg-gray-50 dark:hover:bg-gray-900/20">
                                         <td class="px-4 py-3">
-                                            <div class="font-medium text-gray-900 dark:text-white text-sm" x-text="uni.name"></div>
+                                            <a :href="uni.edit_url || `/universities/${uni.id}/edit`" target="_blank" rel="noopener noreferrer" class="font-medium text-gray-900 dark:text-white text-sm hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer" x-text="uni.name"></a>
                                             <div class="text-xs text-gray-500 dark:text-gray-400" x-text="uni.city"></div>
                                         </td>
                                         <td class="px-4 py-3 whitespace-nowrap">

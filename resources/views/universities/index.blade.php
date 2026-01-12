@@ -575,7 +575,7 @@ function universityListData() {
                                         </div>
                                     </template>
                                     <div>
-                                        <a :href="`/universities/${university.id}`" class="text-sm font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors" x-text="university.name"></a>
+                                        <a :href="`/universities/${university.id}/edit`" target="_blank" rel="noopener noreferrer" class="text-sm font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer" x-text="university.name"></a>
                                         <template x-if="university.established_year">
                                             <div class="text-xs text-gray-500 dark:text-gray-400" x-text="'Est. ' + university.established_year"></div>
                                         </template>

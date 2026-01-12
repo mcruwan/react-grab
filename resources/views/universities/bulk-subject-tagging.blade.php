@@ -233,7 +233,7 @@ $defaultModelId = !empty($aiModels) ? ($aiModels[0]['id'] ?? '') : '';
                                            class="rounded border-gray-300 dark:border-gray-600 text-teal-600 focus:ring-teal-500">
                                 </td>
                                 <td class="px-4 py-3">
-                                    <div class="text-sm font-medium text-gray-900 dark:text-white" x-text="university.name"></div>
+                                    <a :href="`/universities/${university.id}/edit`" target="_blank" rel="noopener noreferrer" class="text-sm font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer" x-text="university.name"></a>
                                     <div class="text-xs text-gray-500 dark:text-gray-400" x-text="university.city || ''"></div>
                                 </td>
                                 <td class="px-4 py-3 text-sm text-gray-600 dark:text-gray-300" x-text="university.country_name"></td>

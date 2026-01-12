@@ -169,7 +169,7 @@
                                                     {{ strtoupper(substr($spotlight->university->name, 0, 2)) }}
                                                 </div>
                                                 <div>
-                                                    <div class="font-medium text-gray-900 dark:text-white">{{ Str::limit($spotlight->university->name, 40) }}</div>
+                                                    <a href="{{ route('universities.edit', $spotlight->university->id) }}" target="_blank" rel="noopener noreferrer" class="font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer">{{ Str::limit($spotlight->university->name, 40) }}</a>
                                                     <div class="text-xs text-gray-500 dark:text-gray-400">
                                                         {{ $spotlight->university->country }}
                                                         @if($spotlight->university->qs_world_ranking)

@@ -22,6 +22,9 @@ The complete QS Global Academic Survey documentation has been split into multipl
 12. [Page 12: Contact Preferences](./PAGE_12_CONTACT_PREFERENCES.md)
 13. [Page 13: Final Thank You](./PAGE_13_THANK_YOU.md)
 
+### Administrative Features
+- **[Generate Academics](./GENERATE_ACADEMICS.md)** - AI-generated voter profiles for spotlight universities
+
 ### Complete Reference
 - **[Complete Documentation (V2)](./QS_ACADEMIC_SURVEY_COMPLETE_V2.md)** - Full single-file reference (retained for completeness)
 
