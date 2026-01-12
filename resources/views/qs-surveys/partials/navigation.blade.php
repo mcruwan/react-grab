@@ -181,6 +181,17 @@
                             </div>
                         </a>
 
+                        {{-- University Finder --}}
+                        <a href="{{ route('qs-surveys.plan.university-finder', $qsSurvey) }}"
+                            class="block px-4 py-2 text-sm text-gray-600 dark:text-gray-400 rounded-lg hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:text-purple-700 dark:hover:text-purple-400 transition-colors {{ request()->routeIs('qs-surveys.plan.university-finder') ? 'bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400 font-medium' : '' }}">
+                            <div class="flex items-center space-x-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                                </svg>
+                                <span>University Finder</span>
+                            </div>
+                        </a>
+
                         {{-- Universities --}}
                         <a href="{{ route('qs-surveys.plan.universities', $qsSurvey) }}"
                             class="block px-4 py-2 text-sm text-gray-600 dark:text-gray-400 rounded-lg hover:bg-purple-50 dark:hover:bg-purple-900/20 hover:text-purple-700 dark:hover:text-purple-400 transition-colors {{ request()->routeIs('qs-surveys.plan.universities') ? 'bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400 font-medium' : '' }}">

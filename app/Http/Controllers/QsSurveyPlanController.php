@@ -8,6 +8,7 @@ use App\Models\QsPlanCountry;
 use App\Models\QsPlanRegion;
 use App\Models\QsPlanUniversity;
 use App\Models\QsSurvey;
+use App\Models\SubjectCategory;
 use App\Models\University;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -580,6 +581,13 @@ class QsSurveyPlanController extends Controller
                     $planUni = $plan->universities()->where('university_id', $uni->id)->first();
                     $uni->is_in_plan = $planUni !== null;
                     $uni->plan_country_name = $planUni?->planCountry?->country_name;
+                    
+                    // If no plan_country_name, look up country name from Country model
+                    if (!$uni->plan_country_name && $uni->country) {
+                        $country = Country::where('code', $uni->country)->first();
+                        $uni->plan_country_name = $country?->name ?? $uni->country;
+                    }
+                    
                     return $uni;
                 })
                 ->sortByDesc('total_responses')
@@ -743,6 +751,367 @@ class QsSurveyPlanController extends Controller
         $university->delete();
 
         return back()->with('success', 'University removed from plan.');
+    }
+
+    // =========================================================================
+    // University Finder (Advanced Search with Bulk Add)
+    // =========================================================================
+
+    /**
+     * Show the University Finder page.
+     */
+    public function universityFinder(Request $request, QsSurvey $qsSurvey)
+    {
+        $plan = $qsSurvey->plan;
+
+        if (!$plan) {
+            return redirect()->route('qs-surveys.plan.show', $qsSurvey)
+                ->with('error', 'Please initialize a plan first.');
+        }
+
+        // Load plan countries for the filter dropdown
+        $planCountries = $plan->countries()->with('region')->get();
+
+        // Get country codes for filtering
+        $planCountryCodes = $planCountries->pluck('country_code')->toArray();
+
+        // Get subjects grouped by category for dropdown
+        $subjectCategories = SubjectCategory::active()
+            ->ordered()
+            ->with(['subjects' => fn($q) => $q->active()->ordered()])
+            ->get();
+
+        // Get university types from existing universities in plan countries
+        $universityTypes = University::whereIn('country', $planCountryCodes)
+            ->whereNotNull('type')
+            ->where('type', '!=', '')
+            ->distinct()
+            ->pluck('type')
+            ->sort()
+            ->values();
+
+        // Get IDs already in plan (to exclude from results)
+        $existingUniversityIds = $plan->universities()->pluck('university_id')->toArray();
+
+        // Check if a specific country is pre-selected (locked filter)
+        $lockedCountryId = $request->get('country_id');
+        $lockedPlanCountry = null;
+        if ($lockedCountryId) {
+            $lockedPlanCountry = $planCountries->firstWhere('id', $lockedCountryId);
+        }
+
+        return view('qs-surveys.plan.university-finder', compact(
+            'qsSurvey',
+            'plan',
+            'planCountries',
+            'subjectCategories',
+            'universityTypes',
+            'existingUniversityIds',
+            'lockedPlanCountry'
+        ));
+    }
+
+    /**
+     * Search universities for the finder (AJAX endpoint).
+     */
+    public function searchUniversitiesForFinder(Request $request, QsSurvey $qsSurvey)
+    {
+        $plan = $qsSurvey->plan;
+
+        if (!$plan) {
+            return response()->json(['error' => 'Plan not found'], 404);
+        }
+
+        $validated = $request->validate([
+            'countries' => 'nullable|array',
+            'countries.*' => 'exists:qs_plan_countries,id',
+            'ranking_min' => 'nullable|integer|min:1',
+            'ranking_max' => 'nullable|integer|min:1',
+            'include_unranked' => 'nullable',
+            'subjects' => 'nullable|array',
+            'subjects.*' => 'exists:subjects,id',
+            'data_completeness' => 'nullable|array',
+            'data_completeness.*' => 'in:complete,partial,basic,minimal',
+            'academics_min' => 'nullable|integer|min:0',
+            'academics_max' => 'nullable|integer|min:0',
+            'type' => 'nullable|string',
+            'search' => 'nullable|string|max:255',
+            'in_plan' => 'nullable|in:yes,no,all',
+            'previous_surveys' => 'nullable|in:yes,no,all',
+            'sort_by' => 'nullable|in:name,qs_ranking,academics_count,data_completeness,country',
+            'sort_dir' => 'nullable|in:asc,desc',
+            'per_page' => 'nullable|integer|min:10|max:100',
+            'page' => 'nullable|integer|min:1',
+        ]);
+
+        // Get plan country codes to filter by
+        $planCountries = $plan->countries;
+
+        // If specific countries selected, filter to those
+        if (!empty($validated['countries'])) {
+            $selectedCountries = $planCountries->whereIn('id', $validated['countries']);
+            $countryCodes = $selectedCountries->pluck('country_code')->toArray();
+        } else {
+            $countryCodes = $planCountries->pluck('country_code')->toArray();
+        }
+
+        // If no plan countries, return empty
+        if (empty($countryCodes)) {
+            return response()->json([
+                'universities' => [],
+                'pagination' => [
+                    'total' => 0,
+                    'per_page' => 50,
+                    'current_page' => 1,
+                    'last_page' => 1,
+                ],
+            ]);
+        }
+
+        // Get IDs already in plan
+        $existingIds = $plan->universities()->pluck('university_id')->toArray();
+
+        // Get previous survey years for universities based on academic participation
+        // This gets years from surveys where academics from each university participated
+        $previousSurveyYearsQuery = DB::table('qs_survey_participations')
+            ->join('qs_surveys', 'qs_survey_participations.qs_survey_id', '=', 'qs_surveys.id')
+            ->join('academics', function ($join) {
+                $join->on('qs_survey_participations.participant_id', '=', 'academics.id')
+                    ->where('qs_survey_participations.participant_type', '=', 'App\\Models\\Academic');
+            })
+            ->where('qs_surveys.id', '!=', $qsSurvey->id) // Exclude current survey
+            ->whereNotNull('qs_surveys.year')
+            ->whereNotNull('academics.university_id')
+            ->select(
+                'academics.university_id as university_id',
+                'qs_surveys.year as year'
+            )
+            ->distinct()
+            ->get();
+
+        $previousSurveyYears = $previousSurveyYearsQuery
+            ->groupBy('university_id')
+            ->map(function ($items) {
+                return $items->pluck('year')
+                    ->unique()
+                    ->sortDesc()
+                    ->values()
+                    ->map(fn($year) => (int) $year) // Ensure years are integers
+                    ->toArray();
+            })
+            ->toArray();
+
+        // Build query
+        $query = University::query()
+            ->whereIn('country', $countryCodes)
+            ->withCount('academics')
+            ->with('subjects');
+
+        // Text search
+        if (!empty($validated['search'])) {
+            $query->search($validated['search']);
+        }
+
+        // Data completeness filter
+        if (!empty($validated['data_completeness'])) {
+            $query->whereIn('data_completeness', $validated['data_completeness']);
+        }
+
+        // University type filter
+        if (!empty($validated['type'])) {
+            $query->where('type', $validated['type']);
+        }
+
+        // Subject filter
+        if (!empty($validated['subjects'])) {
+            $query->whereHas('subjects', function ($q) use ($validated) {
+                $q->whereIn('subjects.id', $validated['subjects']);
+            });
+        }
+
+        // In Plan filter
+        if (!empty($validated['in_plan'])) {
+            if ($validated['in_plan'] === 'yes') {
+                $query->whereIn('id', $existingIds);
+            } elseif ($validated['in_plan'] === 'no') {
+                $query->whereNotIn('id', $existingIds);
+            }
+        }
+
+        // Previous Surveys filter
+        if (!empty($validated['previous_surveys'])) {
+            $previousUniversityIds = array_keys($previousSurveyYears);
+            if ($validated['previous_surveys'] === 'yes') {
+                $query->whereIn('id', $previousUniversityIds);
+            } elseif ($validated['previous_surveys'] === 'no') {
+                if (!empty($previousUniversityIds)) {
+                    $query->whereNotIn('id', $previousUniversityIds);
+                }
+            }
+        }
+
+        // QS Ranking filter (requires subquery)
+        $hasRankingFilter = !empty($validated['ranking_min']) || !empty($validated['ranking_max']);
+        $includeUnranked = filter_var($validated['include_unranked'] ?? true, FILTER_VALIDATE_BOOLEAN);
+
+        if ($hasRankingFilter || !$includeUnranked) {
+            // Add a subquery to get the QS ranking
+            $query->addSelect([
+                'qs_ranking' => DB::table('university_rankings')
+                    ->selectRaw('MIN(world_ranking)')
+                    ->whereColumn('university_rankings.university_id', 'universities.id')
+                    ->whereExists(function ($q) {
+                        $q->select(DB::raw(1))
+                            ->from('ranking_providers')
+                            ->whereColumn('ranking_providers.id', 'university_rankings.ranking_provider_id')
+                            ->where('ranking_providers.code', 'qs');
+                    })
+                    ->limit(1)
+            ]);
+
+            if (!empty($validated['ranking_min'])) {
+                $query->having('qs_ranking', '>=', $validated['ranking_min']);
+            }
+            if (!empty($validated['ranking_max'])) {
+                $query->having('qs_ranking', '<=', $validated['ranking_max']);
+            }
+            if (!$includeUnranked && !$hasRankingFilter) {
+                $query->havingNotNull('qs_ranking');
+            }
+        }
+
+        // Sorting
+        $sortBy = $validated['sort_by'] ?? 'name';
+        $sortDir = $validated['sort_dir'] ?? 'asc';
+
+        if ($sortBy === 'qs_ranking') {
+            // Need to add qs_ranking if not already added
+            if (!$hasRankingFilter && $includeUnranked) {
+                $query->addSelect([
+                    'qs_ranking' => DB::table('university_rankings')
+                        ->selectRaw('MIN(world_ranking)')
+                        ->whereColumn('university_rankings.university_id', 'universities.id')
+                        ->whereExists(function ($q) {
+                            $q->select(DB::raw(1))
+                                ->from('ranking_providers')
+                                ->whereColumn('ranking_providers.id', 'university_rankings.ranking_provider_id')
+                                ->where('ranking_providers.code', 'qs');
+                        })
+                        ->limit(1)
+                ]);
+            }
+            $query->orderByRaw('qs_ranking IS NULL, qs_ranking ' . $sortDir);
+        } elseif ($sortBy === 'academics_count') {
+            $query->orderBy('academics_count', $sortDir);
+        } else {
+            $query->orderBy($sortBy, $sortDir);
+        }
+
+        // Paginate
+        $perPage = $validated['per_page'] ?? 50;
+        $universities = $query->paginate($perPage);
+
+        // Build country lookup for plan_country_id
+        $countryLookup = $planCountries->keyBy('country_code');
+
+        // Transform results
+        $results = $universities->getCollection()->map(function ($uni) use ($countryLookup, $existingIds, $previousSurveyYears) {
+            $planCountry = $countryLookup[$uni->country] ?? null;
+            $qsRanking = $uni->qs_ranking ?? $uni->getLatestRanking('qs')?->world_ranking;
+
+            return [
+                'id' => $uni->id,
+                'name' => $uni->name,
+                'country' => $uni->country,
+                'country_name' => $planCountry?->country_name ?? $uni->country,
+                'city' => $uni->city,
+                'website_url' => $uni->website_url,
+                'qs_ranking' => $qsRanking,
+                'subjects' => $uni->subjects->pluck('name')->take(5)->toArray(),
+                'academics_count' => $uni->academics_count,
+                'data_completeness' => $uni->data_completeness,
+                'type' => $uni->type,
+                'plan_country_id' => $planCountry?->id,
+                'in_plan' => in_array($uni->id, $existingIds),
+                'previous_survey_years' => $previousSurveyYears[$uni->id] ?? [],
+            ];
+        });
+
+        return response()->json([
+            'universities' => $results,
+            'pagination' => [
+                'total' => $universities->total(),
+                'per_page' => $universities->perPage(),
+                'current_page' => $universities->currentPage(),
+                'last_page' => $universities->lastPage(),
+            ],
+        ]);
+    }
+
+    /**
+     * Bulk add universities to the plan.
+     */
+    public function bulkAddUniversities(Request $request, QsSurvey $qsSurvey)
+    {
+        $plan = $qsSurvey->plan;
+
+        if (!$plan) {
+            return response()->json(['error' => 'Plan not found'], 404);
+        }
+
+        $validated = $request->validate([
+            'university_ids' => 'required|array|min:1',
+            'university_ids.*' => 'exists:universities,id',
+        ]);
+
+        // Get existing IDs to prevent duplicates
+        $existingIds = $plan->universities()->pluck('university_id')->toArray();
+
+        // Filter out already added universities
+        $newIds = array_diff($validated['university_ids'], $existingIds);
+
+        if (empty($newIds)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'All selected universities are already in the plan.',
+                'added_count' => 0,
+            ]);
+        }
+
+        // Get universities with their countries
+        $universities = University::whereIn('id', $newIds)->get();
+
+        // Get plan countries lookup
+        $planCountries = $plan->countries->keyBy('country_code');
+
+        $addedCount = 0;
+        $skippedCount = 0;
+
+        foreach ($universities as $uni) {
+            $planCountry = $planCountries[$uni->country] ?? null;
+
+            if (!$planCountry) {
+                // Country not in plan, skip
+                $skippedCount++;
+                continue;
+            }
+
+            QsPlanUniversity::create([
+                'qs_plan_id' => $plan->id,
+                'qs_plan_country_id' => $planCountry->id,
+                'university_id' => $uni->id,
+                'source' => 'finder',
+            ]);
+
+            $addedCount++;
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => "Added {$addedCount} " . Str::plural('university', $addedCount) . " to the plan.",
+            'added_count' => $addedCount,
+            'skipped_count' => $skippedCount,
+        ]);
     }
 
     // =========================================================================

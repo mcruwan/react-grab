@@ -130,6 +130,14 @@
                             </div>
                             <div class="flex items-center gap-2">
                                 @if($selectedPlanCountry)
+                                    <a href="{{ route('qs-surveys.plan.university-finder', ['qsSurvey' => $qsSurvey->id, 'country_id' => $selectedPlanCountry->id]) }}"
+                                        class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-purple-600 dark:text-purple-400 bg-purple-50 hover:bg-purple-100 dark:bg-purple-900/20 dark:hover:bg-purple-900/30 rounded-lg transition-colors shadow-sm border border-purple-200 dark:border-purple-800"
+                                    >
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                                        </svg>
+                                        <span>Find Universities</span>
+                                    </a>
                                     <a href="{{ route('universities.create', ['qs_survey_id' => $qsSurvey->id, 'plan_country_id' => $selectedPlanCountry->id]) }}"
                                         class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-white bg-purple-600 hover:bg-purple-700 dark:bg-purple-500 dark:hover:bg-purple-600 rounded-lg transition-colors shadow-sm"
                                     >
@@ -587,20 +595,21 @@
                          expanded: true,
                          sortColumn: '',
                          sortDirection: 'asc',
-                         universities: @js($universitiesWithResponses->map(function($uni) {
-                             return [
-                                 'id' => $uni->id,
-                                 'name' => $uni->name,
-                                 'city' => $uni->city,
-                                 'website_url' => $uni->website_url,
-                                 'country' => $uni->plan_country_name ?? $uni->country,
-                                 'qs_ranking' => $uni->getLatestRanking('qs')?->world_ranking,
-                                 'total_responses' => $uni->total_responses,
-                                 'completed_responses' => $uni->completed_responses,
-                                 'in_progress_responses' => $uni->in_progress_responses,
-                                 'is_in_plan' => $uni->is_in_plan ?? false,
-                             ];
-                         })->values()->all()),
+                        universities: @js($universitiesWithResponses->map(function($uni) {
+                            return [
+                                'id' => $uni->id,
+                                'name' => $uni->name,
+                                'city' => $uni->city,
+                                'website_url' => $uni->website_url,
+                                'country' => $uni->plan_country_name ?? $uni->country,
+                                'data_status' => $uni->data_completeness ?? 'minimal',
+                                'qs_ranking' => $uni->getLatestRanking('qs')?->world_ranking,
+                                'total_responses' => $uni->total_responses,
+                                'completed_responses' => $uni->completed_responses,
+                                'in_progress_responses' => $uni->in_progress_responses,
+                                'is_in_plan' => $uni->is_in_plan ?? false,
+                            ];
+                        })->values()->all()),
                          get sortedUniversities() {
                              if (!this.sortColumn) return this.universities;
                              return [...this.universities].sort((a, b) => {
@@ -654,20 +663,10 @@
                                         Previous Years Universities
                                         <span class="text-sm font-normal text-gray-500 dark:text-gray-400">({{ $universitiesWithResponses->count() }} universities)</span>
                                     </h2>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400">Universities with academics who have responded in this survey</p>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">Universities with academics participating in this survey</p>
                                 </div>
                             </div>
                             <div class="flex items-center gap-4">
-                                <div class="flex items-center gap-4 text-sm">
-                                    <div class="flex items-center gap-1.5">
-                                        <span class="w-2 h-2 rounded-full bg-green-500"></span>
-                                        <span class="text-gray-600 dark:text-gray-400">{{ $universitiesWithResponses->sum('completed_responses') }} completed</span>
-                                    </div>
-                                    <div class="flex items-center gap-1.5">
-                                        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-                                        <span class="text-gray-600 dark:text-gray-400">{{ $universitiesWithResponses->sum('in_progress_responses') }} in progress</span>
-                                    </div>
-                                </div>
                                 <button 
                                     @click="expanded = !expanded"
                                     class="p-1.5 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
@@ -686,6 +685,12 @@
                                 <tr>
                                     <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">University</th>
                                     <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Country</th>
+                                    <th @click="sort('data_status')" class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 select-none">
+                                        <div class="flex items-center gap-1">
+                                            <span>Data Status</span>
+                                            <span class="text-purple-600 dark:text-purple-400" x-text="getSortIcon('data_status')"></span>
+                                        </div>
+                                    </th>
                                     <th @click="sort('qs_ranking')" class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 select-none">
                                         <div class="flex items-center gap-1">
                                             <span>QS Rank</span>
@@ -694,20 +699,8 @@
                                     </th>
                                     <th @click="sort('total_responses')" class="px-4 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 select-none">
                                         <div class="flex items-center justify-center gap-1">
-                                            <span>Responses</span>
+                                            <span>Academics</span>
                                             <span class="text-purple-600 dark:text-purple-400" x-text="getSortIcon('total_responses')"></span>
-                                        </div>
-                                    </th>
-                                    <th @click="sort('completed_responses')" class="px-4 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 select-none">
-                                        <div class="flex items-center justify-center gap-1">
-                                            <span>Completed</span>
-                                            <span class="text-purple-600 dark:text-purple-400" x-text="getSortIcon('completed_responses')"></span>
-                                        </div>
-                                    </th>
-                                    <th @click="sort('in_progress_responses')" class="px-4 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 select-none">
-                                        <div class="flex items-center justify-center gap-1">
-                                            <span>In Progress</span>
-                                            <span class="text-purple-600 dark:text-purple-400" x-text="getSortIcon('in_progress_responses')"></span>
                                         </div>
                                     </th>
                                     <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Plan Status</th>
@@ -739,6 +732,16 @@
                                             <span class="text-sm text-gray-600 dark:text-gray-400" x-text="uni.country"></span>
                                         </td>
                                         <td class="px-4 py-3 whitespace-nowrap">
+                                            <span class="px-2 py-0.5 text-xs font-medium rounded-full"
+                                                :class="{
+                                                    'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300': uni.data_status === 'complete',
+                                                    'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300': uni.data_status === 'partial',
+                                                    'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300': uni.data_status === 'basic',
+                                                    'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400': uni.data_status === 'minimal'
+                                                }"
+                                                x-text="uni.data_status.charAt(0).toUpperCase() + uni.data_status.slice(1)"></span>
+                                        </td>
+                                        <td class="px-4 py-3 whitespace-nowrap">
                                             <template x-if="uni.qs_ranking">
                                                 <span class="text-sm font-medium text-gray-900 dark:text-white" x-text="'#' + uni.qs_ranking"></span>
                                             </template>
@@ -748,22 +751,6 @@
                                         </td>
                                         <td class="px-4 py-3 whitespace-nowrap text-center">
                                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-medium bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200" x-text="uni.total_responses"></span>
-                                        </td>
-                                        <td class="px-4 py-3 whitespace-nowrap text-center">
-                                            <template x-if="uni.completed_responses > 0">
-                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-medium bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300" x-text="uni.completed_responses"></span>
-                                            </template>
-                                            <template x-if="uni.completed_responses === 0">
-                                                <span class="text-xs text-gray-400">0</span>
-                                            </template>
-                                        </td>
-                                        <td class="px-4 py-3 whitespace-nowrap text-center">
-                                            <template x-if="uni.in_progress_responses > 0">
-                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300" x-text="uni.in_progress_responses"></span>
-                                            </template>
-                                            <template x-if="uni.in_progress_responses === 0">
-                                                <span class="text-xs text-gray-400">0</span>
-                                            </template>
                                         </td>
                                         <td class="px-4 py-3 whitespace-nowrap">
                                             <template x-if="uni.is_in_plan">

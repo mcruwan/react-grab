@@ -17,6 +17,53 @@
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700" rel="stylesheet" />
 
+    <!-- Alpine.js Component Functions (must load before Alpine initializes) -->
+    <script>
+        // Notification Manager for Alpine.js
+        function notificationManager() {
+            return {
+                notifications: {
+                    success: null,
+                    error: null,
+                    warning: null
+                },
+                timers: {
+                    success: null,
+                    error: null,
+                    warning: null
+                },
+                init() {
+                    // Get session messages from window object
+                    if (window.sessionMessages) {
+                        if (window.sessionMessages.success) {
+                            this.show('success', window.sessionMessages.success);
+                        }
+                        if (window.sessionMessages.error) {
+                            this.show('error', window.sessionMessages.error);
+                        }
+                        if (window.sessionMessages.warning) {
+                            this.show('warning', window.sessionMessages.warning);
+                        }
+                    }
+                },
+                show(type, message) {
+                    this.notifications[type] = message;
+                    // Auto-dismiss after 5 seconds
+                    this.timers[type] = setTimeout(() => {
+                        this.dismiss(type);
+                    }, 5000);
+                },
+                dismiss(type) {
+                    if (this.timers[type]) {
+                        clearTimeout(this.timers[type]);
+                        this.timers[type] = null;
+                    }
+                    this.notifications[type] = null;
+                }
+            }
+        }
+    </script>
+
     <!-- Styles -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     
@@ -674,52 +721,6 @@
             error: @json(session('error')),
             warning: @json(session('warning'))
         };
-    </script>
-
-    <!-- Notification Manager Script -->
-    <script>
-        function notificationManager() {
-            return {
-                notifications: {
-                    success: null,
-                    error: null,
-                    warning: null
-                },
-                timers: {
-                    success: null,
-                    error: null,
-                    warning: null
-                },
-                init() {
-                    // Get session messages from window object
-                    if (window.sessionMessages) {
-                        if (window.sessionMessages.success) {
-                            this.show('success', window.sessionMessages.success);
-                        }
-                        if (window.sessionMessages.error) {
-                            this.show('error', window.sessionMessages.error);
-                        }
-                        if (window.sessionMessages.warning) {
-                            this.show('warning', window.sessionMessages.warning);
-                        }
-                    }
-                },
-                show(type, message) {
-                    this.notifications[type] = message;
-                    // Auto-dismiss after 5 seconds
-                    this.timers[type] = setTimeout(() => {
-                        this.dismiss(type);
-                    }, 5000);
-                },
-                dismiss(type) {
-                    if (this.timers[type]) {
-                        clearTimeout(this.timers[type]);
-                        this.timers[type] = null;
-                    }
-                    this.notifications[type] = null;
-                }
-            }
-        }
     </script>
 
     @stack('scripts')
