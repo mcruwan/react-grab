@@ -37,6 +37,7 @@ class Academic extends Model
         'job_title',
         'job_classification',
         'university_id',
+        'generated_for_spotlight_id',
         'years_in_academia',
         'education_level_focus', // QS Survey Page 9 - determines Business Schools page visibility
         'regional_knowledge_main', // Main region (hierarchical)
@@ -118,6 +119,14 @@ class Academic extends Model
     }
 
     /**
+     * Get the spotlight university this academic was generated for.
+     */
+    public function generatedForSpotlight(): BelongsTo
+    {
+        return $this->belongsTo(SpotlightUniversity::class, 'generated_for_spotlight_id');
+    }
+
+    /**
      * Scope a query to filter by main region.
      */
     public function scopeByRegion($query, $region)
@@ -170,6 +179,22 @@ class Academic extends Model
             return $query->where('status', $status);
         }
         return $query;
+    }
+
+    /**
+     * Scope a query to get only AI-generated voter academics.
+     */
+    public function scopeGeneratedVoters($query)
+    {
+        return $query->where('source_recruitment_method', 'ai_generated_voter');
+    }
+
+    /**
+     * Scope a query to get academics generated for a specific spotlight.
+     */
+    public function scopeForSpotlight($query, $spotlightId)
+    {
+        return $query->where('generated_for_spotlight_id', $spotlightId);
     }
 
     /**

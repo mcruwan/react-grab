@@ -54,6 +54,14 @@ class QsSurvey extends Model
     }
 
     /**
+     * Get spotlight universities for this survey.
+     */
+    public function spotlightUniversities(): HasMany
+    {
+        return $this->hasMany(SpotlightUniversity::class);
+    }
+
+    /**
      * Check if this survey has a plan.
      */
     public function hasPlan(): bool

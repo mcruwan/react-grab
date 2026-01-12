@@ -123,11 +123,13 @@ class AcademicGeneratorService
         $renderedPrompt = $this->aiPromptService->render('academic_profile_generate', $variables);
         
         // Store for later retrieval (combine system + user for display)
-        $this->lastPrompt = $renderedPrompt['system_message'] . "\n\n" . $renderedPrompt['user_prompt'];
+        $systemMessage = $renderedPrompt['system_message'] ?? $renderedPrompt['system'] ?? '';
+        $userPrompt = $renderedPrompt['user_prompt'] ?? $renderedPrompt['user'] ?? '';
+        $this->lastPrompt = $systemMessage . "\n\n" . $userPrompt;
         $this->lastModelId = $modelId;
 
         // Call OpenRouter API
-        $response = $this->callOpenRouter($apiKey, $modelId, $renderedPrompt['system_message'], $renderedPrompt['user_prompt']);
+        $response = $this->callOpenRouter($apiKey, $modelId, $systemMessage, $userPrompt);
 
         // Parse and validate the response
         $data = $this->parseResponse($response);
@@ -909,7 +911,9 @@ PROMPT;
         // Get the prompt template (for backward compatibility)
         try {
             $rendered = $this->aiPromptService->render('academic_profile_generate', $variables);
-            return $rendered['system_message'] . "\n\n" . $rendered['user_prompt'];
+            $systemMessage = $rendered['system_message'] ?? $rendered['system'] ?? '';
+            $userPrompt = $rendered['user_prompt'] ?? $rendered['user'] ?? '';
+            return $systemMessage . "\n\n" . $userPrompt;
         } catch (\Exception $e) {
             // Fallback to old hardcoded prompt if database prompt not available
             Log::warning('Failed to load academic_profile_generate prompt from database, using fallback', [

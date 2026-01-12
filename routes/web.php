@@ -238,6 +238,11 @@ Route::middleware('auth')->group(function () {
             
             // Progress Dashboard
             Route::get('/progress', [QsSurveyPlanController::class, 'progress'])->name('progress');
+            
+            // Generate Academics (AI-generated voter academics for spotlights)
+            Route::get('/generate-academics', [QsSurveyPlanController::class, 'generateAcademics'])->name('generate-academics');
+            Route::post('/generate-academics/generate', [QsSurveyPlanController::class, 'generateAcademicProfile'])->name('generate-academics.generate');
+            Route::post('/generate-academics/store', [QsSurveyPlanController::class, 'storeGeneratedAcademic'])->name('generate-academics.store');
         });
     });
     
