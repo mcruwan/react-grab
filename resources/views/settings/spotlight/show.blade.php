@@ -75,6 +75,64 @@
                         @endif
                     </div>
                 </div>
+
+                <!-- Subject Tags -->
+                @if($spotlight->university->subjects->count() > 0)
+                    <div class="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                        <div class="flex items-start">
+                            <div class="flex-shrink-0 mr-3">
+                                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                                </svg>
+                            </div>
+                            <div class="flex-1">
+                                <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Subject Areas ({{ $spotlight->university->subjects->count() }})</h4>
+                                <div class="flex flex-wrap gap-2">
+                                    @php
+                                        $subjectsByCategory = $spotlight->university->subjects->groupBy(fn($s) => $s->category->name ?? 'Other');
+                                    @endphp
+                                    @foreach($subjectsByCategory as $categoryName => $subjects)
+                                        @foreach($subjects as $subject)
+                                            <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium 
+                                                @if($subject->pivot->strength === 'strong')
+                                                    bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400
+                                                @else
+                                                    bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300
+                                                @endif"
+                                                title="{{ $categoryName }} • {{ ucfirst($subject->pivot->strength ?? 'tagged') }} • {{ ucfirst($subject->pivot->source ?? 'unknown') }} source">
+                                                {{ $subject->name }}
+                                                @if($subject->pivot->strength === 'strong')
+                                                    <svg class="w-3 h-3 ml-1 text-emerald-600 dark:text-emerald-400" fill="currentColor" viewBox="0 0 20 20">
+                                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                                    </svg>
+                                                @endif
+                                            </span>
+                                        @endforeach
+                                    @endforeach
+                                </div>
+                                @if($spotlight->university->subjects->where('pivot.strength', 'strong')->count() > 0)
+                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">
+                                        <span class="inline-flex items-center">
+                                            <svg class="w-3 h-3 mr-1 text-emerald-500" fill="currentColor" viewBox="0 0 20 20">
+                                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                                            </svg>
+                                            = Strong subject area
+                                        </span>
+                                    </p>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @else
+                    <div class="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                        <div class="flex items-center text-sm text-gray-500 dark:text-gray-400">
+                            <svg class="w-5 h-5 mr-2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                            </svg>
+                            No subject tags assigned to this university
+                        </div>
+                    </div>
+                @endif
             </div>
 
             <!-- Main Stats Grid -->
