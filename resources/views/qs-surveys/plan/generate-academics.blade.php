@@ -290,11 +290,24 @@
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                         </svg>
                         <p class="mt-4 text-gray-600 dark:text-gray-400">Generating academic profile...</p>
-                        <p class="text-sm text-gray-500 dark:text-gray-500">This may take 5-10 seconds</p>
+                        <p class="text-sm text-gray-500 dark:text-gray-500">Using model: <span x-text="selectedModel"></span></p>
                     </div>
 
-                    {{-- Generate Button --}}
-                    <div x-show="!isGenerating && !generatedData" class="text-center py-12">
+                    {{-- Generate Button with Model Selector --}}
+                    <div x-show="!isGenerating && !generatedData" class="text-center py-8">
+                        {{-- Model Selector --}}
+                        <div class="mb-6 max-w-md mx-auto">
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">AI Model</label>
+                            <select x-model="selectedModel" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm">
+                                @forelse($enabledModels as $modelId => $modelName)
+                                    <option value="{{ $modelId }}">{{ $modelName }}</option>
+                                @empty
+                                    <option value="google/gemini-2.0-flash-001">Google Gemini 2.0 Flash (Default)</option>
+                                @endforelse
+                            </select>
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Select the AI model to use for profile generation</p>
+                        </div>
+                        
                         <button 
                             @click="generateProfile()"
                             class="inline-flex items-center px-6 py-3 text-base font-medium text-white bg-purple-600 hover:bg-purple-700 rounded-lg transition-colors"
@@ -683,6 +696,7 @@ function generateAcademics() {
         universities: [],
         isGenerating: false,
         generatedData: null,
+        selectedModel: '{{ $defaultModel }}',
         isSaving: false,
         saveError: null,
         saveSuccess: false,
@@ -733,6 +747,7 @@ function generateAcademics() {
                     },
                     body: JSON.stringify({
                         university_id: this.selectedUniversity.id,
+                        model_id: this.selectedModel,
                     }),
                 });
 

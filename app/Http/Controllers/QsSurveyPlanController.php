@@ -1247,6 +1247,26 @@ class QsSurveyPlanController extends Controller
 
         // Get name availability by country
         $nameAvailability = \App\Models\PersonName::getCountByCountry();
+        
+        // Get enabled AI models for model selector
+        $rawModels = \App\Models\AppSetting::getValue('enabled_ai_models', []);
+        if (is_string($rawModels)) {
+            $rawModels = json_decode($rawModels, true) ?? [];
+        }
+        // Format models as id => name for the dropdown
+        $enabledModels = [];
+        foreach ($rawModels as $key => $model) {
+            if (is_array($model) && isset($model['id'])) {
+                $enabledModels[$model['id']] = $model['name'] ?? $model['id'];
+            } elseif (is_string($model)) {
+                $enabledModels[$key] = $model;
+            }
+        }
+        // Get saved/default model (from settings, first enabled, or fallback)
+        $savedModel = \App\Models\AppSetting::getValue('generate_academics_model');
+        $defaultModel = $savedModel && isset($enabledModels[$savedModel]) 
+            ? $savedModel 
+            : (!empty($enabledModels) ? array_key_first($enabledModels) : 'google/gemini-2.0-flash-001');
 
         // Prepare university data for JavaScript (avoid complex closures in Blade)
         $planUniversitiesData = $plan->universities()->with('university')->get()
@@ -1275,7 +1295,9 @@ class QsSurveyPlanController extends Controller
             'blockReason',
             'stats',
             'nameAvailability',
-            'planUniversitiesData'
+            'planUniversitiesData',
+            'enabledModels',
+            'defaultModel'
         ));
     }
 
@@ -1292,9 +1314,20 @@ class QsSurveyPlanController extends Controller
 
         $validated = $request->validate([
             'university_id' => 'required|exists:universities,id',
+            'model_id' => 'nullable|string',
         ]);
 
         $university = University::findOrFail($validated['university_id']);
+        $modelId = $validated['model_id'] ?? null;
+        
+        // Save selected model for future use
+        if ($modelId) {
+            \App\Models\AppSetting::setValue('generate_academics_model', $modelId, [
+                'type' => 'string',
+                'group' => 'ai',
+                'label' => 'Generate Academics Model',
+            ]);
+        }
 
         try {
             // Get spotlight subjects pool
@@ -1344,9 +1377,12 @@ class QsSurveyPlanController extends Controller
                 $university,
                 $primarySubject, // subject area
                 'qs_optimized',  // seniority level for max vote weight
-                null,            // use default model
+                $modelId,        // use selected model or default
                 true             // use name database
             );
+            
+            // Store the model used for display
+            $generated['model_used'] = $modelId ?: 'default';
 
             // Override subjects with spotlight subjects
             $generated['broad_subject_categories'] = $this->getBroadCategoriesForSubjects($selectedSubjects);
