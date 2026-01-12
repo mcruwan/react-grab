@@ -312,12 +312,12 @@
                                 <table class="w-full table-fixed">
                                     <thead class="bg-gray-50 dark:bg-gray-900/20">
                                         <tr>
-                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-48">Country</th>
-                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-48">Target Quota</th>
-                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-32">Total in DB</th>
-                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-32">Universities</th>
-                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Notes</th>
-                                            <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-52">Actions</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap w-48">Country</th>
+                                            <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap w-48">Target Academics</th>
+                                            <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap w-32">Universities</th>
+                                            <th class="px-4 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap w-32">Academics in DB</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap">Notes</th>
+                                            <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider whitespace-nowrap w-52">Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
@@ -329,8 +329,8 @@
                                                         <span class="text-xs text-gray-500 dark:text-gray-400 flex-shrink-0" x-text="'(' + country.code + ')'"></span>
                                                     </div>
                                                 </td>
-                                                <td class="px-4 py-3 w-48">
-                                                    <div class="flex items-center gap-2">
+                                                <td class="px-4 py-3 w-48 text-center">
+                                                    <div class="flex items-center justify-center gap-2">
                                                         <input 
                                                             type="number" 
                                                             x-model.number="country.quota"
@@ -348,11 +348,14 @@
                                                         </template>
                                                     </div>
                                                 </td>
-                                                <td class="px-4 py-3 w-32">
-                                                    <span class="text-sm text-gray-600 dark:text-gray-400" x-text="country.total_universities_in_db"></span>
+                                                <td class="px-4 py-3 w-32 text-center">
+                                                    <div class="flex flex-col gap-1 items-center">
+                                                        <span class="text-sm font-medium text-gray-900 dark:text-white" x-text="country.university_count"></span>
+                                                        <span class="text-xs text-gray-500 dark:text-gray-400" x-text="'~' + Math.round(country.quota / country.university_count) + ' per uni'"></span>
+                                                    </div>
                                                 </td>
-                                                <td class="px-4 py-3 w-32">
-                                                    <span class="text-sm text-gray-600 dark:text-gray-400" x-text="country.university_count"></span>
+                                                <td class="px-4 py-3 w-32 text-center">
+                                                    <span class="text-sm text-gray-600 dark:text-gray-400" x-text="country.total_universities_in_db"></span>
                                                 </td>
                                                 <td class="px-4 py-3">
                                                     <form :action="`{{ url('qs-surveys/' . $qsSurvey->id . '/plan/countries') }}/${country.id}`" method="POST" x-data="{ editing: false }">
@@ -364,13 +367,16 @@
                                                 </td>
                                                 <td class="px-4 py-3 text-right w-52">
                                                     <div class="flex items-center justify-end gap-2">
-                                                        <a :href="'{{ route('qs-surveys.plan.universities', $qsSurvey) }}?country_id=' + country.id" class="text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 text-sm whitespace-nowrap">
-                                                            View Universities
+                                                        <a :href="'{{ route('qs-surveys.plan.universities', $qsSurvey) }}?country_id=' + country.id" class="px-3 py-1.5 border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg text-sm whitespace-nowrap transition-colors">
+                                                            View Unis
+                                                        </a>
+                                                        <a :href="'{{ route('qs-surveys.plan.university-finder', $qsSurvey) }}?country_id=' + country.id" class="px-3 py-1.5 border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg text-sm whitespace-nowrap transition-colors">
+                                                            Find Unis
                                                         </a>
                                                         <form :action="`{{ url('qs-surveys/' . $qsSurvey->id . '/plan/countries') }}/${country.id}`" method="POST" onsubmit="return confirm('Remove this country from the plan?');">
                                                             @csrf
                                                             @method('DELETE')
-                                                            <button type="submit" class="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 text-sm whitespace-nowrap">
+                                                            <button type="submit" class="px-3 py-1.5 border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg text-sm whitespace-nowrap transition-colors">
                                                                 Remove
                                                             </button>
                                                         </form>
