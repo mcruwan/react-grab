@@ -1177,4 +1177,409 @@ class QsSurveyPlanController extends Controller
 
         return response()->json(['success' => true]);
     }
+
+    // =========================================================================
+    // Generate Academics (AI-generated voter academics for spotlights)
+    // =========================================================================
+
+    /**
+     * Show the Generate Academics page.
+     */
+    public function generateAcademics(QsSurvey $qsSurvey)
+    {
+        $plan = $qsSurvey->plan;
+
+        if (!$plan) {
+            return redirect()->route('qs-surveys.plan.show', $qsSurvey)
+                ->with('error', 'Please initialize a plan first.');
+        }
+
+        // Get active Academic spotlights for this survey
+        $spotlights = $qsSurvey->spotlightUniversities()
+            ->active()
+            ->forAcademics()
+            ->with('university')
+            ->get();
+
+        // Check blocking conditions
+        $blockReason = null;
+        if ($spotlights->isEmpty()) {
+            $blockReason = 'No active academic spotlights configured for this survey. Add spotlights first.';
+        } elseif ($plan->countries()->count() === 0) {
+            $blockReason = 'No countries in the plan. Add countries first.';
+        } elseif ($plan->universities()->count() === 0) {
+            $blockReason = 'No universities in the plan. Add universities first.';
+        }
+
+        // Check if spotlights have subjects
+        $spotlightSubjects = $this->getSpotlightSubjectsPool($spotlights);
+        if (!$blockReason && empty($spotlightSubjects)) {
+            $blockReason = 'Spotlight universities have no subjects tagged. Add subjects to spotlight universities first.';
+        }
+
+        // Get plan countries with university counts and generated academics count
+        $spotlightIds = $spotlights->pluck('id')->toArray();
+        $planCountries = $plan->countries()
+            ->with('region')
+            ->withCount('universities')
+            ->get()
+            ->map(function ($country) use ($spotlights, $spotlightIds) {
+                // Check if this country has any spotlight universities
+                $spotlightCountries = $spotlights->pluck('university.country')->unique()->toArray();
+                $country->is_spotlight_country = in_array($country->country_code, $spotlightCountries);
+                $country->vote_type = $country->is_spotlight_country ? 'domestic' : 'international';
+                
+                // Get count of generated academics for this country (from universities in this country)
+                // Count all AI-generated voters, whether or not they have a spotlight_id set
+                $universityIds = $country->universities()->pluck('university_id')->toArray();
+                $country->generated_count = \App\Models\Academic::generatedVoters()
+                    ->whereIn('university_id', $universityIds)
+                    ->count();
+                
+                return $country;
+            });
+
+        // Get spotlight university IDs (to exclude from voter selection)
+        $spotlightUniversityIds = $spotlights->pluck('university_id')->toArray();
+
+        // Calculate stats for the header
+        $stats = $this->getGeneratedAcademicsStats($qsSurvey, $spotlights);
+
+        // Get name availability by country
+        $nameAvailability = \App\Models\PersonName::getCountByCountry();
+
+        // Prepare university data for JavaScript (avoid complex closures in Blade)
+        $planUniversitiesData = $plan->universities()->with('university')->get()
+            ->filter(fn($pu) => $pu->university !== null) // Skip if university was deleted
+            ->map(function ($pu) use ($spotlightUniversityIds) {
+                return [
+                    'id' => $pu->university->id,
+                    'name' => $pu->university->name,
+                    'city' => $pu->university->city,
+                    'country' => $pu->university->country,
+                    'qsRank' => $pu->university->getLatestRanking('qs')?->world_ranking,
+                    'academicsCount' => $pu->university->academics()->count(),
+                    'generatedCount' => $pu->university->academics()->generatedVoters()->count(),
+                    'hasSubjects' => $pu->university->subjects()->count() > 0,
+                    'isSpotlight' => in_array($pu->university->id, $spotlightUniversityIds),
+                ];
+            })->values();
+
+        return view('qs-surveys.plan.generate-academics', compact(
+            'qsSurvey',
+            'plan',
+            'spotlights',
+            'spotlightSubjects',
+            'planCountries',
+            'spotlightUniversityIds',
+            'blockReason',
+            'stats',
+            'nameAvailability',
+            'planUniversitiesData'
+        ));
+    }
+
+    /**
+     * Generate an academic profile via AI (AJAX).
+     */
+    public function generateAcademicProfile(Request $request, QsSurvey $qsSurvey)
+    {
+        $plan = $qsSurvey->plan;
+
+        if (!$plan) {
+            return response()->json(['error' => 'Plan not found'], 404);
+        }
+
+        $validated = $request->validate([
+            'university_id' => 'required|exists:universities,id',
+        ]);
+
+        $university = University::findOrFail($validated['university_id']);
+
+        try {
+            // Get spotlight subjects pool
+            $spotlights = $qsSurvey->spotlightUniversities()
+                ->active()
+                ->forAcademics()
+                ->with('university.subjects')
+                ->get();
+
+            $subjectsPool = $this->getSpotlightSubjectsPool($spotlights);
+
+            if (empty($subjectsPool)) {
+                return response()->json([
+                    'error' => 'No subjects found in spotlight universities. Add subjects to spotlights first.'
+                ], 400);
+            }
+
+            // Check name availability for this country
+            $nameCount = \App\Models\PersonName::active()
+                ->byCountry($university->country)
+                ->count();
+
+            if ($nameCount === 0) {
+                return response()->json([
+                    'error' => "No names in database for country {$university->country}. Add names first."
+                ], 400);
+            }
+
+            // Pick random subjects from the pool (1-2 subjects)
+            $subjectCount = count($subjectsPool);
+            if ($subjectCount === 1) {
+                $selectedSubjects = $subjectsPool;
+            } elseif ($subjectCount === 2) {
+                $selectedSubjects = $subjectsPool;
+                shuffle($selectedSubjects);
+            } else {
+                $keys = array_rand($subjectsPool, min(2, $subjectCount));
+                $selectedSubjects = is_array($keys) 
+                    ? array_map(fn($k) => $subjectsPool[$k], $keys) 
+                    : [$subjectsPool[$keys]];
+            }
+            $primarySubject = $selectedSubjects[0] ?? null;
+            // Use the AcademicGeneratorService
+            $generatorService = app(\App\Services\AcademicGeneratorService::class);
+            
+            $generated = $generatorService->generate(
+                $university,
+                $primarySubject, // subject area
+                'qs_optimized',  // seniority level for max vote weight
+                null,            // use default model
+                true             // use name database
+            );
+
+            // Override subjects with spotlight subjects
+            $generated['broad_subject_categories'] = $this->getBroadCategoriesForSubjects($selectedSubjects);
+            $generated['specific_subject_1'] = $selectedSubjects[0] ?? null;
+            $generated['specific_subject_2'] = $selectedSubjects[1] ?? null;
+            
+            // Force QS-optimized values
+            $generated['regional_knowledge_main'] = 'all_regions';
+            $generated['regional_knowledge_sub'] = null;
+            $generated['research'] = true;
+            $generated['teaching'] = true;
+            
+            // Ensure years is in optimal range
+            if (!isset($generated['years_in_academia']) || $generated['years_in_academia'] < 12 || $generated['years_in_academia'] > 25) {
+                $generated['years_in_academia'] = rand(12, 25);
+            }
+
+            // Add metadata
+            $generated['university_id'] = $university->id;
+            $generated['university_name'] = $university->name;
+            $generated['country'] = $university->country;
+            
+            // Pick a random spotlight to associate this voter with
+            $randomSpotlight = $spotlights->random();
+            $generated['spotlight_id'] = $randomSpotlight->id;
+            $generated['spotlight_university_name'] = $randomSpotlight->university->name ?? 'Unknown';
+            
+            // Determine vote type
+            $spotlightCountries = $spotlights->pluck('university.country')->unique()->toArray();
+            $generated['vote_type'] = in_array($university->country, $spotlightCountries) ? 'domestic' : 'international';
+
+            // Check for existing academics with same name at this university
+            $existingCount = \App\Models\Academic::where('university_id', $university->id)
+                ->where('given_name', $generated['given_name'])
+                ->where('family_name', $generated['family_name'])
+                ->count();
+
+            if ($existingCount > 0) {
+                $generated['duplicate_warning'] = true;
+            }
+
+            // Get count of generated academics at this university (name exhaustion warning)
+            $generatedAtUni = \App\Models\Academic::generatedVoters()
+                ->where('university_id', $university->id)
+                ->count();
+            
+            if ($generatedAtUni >= 50) {
+                $generated['name_exhaustion_warning'] = true;
+                $generated['generated_count_at_university'] = $generatedAtUni;
+            }
+
+            return response()->json([
+                'success' => true,
+                'data' => $generated,
+            ]);
+
+        } catch (\Exception $e) {
+            \Log::error('Academic generation failed', [
+                'university_id' => $university->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'error' => 'AI generation failed: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Store a generated academic (AJAX).
+     */
+    public function storeGeneratedAcademic(Request $request, QsSurvey $qsSurvey)
+    {
+        $plan = $qsSurvey->plan;
+
+        if (!$plan) {
+            return response()->json(['error' => 'Plan not found'], 404);
+        }
+
+        $validated = $request->validate([
+            'university_id' => 'required|exists:universities,id',
+            'given_name' => 'required|string|max:255',
+            'family_name' => 'required|string|max:255',
+            'gender' => 'required|in:male,female,other,prefer_not_to_say',
+            'country' => 'required|string|size:2',
+            'job_classification' => 'nullable|string',
+            'job_title' => 'nullable|string|max:255',
+            'department' => 'nullable|string|max:255',
+            'years_in_academia' => 'required|integer|min:0|max:70',
+            'regional_knowledge_main' => 'nullable|string',
+            'broad_subject_categories' => 'nullable|array',
+            'specific_subject_1' => 'nullable|string',
+            'specific_subject_2' => 'nullable|string',
+            'spotlight_id' => 'nullable|exists:spotlight_universities,id',
+        ]);
+
+        // Check for duplicate
+        $existing = \App\Models\Academic::where('university_id', $validated['university_id'])
+            ->where('given_name', $validated['given_name'])
+            ->where('family_name', $validated['family_name'])
+            ->first();
+
+        if ($existing) {
+            return response()->json([
+                'error' => 'An academic with this name already exists at this university.',
+                'duplicate' => true,
+            ], 422);
+        }
+
+        try {
+            $academic = \App\Models\Academic::create([
+                'given_name' => $validated['given_name'],
+                'family_name' => $validated['family_name'],
+                'gender' => $validated['gender'],
+                'country' => $validated['country'],
+                'university_id' => $validated['university_id'],
+                'generated_for_spotlight_id' => $validated['spotlight_id'] ?? null,
+                'job_classification' => $validated['job_classification'],
+                'job_title' => $validated['job_title'],
+                'department' => $validated['department'],
+                'years_in_academia' => $validated['years_in_academia'],
+                'regional_knowledge_main' => $validated['regional_knowledge_main'] ?? 'all_regions',
+                'regional_knowledge_sub' => null,
+                'broad_subject_categories' => $validated['broad_subject_categories'] ?? [],
+                'specific_subject_1' => $validated['specific_subject_1'],
+                'specific_subject_2' => $validated['specific_subject_2'],
+                'research' => true,
+                'teaching' => true,
+                'status' => 'draft',
+                'consent_status' => 'pending',
+                'source_recruitment_method' => 'ai_generated_voter',
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => "Academic {$academic->full_name} created successfully.",
+                'academic_id' => $academic->id,
+            ]);
+
+        } catch (\Illuminate\Database\QueryException $e) {
+            // Handle unique constraint violation (race condition)
+            if ($e->getCode() === '23000') {
+                return response()->json([
+                    'error' => 'An academic with this name already exists at this university (concurrent save detected).',
+                    'duplicate' => true,
+                ], 422);
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Get union of all subjects from spotlight universities.
+     */
+    protected function getSpotlightSubjectsPool($spotlights): array
+    {
+        $subjects = [];
+
+        foreach ($spotlights as $spotlight) {
+            if ($spotlight->university && $spotlight->university->subjects) {
+                foreach ($spotlight->university->subjects as $subject) {
+                    $subjects[$subject->slug] = $subject->slug;
+                }
+            }
+        }
+
+        return array_values($subjects);
+    }
+
+    /**
+     * Get broad categories for given specific subjects.
+     */
+    protected function getBroadCategoriesForSubjects(array $subjectSlugs): array
+    {
+        $options = academic_options();
+        $specificSubjectsByCategory = $options['specific_subjects_by_category'] ?? [];
+        
+        $broadCategories = [];
+        
+        foreach ($subjectSlugs as $slug) {
+            foreach ($specificSubjectsByCategory as $category => $subjects) {
+                if (isset($subjects[$slug])) {
+                    $broadCategories[$category] = $category;
+                    break;
+                }
+            }
+        }
+
+        return array_values($broadCategories);
+    }
+
+    /**
+     * Get statistics for generated academics.
+     */
+    protected function getGeneratedAcademicsStats(QsSurvey $qsSurvey, $spotlights): array
+    {
+        $spotlightIds = $spotlights->pluck('id')->toArray();
+        $spotlightCountries = $spotlights->pluck('university.country')->unique()->toArray();
+
+        // Get all generated voters from universities in the plan
+        // Count all AI-generated voters, whether or not they have a spotlight_id set
+        $plan = $qsSurvey->plan;
+        $planUniversityIds = $plan ? $plan->universities()->pluck('university_id')->toArray() : [];
+        $generatedVoters = \App\Models\Academic::generatedVoters()
+            ->whereIn('university_id', $planUniversityIds)
+            ->get();
+
+        $total = $generatedVoters->count();
+        
+        // Count domestic vs international
+        $domestic = $generatedVoters->filter(function ($academic) use ($spotlightCountries) {
+            return in_array($academic->country, $spotlightCountries);
+        })->count();
+        
+        $international = $total - $domestic;
+
+        // Count unique universities
+        $universities = $generatedVoters->pluck('university_id')->unique()->count();
+
+        // Get total target quota from plan countries
+        $plan = $qsSurvey->plan;
+        $totalTarget = $plan ? $plan->countries()->sum('target_quota') : 0;
+
+        return [
+            'total' => $total,
+            'domestic' => $domestic,
+            'international' => $international,
+            'domestic_percentage' => $total > 0 ? round(($domestic / $total) * 100) : 0,
+            'international_percentage' => $total > 0 ? round(($international / $total) * 100) : 0,
+            'universities' => $universities,
+            'spotlights' => $spotlights->count(),
+            'total_target' => $totalTarget,
+            'target_percentage' => $totalTarget > 0 ? min(100, round(($total / $totalTarget) * 100)) : 0,
+        ];
+    }
 }
