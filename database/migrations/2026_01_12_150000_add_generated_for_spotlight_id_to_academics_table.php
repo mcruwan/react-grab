@@ -32,6 +32,7 @@ return new class extends Migration
 
         // Handle duplicates before adding unique constraint
         // Keep the first occurrence, delete subsequent duplicates
+        // Only process non-soft-deleted records to avoid data loss
         DB::statement("
             DELETE a1 FROM academics a1
             INNER JOIN academics a2 
@@ -40,6 +41,8 @@ return new class extends Migration
                 AND a1.given_name = a2.given_name 
                 AND a1.family_name = a2.family_name 
                 AND a1.university_id = a2.university_id
+                AND a1.deleted_at IS NULL
+                AND a2.deleted_at IS NULL
         ");
 
         // Add unique constraint separately to handle existing duplicates gracefully
