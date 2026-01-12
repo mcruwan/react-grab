@@ -98,7 +98,7 @@ class QsPlanUniversity extends Model
 
         if ($plan->type === 'academic') {
             return QsSurveyParticipation::query()
-                ->whereHas('qsSurvey', fn($q) => $q->where('year', $plan->year)->where('type', 'academic'))
+                ->whereHas('survey', fn($q) => $q->where('year', $plan->year)->where('type', 'academic'))
                 ->whereHasMorph('participant', [Academic::class], function ($q) {
                     $q->where('university_id', $this->university_id);
                 })
@@ -120,7 +120,7 @@ class QsPlanUniversity extends Model
         }
 
         return QsSurveyParticipation::query()
-            ->whereHas('qsSurvey', fn($q) => $q->where('year', $plan->year)->where('type', 'academic'))
+            ->whereHas('survey', fn($q) => $q->where('year', $plan->year)->where('type', 'academic'))
             ->whereHasMorph('participant', [Academic::class], function ($q) {
                 $q->where('university_id', $this->university_id);
             })

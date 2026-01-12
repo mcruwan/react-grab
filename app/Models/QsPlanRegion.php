@@ -91,7 +91,7 @@ class QsPlanRegion extends Model
 
         if ($plan->type === 'academic') {
             return QsSurveyParticipation::query()
-                ->whereHas('qsSurvey', fn($q) => $q->where('year', $plan->year)->where('type', 'academic'))
+                ->whereHas('survey', fn($q) => $q->where('year', $plan->year)->where('type', 'academic'))
                 ->whereHasMorph('participant', [Academic::class], function ($q) use ($universityIds) {
                     $q->whereIn('university_id', $universityIds);
                 })
@@ -102,7 +102,7 @@ class QsPlanRegion extends Model
         $countryCodes = $this->countries()->pluck('country_code')->toArray();
 
         return QsSurveyParticipation::query()
-            ->whereHas('qsSurvey', fn($q) => $q->where('year', $plan->year)->where('type', 'employer'))
+            ->whereHas('survey', fn($q) => $q->where('year', $plan->year)->where('type', 'employer'))
             ->whereHasMorph('participant', [EmployerContact::class], function ($q) use ($countryCodes) {
                 $q->whereHas('employer', function ($eq) use ($countryCodes) {
                     $eq->whereIn('country', $countryCodes);
