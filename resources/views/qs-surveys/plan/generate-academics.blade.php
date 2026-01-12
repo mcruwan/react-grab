@@ -381,6 +381,82 @@
                                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Subject 2</label>
                                     <input type="text" x-model="generatedData.specific_subject_2" readonly class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-100 dark:bg-gray-600 text-gray-900 dark:text-white">
                                 </div>
+                                
+                                {{-- Additional Saved Fields --}}
+                                <div class="md:col-span-2 pt-4 border-t border-gray-200 dark:border-gray-700">
+                                    <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Additional Profile Settings</h4>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Regional Knowledge</label>
+                                    <select x-model="generatedData.regional_knowledge_main" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                                        <option value="all_regions">All Regions</option>
+                                        @foreach(config('academic_options.regional_knowledge_main') as $key => $label)
+                                            <option value="{{ $key }}">{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Broad Subject Categories</label>
+                                    <input type="text" 
+                                        :value="Array.isArray(generatedData.broad_subject_categories) ? generatedData.broad_subject_categories.join(', ') : generatedData.broad_subject_categories" 
+                                        readonly 
+                                        class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-100 dark:bg-gray-600 text-gray-900 dark:text-white text-sm">
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Education Level Focus</label>
+                                    <select x-model="generatedData.education_level_focus" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                                        <option value="">Select Education Level</option>
+                                        @foreach(config('academic_options.education_level_focus') as $key => $label)
+                                            <option value="{{ $key }}">{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                
+                                <div class="flex items-center gap-6">
+                                    <label class="flex items-center gap-2 cursor-pointer">
+                                        <input type="checkbox" x-model="generatedData.research" class="w-4 h-4 text-purple-600 border-gray-300 rounded focus:ring-purple-500">
+                                        <span class="text-sm text-gray-700 dark:text-gray-300">Research Active</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer">
+                                        <input type="checkbox" x-model="generatedData.teaching" class="w-4 h-4 text-purple-600 border-gray-300 rounded focus:ring-purple-500">
+                                        <span class="text-sm text-gray-700 dark:text-gray-300">Teaching Active</span>
+                                    </label>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Target Spotlight</label>
+                                    <input type="text" :value="generatedData.spotlight_university_name" readonly class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-100 dark:bg-gray-600 text-gray-900 dark:text-white text-sm">
+                                </div>
+                                
+                                {{-- Metadata (read-only) --}}
+                                {{-- Sub-Specializations (if any) --}}
+                                <template x-if="generatedData.subject_sub_specializations && Object.keys(generatedData.subject_sub_specializations).length > 0">
+                                    <div class="md:col-span-2 pt-4 border-t border-gray-200 dark:border-gray-700">
+                                        <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Sub-Specializations (Auto-Selected)</h4>
+                                        <div class="space-y-2">
+                                            <template x-for="(specs, subject) in generatedData.subject_sub_specializations" :key="subject">
+                                                <div class="flex flex-wrap gap-2">
+                                                    <span class="text-xs font-medium text-gray-500 dark:text-gray-400 min-w-[120px]" x-text="subject.replace(/_/g, ' ')"></span>
+                                                    <template x-for="spec in specs" :key="spec">
+                                                        <span class="px-2 py-1 text-xs bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded" x-text="spec.replace(/_/g, ' ')"></span>
+                                                    </template>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </template>
+                                
+                                <div class="md:col-span-2 pt-4 border-t border-gray-200 dark:border-gray-700">
+                                    <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">System Metadata</h4>
+                                    <div class="flex flex-wrap gap-3 text-xs">
+                                        <span class="px-2 py-1 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 rounded">Status: <strong>active</strong></span>
+                                        <span class="px-2 py-1 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 rounded">Consent: <strong>consent_given</strong></span>
+                                        <span class="px-2 py-1 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 rounded">Source: <strong>ai_generated_voter</strong></span>
+                                    </div>
+                                </div>
                             </div>
                         </template>
 
@@ -419,10 +495,14 @@
 
                     {{-- Summary --}}
                     <div class="bg-gray-50 dark:bg-gray-900/50 rounded-lg p-6 mb-6">
-                        <div class="grid grid-cols-2 gap-4 text-sm">
+                        <div class="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
                             <div>
                                 <span class="text-gray-500 dark:text-gray-400">Name:</span>
                                 <span class="ml-2 font-medium text-gray-900 dark:text-white" x-text="generatedData?.given_name + ' ' + generatedData?.family_name"></span>
+                            </div>
+                            <div>
+                                <span class="text-gray-500 dark:text-gray-400">Gender:</span>
+                                <span class="ml-2 font-medium text-gray-900 dark:text-white" x-text="generatedData?.gender"></span>
                             </div>
                             <div>
                                 <span class="text-gray-500 dark:text-gray-400">University:</span>
@@ -443,9 +523,56 @@
                                 <span class="ml-2 font-medium text-gray-900 dark:text-white" x-text="generatedData?.years_in_academia"></span>
                             </div>
                             <div>
-                                <span class="text-gray-500 dark:text-gray-400">Subject:</span>
+                                <span class="text-gray-500 dark:text-gray-400">Job Classification:</span>
+                                <span class="ml-2 font-medium text-gray-900 dark:text-white" x-text="generatedData?.job_classification"></span>
+                            </div>
+                            <div>
+                                <span class="text-gray-500 dark:text-gray-400">Job Title:</span>
+                                <span class="ml-2 font-medium text-gray-900 dark:text-white" x-text="generatedData?.job_title"></span>
+                            </div>
+                            <div>
+                                <span class="text-gray-500 dark:text-gray-400">Department:</span>
+                                <span class="ml-2 font-medium text-gray-900 dark:text-white" x-text="generatedData?.department"></span>
+                            </div>
+                            <div>
+                                <span class="text-gray-500 dark:text-gray-400">Subject 1:</span>
                                 <span class="ml-2 font-medium text-gray-900 dark:text-white" x-text="generatedData?.specific_subject_1"></span>
                             </div>
+                            <div>
+                                <span class="text-gray-500 dark:text-gray-400">Subject 2:</span>
+                                <span class="ml-2 font-medium text-gray-900 dark:text-white" x-text="generatedData?.specific_subject_2 || '-'"></span>
+                            </div>
+                            <div>
+                                <span class="text-gray-500 dark:text-gray-400">Education Focus:</span>
+                                <span class="ml-2 font-medium text-gray-900 dark:text-white" x-text="generatedData?.education_level_focus"></span>
+                            </div>
+                            <div>
+                                <span class="text-gray-500 dark:text-gray-400">Regional Knowledge:</span>
+                                <span class="ml-2 font-medium text-gray-900 dark:text-white" x-text="generatedData?.regional_knowledge_main"></span>
+                            </div>
+                            <div>
+                                <span class="text-gray-500 dark:text-gray-400">Research:</span>
+                                <span class="ml-2 font-medium" :class="generatedData?.research ? 'text-green-600' : 'text-gray-400'" x-text="generatedData?.research ? 'Yes' : 'No'"></span>
+                            </div>
+                            <div>
+                                <span class="text-gray-500 dark:text-gray-400">Teaching:</span>
+                                <span class="ml-2 font-medium" :class="generatedData?.teaching ? 'text-green-600' : 'text-gray-400'" x-text="generatedData?.teaching ? 'Yes' : 'No'"></span>
+                            </div>
+                            <div>
+                                <span class="text-gray-500 dark:text-gray-400">Target Spotlight:</span>
+                                <span class="ml-2 font-medium text-purple-600 dark:text-purple-400" x-text="generatedData?.spotlight_university_name"></span>
+                            </div>
+                            <div class="md:col-span-2">
+                                <span class="text-gray-500 dark:text-gray-400">Broad Categories:</span>
+                                <span class="ml-2 font-medium text-gray-900 dark:text-white" x-text="Array.isArray(generatedData?.broad_subject_categories) ? generatedData.broad_subject_categories.join(', ') : '-'"></span>
+                            </div>
+                            <template x-if="generatedData?.subject_sub_specializations && Object.keys(generatedData.subject_sub_specializations).length > 0">
+                                <div class="md:col-span-3">
+                                    <span class="text-gray-500 dark:text-gray-400">Sub-Specializations:</span>
+                                    <span class="ml-2 font-medium text-blue-600 dark:text-blue-400" 
+                                        x-text="Object.entries(generatedData.subject_sub_specializations).map(([subj, specs]) => specs.map(s => s.replace(/_/g, ' ')).join(', ')).join('; ')"></span>
+                                </div>
+                            </template>
                         </div>
                     </div>
 
@@ -486,7 +613,22 @@
                             </svg>
                         </div>
                         <h4 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">Academic Saved Successfully!</h4>
-                        <p class="text-sm text-gray-500 dark:text-gray-400 mb-6" x-text="saveSuccessMessage"></p>
+                        <p class="text-sm text-gray-500 dark:text-gray-400 mb-4" x-text="saveSuccessMessage"></p>
+                        
+                        {{-- View/Edit Profile Link --}}
+                        <div class="mb-6">
+                            <a 
+                                :href="'/academics/' + savedAcademicId + '/edit'"
+                                target="_blank"
+                                class="inline-flex items-center px-4 py-2 text-sm font-medium text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-lg transition-colors"
+                            >
+                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                                </svg>
+                                View/Edit Profile
+                            </a>
+                        </div>
+                        
                         <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
                             <button 
                                 @click="generateAnother(true)"
@@ -545,6 +687,7 @@ function generateAcademics() {
         saveError: null,
         saveSuccess: false,
         saveSuccessMessage: '',
+        savedAcademicId: null,
 
         get filteredUniversities() {
             if (!this.universitySearch) return this.universities;
@@ -593,7 +736,16 @@ function generateAcademics() {
                     }),
                 });
 
-                const data = await response.json();
+                let data;
+                try {
+                    data = await response.json();
+                } catch (parseError) {
+                    const text = await response.text();
+                    alert('Generation failed: Server returned invalid response. Status: ' + response.status);
+                    console.error('Generation failed - invalid JSON:', text);
+                    this.isGenerating = false;
+                    return;
+                }
 
                 if (response.ok && data.success) {
                     this.generatedData = data.data;
@@ -620,6 +772,7 @@ function generateAcademics() {
                     headers: {
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json',
                     },
                     body: JSON.stringify({
                         university_id: this.generatedData.university_id,
@@ -636,14 +789,26 @@ function generateAcademics() {
                         specific_subject_1: this.generatedData.specific_subject_1,
                         specific_subject_2: this.generatedData.specific_subject_2,
                         spotlight_id: this.generatedData.spotlight_id,
+                        research: !!this.generatedData.research,
+                        teaching: !!this.generatedData.teaching,
+                        education_level_focus: this.generatedData.education_level_focus,
+                        subject_sub_specializations: this.generatedData.subject_sub_specializations || {},
                     }),
                 });
 
-                const data = await response.json();
+                let data;
+                try {
+                    data = await response.json();
+                } catch (parseError) {
+                    this.saveError = 'Server error (status ' + response.status + '). Please try again.';
+                    console.error('Save failed - invalid JSON response');
+                    return;
+                }
 
                 if (data.success) {
                     this.saveSuccess = true;
                     this.saveSuccessMessage = data.message;
+                    this.savedAcademicId = data.academic_id;
                 } else {
                     this.saveError = data.error || 'Save failed';
                 }

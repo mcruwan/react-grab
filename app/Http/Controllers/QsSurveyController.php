@@ -199,21 +199,15 @@ class QsSurveyController extends Controller
         // Country filter - handles both Academic (via university) and EmployerContact (direct)
         if ($countryFilter !== 'all' && !empty($countryFilter)) {
             $query->where(function($q) use ($countryFilter) {
-                // Academic country (via university)
-                $q->where(function($subQ) use ($countryFilter) {
-                    $subQ->where('participant_type', Academic::class)
-                         ->whereHas('participant', function($participantQ) use ($countryFilter) {
-                             $participantQ->whereHas('university', function($uniQ) use ($countryFilter) {
-                                 $uniQ->where('country', $countryFilter);
-                             });
-                         });
+                // Academic country (via university) - use whereHasMorph for proper polymorphic querying
+                $q->whereHasMorph('participant', [Academic::class], function($participantQ) use ($countryFilter) {
+                    $participantQ->whereHas('university', function($uniQ) use ($countryFilter) {
+                        $uniQ->where('country', $countryFilter);
+                    });
                 })
                 // EmployerContact country (direct field)
-                ->orWhere(function($subQ) use ($countryFilter) {
-                    $subQ->where('participant_type', EmployerContact::class)
-                         ->whereHas('participant', function($contactQ) use ($countryFilter) {
-                             $contactQ->where('country', $countryFilter);
-                         });
+                ->orWhereHasMorph('participant', [EmployerContact::class], function($contactQ) use ($countryFilter) {
+                    $contactQ->where('country', $countryFilter);
                 });
             });
         }

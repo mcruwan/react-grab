@@ -1355,9 +1355,16 @@ class QsSurveyPlanController extends Controller
             
             // Force QS-optimized values
             $generated['regional_knowledge_main'] = 'all_regions';
-            $generated['regional_knowledge_sub'] = null;
+            $generated['regional_knowledge_sub'] = 'all_regions';
             $generated['research'] = true;
             $generated['teaching'] = true;
+            $generated['education_level_focus'] = $generated['education_level_focus'] ?? 'masters';
+            
+            // Auto-select sub-specializations for subjects that have them
+            $generated['subject_sub_specializations'] = $this->autoSelectSubSpecializations(
+                $generated['specific_subject_1'] ?? null,
+                $generated['specific_subject_2'] ?? null
+            );
             
             // Ensure years is in optimal range
             if (!isset($generated['years_in_academia']) || $generated['years_in_academia'] < 12 || $generated['years_in_academia'] > 25) {
@@ -1420,63 +1427,75 @@ class QsSurveyPlanController extends Controller
      */
     public function storeGeneratedAcademic(Request $request, QsSurvey $qsSurvey)
     {
-        $plan = $qsSurvey->plan;
-
-        if (!$plan) {
-            return response()->json(['error' => 'Plan not found'], 404);
-        }
-
-        $validated = $request->validate([
-            'university_id' => 'required|exists:universities,id',
-            'given_name' => 'required|string|max:255',
-            'family_name' => 'required|string|max:255',
-            'gender' => 'required|in:male,female,other,prefer_not_to_say',
-            'country' => 'required|string|size:2',
-            'job_classification' => 'nullable|string',
-            'job_title' => 'nullable|string|max:255',
-            'department' => 'nullable|string|max:255',
-            'years_in_academia' => 'required|integer|min:0|max:70',
-            'regional_knowledge_main' => 'nullable|string',
-            'broad_subject_categories' => 'nullable|array',
-            'specific_subject_1' => 'nullable|string',
-            'specific_subject_2' => 'nullable|string',
-            'spotlight_id' => 'nullable|exists:spotlight_universities,id',
-        ]);
-
-        // Check for duplicate
-        $existing = \App\Models\Academic::where('university_id', $validated['university_id'])
-            ->where('given_name', $validated['given_name'])
-            ->where('family_name', $validated['family_name'])
-            ->first();
-
-        if ($existing) {
-            return response()->json([
-                'error' => 'An academic with this name already exists at this university.',
-                'duplicate' => true,
-            ], 422);
-        }
-
         try {
+            $plan = $qsSurvey->plan;
+
+            if (!$plan) {
+                return response()->json(['error' => 'Plan not found'], 404);
+            }
+
+            $validated = $request->validate([
+                'university_id' => 'required|exists:universities,id',
+                'given_name' => 'required|string|max:255',
+                'family_name' => 'required|string|max:255',
+                'gender' => 'required|in:male,female,other,prefer_not_to_say',
+                'country' => 'required|string|size:2',
+                'job_classification' => 'nullable|string',
+                'job_title' => 'nullable|string|max:255',
+                'department' => 'nullable|string|max:255',
+                'years_in_academia' => 'required|integer|min:0|max:70',
+                'regional_knowledge_main' => 'nullable|string',
+                'broad_subject_categories' => 'nullable',
+                'specific_subject_1' => 'nullable|string',
+                'specific_subject_2' => 'nullable|string',
+                'spotlight_id' => 'nullable',
+                'research' => 'nullable',
+                'teaching' => 'nullable',
+                'education_level_focus' => 'nullable|string',
+                'subject_sub_specializations' => 'nullable|array',
+            ]);
+
+            // Check for duplicate
+            $existing = \App\Models\Academic::where('university_id', $validated['university_id'])
+                ->where('given_name', $validated['given_name'])
+                ->where('family_name', $validated['family_name'])
+                ->first();
+
+            if ($existing) {
+                return response()->json([
+                    'error' => 'An academic with this name already exists at this university.',
+                    'duplicate' => true,
+                ], 422);
+            }
+
+            // Get spotlight ID if valid
+            $spotlightId = null;
+            if (!empty($validated['spotlight_id']) && is_numeric($validated['spotlight_id'])) {
+                $spotlightId = (int) $validated['spotlight_id'];
+            }
+
             $academic = \App\Models\Academic::create([
                 'given_name' => $validated['given_name'],
                 'family_name' => $validated['family_name'],
                 'gender' => $validated['gender'],
                 'country' => $validated['country'],
                 'university_id' => $validated['university_id'],
-                'generated_for_spotlight_id' => $validated['spotlight_id'] ?? null,
-                'job_classification' => $validated['job_classification'],
-                'job_title' => $validated['job_title'],
-                'department' => $validated['department'],
+                'generated_for_spotlight_id' => $spotlightId,
+                'job_classification' => $validated['job_classification'] ?? null,
+                'job_title' => $validated['job_title'] ?? null,
+                'department' => $validated['department'] ?? null,
                 'years_in_academia' => $validated['years_in_academia'],
                 'regional_knowledge_main' => $validated['regional_knowledge_main'] ?? 'all_regions',
-                'regional_knowledge_sub' => null,
-                'broad_subject_categories' => $validated['broad_subject_categories'] ?? [],
-                'specific_subject_1' => $validated['specific_subject_1'],
-                'specific_subject_2' => $validated['specific_subject_2'],
-                'research' => true,
-                'teaching' => true,
-                'status' => 'draft',
-                'consent_status' => 'pending',
+                'regional_knowledge_sub' => 'all_regions',
+                'broad_subject_categories' => is_array($validated['broad_subject_categories'] ?? null) ? $validated['broad_subject_categories'] : [],
+                'specific_subject_1' => $validated['specific_subject_1'] ?? null,
+                'specific_subject_2' => $validated['specific_subject_2'] ?? null,
+                'subject_sub_specializations' => $validated['subject_sub_specializations'] ?? [],
+                'research' => filter_var($validated['research'] ?? true, FILTER_VALIDATE_BOOLEAN),
+                'teaching' => filter_var($validated['teaching'] ?? true, FILTER_VALIDATE_BOOLEAN),
+                'education_level_focus' => $validated['education_level_focus'] ?? null,
+                'status' => 'active',
+                'consent_status' => 'consent_given',
                 'source_recruitment_method' => 'ai_generated_voter',
             ]);
 
@@ -1486,15 +1505,24 @@ class QsSurveyPlanController extends Controller
                 'academic_id' => $academic->id,
             ]);
 
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'error' => 'Validation failed: ' . implode(', ', $e->validator->errors()->all()),
+            ], 422);
         } catch (\Illuminate\Database\QueryException $e) {
-            // Handle unique constraint violation (race condition)
             if ($e->getCode() === '23000') {
                 return response()->json([
-                    'error' => 'An academic with this name already exists at this university (concurrent save detected).',
+                    'error' => 'An academic with this name already exists at this university.',
                     'duplicate' => true,
                 ], 422);
             }
-            throw $e;
+            return response()->json([
+                'error' => 'Database error: ' . $e->getMessage(),
+            ], 500);
+        } catch (\Exception $e) {
+            return response()->json([
+                'error' => 'Save failed: ' . $e->getMessage(),
+            ], 500);
         }
     }
 
@@ -1536,6 +1564,44 @@ class QsSurveyPlanController extends Controller
         }
 
         return array_values($broadCategories);
+    }
+
+    /**
+     * Auto-select sub-specializations for subjects that have them.
+     * Returns an array keyed by subject slug with selected sub-specializations.
+     */
+    protected function autoSelectSubSpecializations(?string $subject1, ?string $subject2): array
+    {
+        $subSpecializations = config('academic_options.subject_sub_specializations', []);
+        $result = [];
+
+        foreach ([$subject1, $subject2] as $subject) {
+            if (!$subject || !isset($subSpecializations[$subject])) {
+                continue;
+            }
+
+            $options = $subSpecializations[$subject];
+            // Remove 'none' and 'other' from random selection
+            unset($options['none'], $options['other']);
+            
+            if (empty($options)) {
+                continue;
+            }
+
+            $keys = array_keys($options);
+            // Select 1-3 random sub-specializations
+            $count = min(rand(1, 3), count($keys));
+            $selectedKeys = array_rand(array_flip($keys), $count);
+            
+            // Ensure it's always an array
+            if (!is_array($selectedKeys)) {
+                $selectedKeys = [$selectedKeys];
+            }
+
+            $result[$subject] = $selectedKeys;
+        }
+
+        return $result;
     }
 
     /**
