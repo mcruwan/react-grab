@@ -66,12 +66,27 @@
                                         </button>
                                     </div>
                                     @if($prompt->usage_location)
-                                    <div class="flex items-center space-x-2">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <div class="flex items-start space-x-2">
+                                        <svg class="w-4 h-4 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
                                         </svg>
-                                        <span><strong>Used in:</strong> {{ $prompt->usage_location }}</span>
+                                        <div>
+                                            <strong>Used in:</strong>
+                                            @php $locations = array_map('trim', explode('|', $prompt->usage_location)); @endphp
+                                            @if(count($locations) > 1)
+                                                <ul class="mt-1 ml-2 space-y-0.5">
+                                                    @foreach($locations as $location)
+                                                        <li class="flex items-center">
+                                                            <span class="w-1.5 h-1.5 bg-purple-400 rounded-full mr-2"></span>
+                                                            {{ $location }}
+                                                        </li>
+                                                    @endforeach
+                                                </ul>
+                                            @else
+                                                {{ $prompt->usage_location }}
+                                            @endif
+                                        </div>
                                     </div>
                                     @endif
                                     <div class="flex items-center space-x-2">

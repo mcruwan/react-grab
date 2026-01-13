@@ -67,13 +67,14 @@ class AcademicGeneratorService
      * Optimized for QS survey vote weight maximization.
      * 
      * @param University $university The university to generate an academic for
-     * @param string|null $subjectArea Broad subject category filter
+     * @param string|null $subjectArea Broad subject category filter (deprecated, use $subjects instead)
      * @param string|null $seniority Seniority level (junior, mid, senior, qs_optimized)
      * @param string|null $specificModel Specific AI model to use
      * @param bool $useNameDatabase Whether to use names from the database instead of AI-generated
+     * @param array $subjects Pre-determined subjects [subject_1, subject_2] - these are INPUT to AI, not generated
      * @return array Generated academic profile data
      */
-    public function generate(University $university, ?string $subjectArea = null, ?string $seniority = null, ?string $specificModel = null, bool $useNameDatabase = false): array
+    public function generate(University $university, ?string $subjectArea = null, ?string $seniority = null, ?string $specificModel = null, bool $useNameDatabase = false, array $subjects = []): array
     {
         // Check if API key is configured first
         $apiKey = AppSetting::getValue('openrouter_api_key');
@@ -116,8 +117,8 @@ class AcademicGeneratorService
             throw new \Exception('No valid AI models enabled. Please go to Settings → API Settings and enable a real model like "anthropic/claude-3.5-sonnet" or "openai/gpt-4o". Current models: ' . json_encode($enabledModelIds));
         }
 
-        // Build variables for the prompt
-        $variables = $this->buildPromptVariables($university, $subjectArea, $seniority);
+        // Build variables for the prompt (now includes subjects as INPUT)
+        $variables = $this->buildPromptVariables($university, $subjectArea, $seniority, $subjects);
         
         // Render the prompt using AiPromptService
         $renderedPrompt = $this->aiPromptService->render('academic_profile_generate', $variables);
@@ -929,19 +930,38 @@ PROMPT;
      * @param University $university
      * @param string|null $subjectArea
      * @param string|null $seniority
+     * @param array $subjects Pre-determined subjects [subject_1, subject_2] as INPUT to AI
      * @return array Variables for prompt rendering
      */
-    protected function buildPromptVariables(University $university, ?string $subjectArea, ?string $seniority): array
+    protected function buildPromptVariables(University $university, ?string $subjectArea, ?string $seniority, array $subjects = []): array
     {
         $options = academic_options();
 
         // Determine seniority parameters
         $seniorityParams = $this->getSeniorityParameters($seniority);
 
-        // Build subject context
-        $subjectContext = $subjectArea
-            ? "The academic should specialize in the '{$subjectArea}' broad subject category."
-            : "Choose an appropriate subject area based on the university's strengths and typical academic profiles.";
+        // Build subject context - now uses pre-determined subjects as INPUT
+        $subject1 = $subjects[0] ?? null;
+        $subject2 = $subjects[1] ?? null;
+        
+        // Get human-readable subject names
+        $specificSubjects = $options['specific_subjects_by_category'] ?? [];
+        $subject1Name = $this->getSubjectDisplayName($subject1, $specificSubjects);
+        $subject2Name = $subject2 ? $this->getSubjectDisplayName($subject2, $specificSubjects) : null;
+        
+        // Build subject context with pre-determined subjects
+        if ($subject1) {
+            $subjectContext = "The academic MUST specialize in these pre-determined subjects:\n";
+            $subjectContext .= "- **Primary Subject**: {$subject1Name} (code: {$subject1})\n";
+            if ($subject2) {
+                $subjectContext .= "- **Secondary Subject**: {$subject2Name} (code: {$subject2})\n";
+            }
+            $subjectContext .= "\nThe department and job_title MUST be consistent with these subjects.";
+        } elseif ($subjectArea) {
+            $subjectContext = "The academic should specialize in the '{$subjectArea}' broad subject category.";
+        } else {
+            $subjectContext = "Choose an appropriate subject area based on the university's strengths and typical academic profiles.";
+        }
 
         // Helper function to convert potential arrays/JSON to string
         $arrayToString = function($value, $default = '') {
@@ -1067,6 +1087,26 @@ OPTIONS;
     protected function formatOptionsJson(array $options): string
     {
         return json_encode(array_keys($options));
+    }
+
+    /**
+     * Get human-readable display name for a subject code.
+     */
+    protected function getSubjectDisplayName(?string $subjectCode, array $specificSubjectsByCategory): string
+    {
+        if (!$subjectCode) {
+            return 'Unknown Subject';
+        }
+        
+        // Search through all categories to find the subject
+        foreach ($specificSubjectsByCategory as $category => $subjects) {
+            if (isset($subjects[$subjectCode])) {
+                return $subjects[$subjectCode];
+            }
+        }
+        
+        // Fallback: convert code to readable format
+        return ucwords(str_replace('_', ' ', $subjectCode));
     }
 
     /**
@@ -1484,15 +1524,14 @@ PROMPT;
             Log::error('Failed to parse AI response', [
                 'error' => json_last_error_msg(),
                 'response' => substr($response, 0, 500),
+                'cleaned' => substr($cleaned, 0, 500),
             ]);
-            throw new \Exception('Failed to parse AI response. Please try again.');
+            throw new \Exception('Failed to parse AI response: ' . json_last_error_msg() . '. Response: ' . substr($cleaned, 0, 200));
         }
 
-        // Validate required fields
+        // Validate required fields (subjects are now INPUT, not output)
         $requiredFields = [
-            'given_name', 'family_name', 'title', 'gender', 'country',
-            'job_classification', 'job_title', 'department', 'years_in_academia',
-            'broad_subject_category', 'specific_subject_1',
+            'gender', 'job_classification', 'job_title', 'department', 'years_in_academia',
         ];
 
         foreach ($requiredFields as $field) {
@@ -1502,44 +1541,18 @@ PROMPT;
             }
         }
 
-        // Ensure broad_subject_category is a string (not an array)
-        if (is_array($data['broad_subject_category'])) {
-            $data['broad_subject_category'] = $data['broad_subject_category'][0] ?? null;
-        }
-
         // Set defaults for optional fields
-        $data['specific_subject_2'] = $data['specific_subject_2'] ?? null;
-        $data['research'] = $data['research'] ?? true;
-        $data['teaching'] = $data['teaching'] ?? true;
-        $data['administration'] = $data['administration'] ?? false;
-        $data['publications_count'] = (int) ($data['publications_count'] ?? 20);
-        $data['h_index'] = (int) ($data['h_index'] ?? 10);
-        $data['years_in_academia'] = (int) ($data['years_in_academia'] ?? 10);
-        $data['specialized_in'] = $data['specialized_in'] ?? '';
-        $data['academic_rank'] = $data['academic_rank'] ?? 'associate_professor';
-        $data['preferred_language'] = $data['preferred_language'] ?? 'English';
-        $data['regional_knowledge'] = $data['regional_knowledge'] ?? $data['regional_knowledge_main'] ?? 'all_regions';
-
-        // QS-specific fields
-        $data['orcid_id'] = $data['orcid_id'] ?? null;
-
-        // Calculate QS Vote Weight Score (0-100)
-        $data['qs_vote_weight_score'] = $this->calculateQsVoteWeightScore($data);
+        $data['years_in_academia'] = (int) ($data['years_in_academia'] ?? 15);
+        $data['education_level_focus'] = !empty($data['education_level_focus']) ? $data['education_level_focus'] : 'masters';
 
         // Log the generated data for debugging
-        Log::info('AI Generated Profile Data (QS Optimized)', [
-            'given_name' => $data['given_name'],
-            'title' => $data['title'],
+        Log::info('AI Generated Profile Data', [
             'gender' => $data['gender'],
-            'country' => $data['country'],
             'job_classification' => $data['job_classification'],
-            'academic_rank' => $data['academic_rank'],
+            'job_title' => $data['job_title'],
+            'department' => $data['department'],
             'years_in_academia' => $data['years_in_academia'],
-            'h_index' => $data['h_index'],
-            'publications_count' => $data['publications_count'],
-            'regional_knowledge' => $data['regional_knowledge'],
-            'broad_subject_category' => $data['broad_subject_category'],
-            'qs_vote_weight_score' => $data['qs_vote_weight_score'],
+            'education_level_focus' => $data['education_level_focus'],
         ]);
 
         return $data;

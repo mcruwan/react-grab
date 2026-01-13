@@ -16,7 +16,10 @@
         <div class="p-6 space-y-6" x-data="generateAcademics()">
             {{-- Header --}}
             <div>
-                <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Generate Academics</h1>
+                <div class="flex items-center justify-between">
+                    <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Generate Academics</h1>
+                    <x-ai-prompt-badge promptKey="academic_profile_generate" />
+                </div>
                 <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
                     Generate AI voter academics for spotlight universities in 
                     <a href="{{ route('qs-surveys.show', $qsSurvey) }}" class="text-purple-600 dark:text-purple-400 hover:underline">{{ $qsSurvey->name }}</a>

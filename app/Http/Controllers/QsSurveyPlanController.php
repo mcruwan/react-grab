@@ -1369,22 +1369,22 @@ class QsSurveyPlanController extends Controller
                     ? array_map(fn($k) => $subjectsPool[$k], $keys) 
                     : [$subjectsPool[$keys]];
             }
-            $primarySubject = $selectedSubjects[0] ?? null;
-            // Use the AcademicGeneratorService
+            // Use the AcademicGeneratorService with subjects as INPUT
             $generatorService = app(\App\Services\AcademicGeneratorService::class);
             
             $generated = $generatorService->generate(
                 $university,
-                $primarySubject, // subject area
+                null,            // subject area (deprecated, using subjects array instead)
                 'qs_optimized',  // seniority level for max vote weight
                 $modelId,        // use selected model or default
-                true             // use name database
+                true,            // use name database
+                $selectedSubjects // subjects as INPUT - AI will generate consistent dept/job_title
             );
             
             // Store the model used for display
             $generated['model_used'] = $modelId ?: 'default';
 
-            // Override subjects with spotlight subjects
+            // Set subjects from spotlight (these are INPUT, not AI-generated)
             $generated['broad_subject_categories'] = $this->getBroadCategoriesForSubjects($selectedSubjects);
             $generated['specific_subject_1'] = $selectedSubjects[0] ?? null;
             $generated['specific_subject_2'] = $selectedSubjects[1] ?? null;
@@ -1394,7 +1394,21 @@ class QsSurveyPlanController extends Controller
             $generated['regional_knowledge_sub'] = 'all_regions';
             $generated['research'] = true;
             $generated['teaching'] = true;
-            $generated['education_level_focus'] = $generated['education_level_focus'] ?? 'masters';
+            // Add realistic variation to education_level_focus
+            $educationLevels = ['undergraduate', 'masters', 'doctoral', 'all'];
+            $weights = [15, 35, 30, 20]; // Weighted distribution: masters/doctoral more common for senior academics
+            if (empty($generated['education_level_focus']) || $generated['education_level_focus'] === 'all') {
+                // Weighted random selection
+                $rand = rand(1, array_sum($weights));
+                $cumulative = 0;
+                foreach ($educationLevels as $i => $level) {
+                    $cumulative += $weights[$i];
+                    if ($rand <= $cumulative) {
+                        $generated['education_level_focus'] = $level;
+                        break;
+                    }
+                }
+            }
             
             // Auto-select sub-specializations for subjects that have them
             $generated['subject_sub_specializations'] = $this->autoSelectSubSpecializations(
@@ -1402,10 +1416,10 @@ class QsSurveyPlanController extends Controller
                 $generated['specific_subject_2'] ?? null
             );
             
-            // Ensure years is in optimal range
-            if (!isset($generated['years_in_academia']) || $generated['years_in_academia'] < 12 || $generated['years_in_academia'] > 25) {
-                $generated['years_in_academia'] = rand(12, 25);
-            }
+            // Add realistic variation to years (±3 years from AI suggestion, staying in 12-25 range)
+            $baseYears = $generated['years_in_academia'] ?? rand(15, 22);
+            $variation = rand(-3, 3);
+            $generated['years_in_academia'] = max(12, min(25, $baseYears + $variation));
 
             // Add metadata
             $generated['university_id'] = $university->id;

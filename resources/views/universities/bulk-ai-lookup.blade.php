@@ -24,7 +24,10 @@ $defaultModelId = !empty($aiModels) ? ($aiModels[0]['id'] ?? '') : '';
     <div class="mb-8">
         <div class="flex items-center justify-between">
             <div>
-                <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Bulk AI Lookup</h1>
+                <div class="flex items-center gap-3">
+                    <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Bulk AI Lookup</h1>
+                    <x-ai-prompt-badge promptKey="university_lookup" />
+                </div>
                 <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
                     Select universities and fetch missing data using AI
                 </p>

@@ -12,6 +12,8 @@
                 <p class="text-sm text-gray-500 dark:text-gray-400">Search online for university information</p>
             </div>
         </div>
+        {{-- AI Prompt Badge --}}
+        <x-ai-prompt-badge promptKey="university_lookup" />
     </div>
 
     <div class="space-y-4">

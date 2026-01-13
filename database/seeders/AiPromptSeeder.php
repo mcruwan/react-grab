@@ -53,7 +53,7 @@ class AiPromptSeeder extends Seeder
                 'name' => 'University Lookup',
                 'description' => 'Search online for university information including basic details, statistics, and institutional data',
                 'default_model_id' => 'perplexity/sonar-pro',
-                'usage_location' => 'Universities > Create/Edit > AI Lookup',
+                'usage_location' => 'Universities > Create/Edit > AI Lookup | Universities > Bulk AI Lookup',
                 'system_message' => 'You are a research assistant that searches the internet for verified university information. Always search online and never make up information. Return data in valid JSON format only.',
             'user_prompt' => 'You are a research assistant that MUST search the internet for current, verified information. 
 
@@ -113,87 +113,70 @@ Return ONLY the JSON object, no additional text or markdown formatting.',
                 'name' => 'Academic Profile Generation',
             'description' => 'Generate realistic academic faculty profiles optimized for QS surveys with culturally appropriate details',
             'default_model_id' => 'anthropic/claude-3.5-sonnet',
-            'usage_location' => 'Academics > Create > Generate with AI',
+            'usage_location' => 'Academics > Create > Generate with AI | QS Surveys > Plan > Generate Academics',
             'system_message' => 'You are an expert at generating realistic academic profiles for university faculty members. You understand academic hierarchies, research metrics, and cultural naming conventions across different countries. Generate profiles that are credible, internally consistent, and optimized for academic reputation surveys.',
-            'user_prompt' => 'Generate a SINGLE realistic academic profile for a faculty member at the following university.
+            'user_prompt' => 'Generate a realistic academic profile for a faculty member at the following university.
 
 ## University Context
 {university_context}
 
-## Generation Requirements
-
+## Subject Specialization (PRE-DETERMINED - DO NOT CHANGE)
 {subject_context}
 
 ### Seniority Level: {seniority_level}
 {seniority_details}
 {qs_optimization_guidance}
 
-### Regional Knowledge
-- regional_knowledge: "all_regions" (allows voting on all regional rankings)
-
-## CRITICAL Rules for Realism
+## CRITICAL Rules for Realistic Profile
 
 1. **Name**: Generate a culturally appropriate name for someone from {country_name}. The name should sound authentic and natural for this country/culture.
 
-2. **Title**: Must match gender and seniority:
-   - Junior academics: "mr", "ms", "mrs", "dr"
-   - Senior academics (PREFERRED): "dr", "prof"
+2. **Gender**: Choose based on realistic patterns for the academic field. Consider:
+   - STEM fields (engineering, physics, computer science): historically more male, but increasing female representation
+   - Healthcare/Nursing: historically more female
+   - Business/Finance: relatively balanced
+   - Social Sciences/Education: slightly more female
 
-3. **Subject Consistency**:
-   - broad_subject_category must be a single value from the list
-   - specific_subject_1 MUST be from the selected broad category
-   - specific_subject_2 (if provided) must also align with the selected category
+3. **Department**: MUST be consistent with the pre-determined subjects above. Examples:
+   - For accounting/finance subjects → "School of Business", "Department of Accounting and Finance"
+   - For computer science → "School of Computing", "Department of Computer Science"
+   - For medicine → "Faculty of Medicine", "Department of Clinical Sciences"
 
-4. **Department**: Must logically match the subject area (e.g., Computer Science → "School of Computing" or "Department of Computer Science")
+4. **Job Title**: MUST match both the department AND job_classification. Examples:
+   - professor + accounting → "Professor of Accounting"
+   - head_of_department + business → "Head of Department, Business School"
 
-5. **Job Title**: Should be a realistic title matching job_classification (e.g., "Professor of Economics", "Dean of Engineering", "Head of Department")
-
-6. **Research Metrics**: Higher-ranked universities (top 100) should have academics with higher metrics. For QS-optimized profiles, err on the higher end of the specified ranges.
+5. **Education Level Focus**: Choose based on what level this academic typically teaches/supervises.
 
 ## Valid Options (USE ONLY THESE EXACT VALUES)
 
 {valid_options}
+
+**education_level_focus options**: ["undergraduate", "masters", "doctoral", "executive", "all", "other"]
 
 ## Output Format
 
 Return ONLY a valid JSON object with these exact fields (no markdown, no explanation):
 
 {
-  "given_name": "string",
-  "family_name": "string",
-  "title": "string (MUST be one of: mr, ms, mrs, dr, prof - PREFER dr/prof for QS optimization)",
-  "gender": "string (MUST be one of: male, female, other, prefer_not_to_say)",
-  "country": "{country_code}",
+  "gender": "string (male, female, other, prefer_not_to_say - choose based on field patterns)",
+  "department": "string (MUST match the pre-determined subjects)",
+  "job_title": "string (MUST match department and job_classification)",
   "job_classification": "string (from job_classifications list - PREFER senior roles)",
-  "academic_rank": "string (MUST be one of: assistant_professor, associate_professor, full_professor, lecturer, senior_lecturer, researcher, postdoc, other - PREFER full_professor/associate_professor)",
-  "job_title": "string (descriptive title like \'Professor of Computer Science\' or \'Dean of Engineering\')",
-  "department": "string (realistic department name like \'Department of Computer Science\')",
-  "years_in_academia": number (aim for 12-25 for QS optimization),
-  "regional_knowledge": "all_regions",
-  "broad_subject_category": "string (SINGLE value from broad_subject_categories list)",
-  "specific_subject_1": "string (from specific_subjects)",
-  "specific_subject_2": "string or null",
-  "specialized_in": "string (specific research focus, 2-3 sentences with concrete research interests)",
-  "research": true,
-  "teaching": true,
-  "administration": boolean (true for senior roles like Dean, Head of Department),
-  "publications_count": number,
-  "h_index": number,
-  "orcid_id": "string (format: 0000-000X-XXXX-XXXX) or null",
-  "preferred_language": "English"
+  "years_in_academia": number (12-25 for QS optimization),
+  "education_level_focus": "string (undergraduate, masters, doctoral, executive, all, or other)"
 }
 
-CRITICAL:
-- country MUST be the 2-letter code "{country_code}" not the full country name
-- title, gender, academic_rank MUST be exact lowercase keys from the lists above
-- broad_subject_category must be a SINGLE value like "engineering_technology", "arts_humanities", etc. (not an array)
-- specific_subject_1 and specific_subject_2 must match the broad_subject_category
-- For QS optimization: PRIORITIZE senior job_classification, 10+ years experience, and higher research metrics
+CRITICAL RULES:
+- gender should reflect realistic patterns for the academic field
+- department MUST be appropriate for the pre-determined subjects
+- job_title MUST be consistent with department AND job_classification
+- For QS optimization: PRIORITIZE senior job_classification and 12+ years experience
 
 Generate the profile now:',
             'variables' => [
                 ['name' => 'university_context', 'description' => 'University details (name, country, city, rankings, strengths)', 'required' => true],
-                ['name' => 'subject_context', 'description' => 'Subject area requirements or guidance', 'required' => false],
+                ['name' => 'subject_context', 'description' => 'Pre-determined subjects that the academic must specialize in', 'required' => true],
                 ['name' => 'seniority_level', 'description' => 'Seniority level name (e.g., "QS Survey Optimized", "Senior", "Mid-Career")', 'required' => true],
                 ['name' => 'seniority_details', 'description' => 'Years range, publication counts, h-index ranges, job classifications', 'required' => true],
                 ['name' => 'qs_optimization_guidance', 'description' => 'Optional QS survey optimization instructions (empty string if not applicable)', 'required' => false],
