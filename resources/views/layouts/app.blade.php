@@ -725,7 +725,9 @@
 
     @stack('scripts')
 
-    <!-- React Grab (Development Only) -->
+    <!-- React Grab (Development Only) - Custom Fork -->
+    <!-- Fork: https://github.com/mcruwan/react-grab -->
+    <!-- Features: AI-optimized output, area screenshot, enhanced HTML preview -->
     @if(app()->environment('local'))
         <script src="{{ asset('react-grab-custom.js') }}"></script>
     @endif

@@ -23,10 +23,10 @@ class AcademicController extends Controller
     {
         $sessionPrefix = 'academics_index_';
         $filterKeys = [
-            'search', 'university_id', 'country', 'status', 
+            'search', 'university_id', 'country', 'status', 'job_classification',
             'regional_knowledge_main', 'broad_subject_categories', 
             'years_min', 'years_max', 'research', 'teaching', 
-            'consent_status', 'surveys', 'include_deleted',
+            'consent_status', 'surveys', 'no_survey_participation', 'include_deleted',
             'sort', 'direction', 'per_page'
         ];
 
@@ -40,7 +40,7 @@ class AcademicController extends Controller
         }
 
         // Define which keys are filters (to distinguish from pagination/sorting)
-        $checkboxKeys = ['research', 'teaching', 'include_deleted'];
+        $checkboxKeys = ['research', 'teaching', 'no_survey_participation', 'include_deleted'];
         
         // Handle persistent filters in session
         // If the request has any filter keys in the query string, we update the session.
@@ -83,6 +83,7 @@ class AcademicController extends Controller
         $university_id = $request->query('university_id');
         $country = $request->query('country');
         $status = $request->query('status');
+        $job_classification = $request->query('job_classification');
         $regional_knowledge_main = $request->query('regional_knowledge_main', []);
         $broad_subject_categories = $request->query('broad_subject_categories', []);
         $years_min = $request->query('years_min');
@@ -91,6 +92,7 @@ class AcademicController extends Controller
         $teaching = $request->boolean('teaching');
         $consent_status = $request->query('consent_status');
         $surveys = $request->query('surveys', []);
+        $no_survey_participation = $request->boolean('no_survey_participation');
         $include_deleted = $request->boolean('include_deleted');
         $sortField = $request->query('sort', 'created_at');
         $sortDirection = $request->query('direction', 'desc');
@@ -114,6 +116,10 @@ class AcademicController extends Controller
 
         if (!empty($status)) {
             $query->where('status', $status);
+        }
+
+        if (!empty($job_classification)) {
+            $query->where('job_classification', $job_classification);
         }
 
         if (!empty($regional_knowledge_main)) {
@@ -158,6 +164,11 @@ class AcademicController extends Controller
             $query->whereHas('qsSurveyParticipations', function($q) use ($surveyIds) {
                 $q->whereIn('qs_survey_id', $surveyIds);
             });
+        }
+
+        // Filter academics with no survey participation
+        if ($no_survey_participation) {
+            $query->whereDoesntHave('qsSurveyParticipations');
         }
 
         // Include deleted if requested
@@ -206,10 +217,10 @@ class AcademicController extends Controller
         return view('academics.index', compact(
             'academics', 'countries', 'activeAcademicsCount', 
             'verifiedAcademicsCount', 'researchAcademicsCount', 'qsSurveys',
-            'search', 'university_id', 'country', 'status', 
+            'search', 'university_id', 'country', 'status', 'job_classification',
             'regional_knowledge_main', 'broad_subject_categories', 
             'years_min', 'years_max', 'research', 'teaching', 
-            'consent_status', 'surveys', 'include_deleted',
+            'consent_status', 'surveys', 'no_survey_participation', 'include_deleted',
             'sortField', 'sortDirection', 'perPage', 'selectedUniversityName'
         ));
     }

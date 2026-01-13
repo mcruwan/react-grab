@@ -523,7 +523,7 @@
                             </div>
                             <div>
                                 <span class="text-gray-500 dark:text-gray-400">Country:</span>
-                                <span class="ml-2 font-medium text-gray-900 dark:text-white" x-text="generatedData?.country"></span>
+                                <span class="ml-2 font-medium text-gray-900 dark:text-white" x-text="selectedCountryName"></span>
                             </div>
                             <div>
                                 <span class="text-gray-500 dark:text-gray-400">Vote Type:</span>

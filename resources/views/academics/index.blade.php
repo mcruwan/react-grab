@@ -65,6 +65,8 @@
         $basicFiltersCount = 0;
         if($country) $basicFiltersCount++;
         if($status) $basicFiltersCount++;
+        if($job_classification) $basicFiltersCount++;
+        if($consent_status) $basicFiltersCount++;
         
         $academicProfileCount = 0;
         if(!empty($regional_knowledge_main)) $academicProfileCount += count($regional_knowledge_main);
@@ -73,12 +75,16 @@
         if($years_max) $academicProfileCount++;
         
         $surveyFiltersCount = !empty($surveys) ? count($surveys) : 0;
+        if($no_survey_participation) $surveyFiltersCount++;
         
         $specializationCount = 0;
         if($research) $specializationCount++;
         if($teaching) $specializationCount++;
 
-        $activeFilterCount = $basicFiltersCount + $academicProfileCount + $surveyFiltersCount + $specializationCount;
+        $complianceCount = 0;
+        if($include_deleted) $complianceCount++;
+        
+        $activeFilterCount = $basicFiltersCount + $academicProfileCount + $surveyFiltersCount + $specializationCount + $complianceCount;
     @endphp
 
     <!-- Combined Header and Filters Bar -->
@@ -154,6 +160,8 @@
                 ['key' => 'university_id', 'label' => 'University', 'value' => $university_id, 'options' => $university_id ? [$university_id => $selectedUniversityName] : []],
                 ['key' => 'country', 'label' => 'Country', 'value' => $country, 'options' => academic_options('countries')],
                 ['key' => 'status', 'label' => 'Status', 'value' => $status, 'options' => academic_options('academic_status')],
+                ['key' => 'job_classification', 'label' => 'Job Role', 'value' => $job_classification, 'options' => academic_options('job_classifications')],
+                ['key' => 'consent_status', 'label' => 'Consent', 'value' => $consent_status, 'options' => academic_options('consent_status')],
                 ['key' => 'regional_knowledge_main', 'label' => 'Region', 'value' => $regional_knowledge_main, 'options' => academic_options('regional_knowledge_main')],
                 ['key' => 'broad_subject_categories', 'label' => 'Subject', 'value' => $broad_subject_categories, 'options' => academic_options('broad_subject_categories')],
                 ['key' => 'surveys', 'label' => 'Survey', 'value' => $surveys, 'options' => $qsSurveys->pluck('name', 'id')->toArray()],
@@ -161,6 +169,7 @@
                 ['key' => 'years_max', 'label' => 'Years Max', 'value' => $years_max],
                 ['key' => 'research', 'label' => 'Research', 'value' => $research],
                 ['key' => 'teaching', 'label' => 'Teaching', 'value' => $teaching],
+                ['key' => 'include_deleted', 'label' => 'Include Deleted', 'value' => $include_deleted],
             ]" />
             
             <div x-show="showFilters" x-transition class="border-t border-gray-200 dark:border-gray-700">
@@ -194,6 +203,26 @@
                             <option value="">All Statuses</option>
                             @foreach(academic_options('academic_status') as $key => $label)
                                 <option value="{{ $key }}" {{ $status == $key ? 'selected' : '' }}>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Job Classification</label>
+                        <select name="job_classification" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                            <option value="">All Job Roles</option>
+                            @foreach(academic_options('job_classifications') as $key => $label)
+                                <option value="{{ $key }}" {{ $job_classification == $key ? 'selected' : '' }}>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Consent Status</label>
+                        <select name="consent_status" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:focus:border-blue-400 outline-none bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                            <option value="">All Consent Statuses</option>
+                            @foreach(academic_options('consent_status') as $key => $label)
+                                <option value="{{ $key }}" {{ $consent_status == $key ? 'selected' : '' }}>{{ $label }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -256,6 +285,13 @@
                         :selected="$surveys ?? []"
                         allText="All Surveys"
                     />
+                    
+                    <div class="col-span-3 mt-3 pt-3 border-t border-gray-200 dark:border-gray-600">
+                        <label class="inline-flex items-center">
+                            <input type="checkbox" name="no_survey_participation" value="1" {{ $no_survey_participation ? 'checked' : '' }} class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700">
+                            <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">Not in Any Survey</span>
+                        </label>
+                    </div>
                 </x-filter-group>
                 
                 <!-- Specialization Group -->
@@ -280,6 +316,25 @@
                                 <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">Teaching</span>
                             </label>
                         </div>
+                    </div>
+                </x-filter-group>
+                
+                <!-- Data Management Group -->
+                <x-filter-group 
+                    title="Data Management" 
+                    :activeCount="$complianceCount"
+                    :collapsed="true">
+                    <x-slot name="icon">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                    </x-slot>
+                    
+                    <div class="col-span-3">
+                        <label class="inline-flex items-center">
+                            <input type="checkbox" name="include_deleted" value="1" {{ $include_deleted ? 'checked' : '' }} class="rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 dark:focus:ring-blue-400 bg-white dark:bg-gray-700">
+                            <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">Include Deleted Records</span>
+                        </label>
                     </div>
                 </x-filter-group>
                 

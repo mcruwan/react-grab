@@ -550,6 +550,7 @@ return [
         'draft' => 'Draft (AI Generated)',
         'active' => 'Active',
         'inactive' => 'Inactive',
+        'legacy' => 'Legacy',
         'do_not_contact' => 'Do Not Contact',
     ],
 
